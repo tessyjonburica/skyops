@@ -314,6 +314,100 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/bookings/{locator}/history': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Status history of a booking */
+    get: operations['ManageBookingController_history'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/bookings/{locator}/cancel/quote': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * What cancelling would refund
+     * @description Refundable fares come back in full, non-refundable ones are forfeited; a trip the airline disrupted is refunded in full.
+     */
+    post: operations['ManageBookingController_quoteCancel'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/bookings/{locator}/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel the whole booking */
+    post: operations['ManageBookingController_cancel'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/bookings/{locator}/change-options': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Other flights to change to, with what each costs
+     * @description Same route, up to 3 days either side.
+     */
+    get: operations['ManageBookingController_changeOptions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/bookings/{locator}/change': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Move everyone on one flight to another flight on the same route
+     * @description Fees follow the fare rules; involuntary changes (disrupted bookings) are free. Seats are assigned together from the front.
+     */
+    post: operations['ManageBookingController_change'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/legality/rule-sets': {
     parameters: {
       query?: never;
@@ -877,6 +971,90 @@ export interface components {
       passes: components['schemas']['BoardingPassDto'][];
       alreadyCheckedIn: boolean;
     };
+    BookingHistoryEntryDto: {
+      /** @example booking.ticketed */
+      action: string;
+      /** Format: date-time */
+      at: string;
+    };
+    CancelRequestDto: {
+      /** @example Obi */
+      lastName: string;
+      /** @description The refund shown to the passenger; a different amount now is a 409 */
+      expectedRefundMinor?: number;
+    };
+    /** @enum {string} */
+    ChangeReason: 'VOLUNTARY' | 'INVOLUNTARY';
+    /** @enum {string} */
+    RefundBasis: 'REFUNDABLE' | 'NON_REFUNDABLE' | 'INVOLUNTARY' | 'DEPARTED';
+    RefundLineDto: {
+      /** Format: uuid */
+      segmentId: string;
+      paidMinor: number;
+      refundMinor: number;
+      basis: components['schemas']['RefundBasis'];
+    };
+    RefundQuoteDto: {
+      reason: components['schemas']['ChangeReason'];
+      refundMinor: number;
+      /** @description What the passenger gives up */
+      forfeitMinor: number;
+      lines: components['schemas']['RefundLineDto'][];
+    };
+    CancelResultDto: {
+      booking: components['schemas']['BookingViewDto'];
+      refund: components['schemas']['RefundQuoteDto'];
+    };
+    ChangeLineDto: {
+      /** Format: uuid */
+      segmentId: string;
+      oldFareMinor: number;
+      newFareMinor: number;
+      feeMinor: number;
+      /** @description Positive: the passenger pays more */
+      fareDifferenceMinor: number;
+      refundMinor: number;
+    };
+    ChangeQuoteDto: {
+      reason: components['schemas']['ChangeReason'];
+      feeMinor: number;
+      /** @description Fee plus every fare increase */
+      dueMinor: number;
+      refundMinor: number;
+      lines: components['schemas']['ChangeLineDto'][];
+    };
+    ChangeOptionDto: {
+      /** Format: uuid */
+      legId: string;
+      /** @example SKO100 */
+      flightNo: string;
+      /** Format: date */
+      serviceDate: string;
+      /** Format: date-time */
+      departureUtc: string;
+      /** @example 07:00 */
+      departureLocal: string;
+      /** @example 08:15 */
+      arrivalLocal: string;
+      fareClass: components['schemas']['FareClass'];
+      quote: components['schemas']['ChangeQuoteDto'];
+    };
+    ChangeRequestDto: {
+      /** @example Obi */
+      lastName: string;
+      /** Format: uuid */
+      fromLegId: string;
+      /** Format: uuid */
+      toLegId: string;
+      /** @description The amount due shown to the passenger */
+      expectedDueMinor: number;
+      /** @description Needed when something is due */
+      card?: components['schemas']['CardDto'];
+    };
+    ChangeResultDto: {
+      booking: components['schemas']['BookingViewDto'];
+      quote: components['schemas']['ChangeQuoteDto'];
+    };
   };
   responses: never;
   parameters: never;
@@ -1295,6 +1473,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description Too many lookups from this address */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   PaymentsController_pay: {
@@ -1408,6 +1593,192 @@ export interface operations {
       };
       /** @description Unknown booking or wrong last name */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ManageBookingController_history: {
+    parameters: {
+      query: {
+        lastName: unknown;
+      };
+      header?: never;
+      path: {
+        locator: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BookingHistoryEntryDto'][];
+        };
+      };
+      /** @description Unknown booking or wrong last name */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Too many lookups from this address */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ManageBookingController_quoteCancel: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        locator: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CancelRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RefundQuoteDto'];
+        };
+      };
+      /** @description Too many lookups from this address */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ManageBookingController_cancel: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        locator: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CancelRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CancelResultDto'];
+        };
+      };
+      /** @description Too close to departure, already closed, or the refund changed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Too many lookups from this address */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ManageBookingController_changeOptions: {
+    parameters: {
+      query: {
+        /** @description The flight to change */
+        legId: unknown;
+        lastName: unknown;
+      };
+      header?: never;
+      path: {
+        locator: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChangeOptionDto'][];
+        };
+      };
+      /** @description Too many lookups from this address */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ManageBookingController_change: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        locator: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangeRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChangeResultDto'];
+        };
+      };
+      /** @description Card needed, or declined */
+      402: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Too late, checked in, connecting, sold out or the price changed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Too many lookups from this address */
+      429: {
         headers: {
           [name: string]: unknown;
         };

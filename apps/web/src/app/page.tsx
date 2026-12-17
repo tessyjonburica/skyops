@@ -52,6 +52,20 @@ export default function Home() {
             control centre watches the network live. When a flight is delayed, SkyOps proposes a
             full recovery plan, and a controller approves it in one click.
           </p>
+          <div className="mt-8 flex flex-wrap gap-3 text-sm">
+            <Link
+              href="/search"
+              className="rounded-xl bg-brand-sky px-5 py-2.5 font-semibold text-white"
+            >
+              Book a flight
+            </Link>
+            <Link
+              href="/manage"
+              className="rounded-xl px-5 py-2.5 font-semibold text-white ring-1 ring-white/30 hover:bg-white/10"
+            >
+              Manage booking
+            </Link>
+          </div>
         </div>
       </section>
 

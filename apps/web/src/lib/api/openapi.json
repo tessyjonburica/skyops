@@ -496,6 +496,9 @@
           },
           "404": {
             "description": "No booking with that reference and last name"
+          },
+          "429": {
+            "description": "Too many lookups from this address"
           }
         },
         "summary": "Find a booking by reference and last name",
@@ -659,6 +662,255 @@
           }
         },
         "summary": "Boarding passes of checked-in passengers",
+        "tags": ["reservations"]
+      }
+    },
+    "/api/v1/bookings/{locator}/history": {
+      "get": {
+        "operationId": "ManageBookingController_history",
+        "parameters": [
+          {
+            "name": "locator",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "K7XQ2M",
+              "type": "string"
+            }
+          },
+          {
+            "name": "lastName",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "Obi"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BookingHistoryEntryDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown booking or wrong last name"
+          },
+          "429": {
+            "description": "Too many lookups from this address"
+          }
+        },
+        "summary": "Status history of a booking",
+        "tags": ["reservations"]
+      }
+    },
+    "/api/v1/bookings/{locator}/cancel/quote": {
+      "post": {
+        "description": "Refundable fares come back in full, non-refundable ones are forfeited; a trip the airline disrupted is refunded in full.",
+        "operationId": "ManageBookingController_quoteCancel",
+        "parameters": [
+          {
+            "name": "locator",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "K7XQ2M",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundQuoteDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many lookups from this address"
+          }
+        },
+        "summary": "What cancelling would refund",
+        "tags": ["reservations"]
+      }
+    },
+    "/api/v1/bookings/{locator}/cancel": {
+      "post": {
+        "operationId": "ManageBookingController_cancel",
+        "parameters": [
+          {
+            "name": "locator",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "K7XQ2M",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelResultDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Too close to departure, already closed, or the refund changed"
+          },
+          "429": {
+            "description": "Too many lookups from this address"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cancel the whole booking",
+        "tags": ["reservations"]
+      }
+    },
+    "/api/v1/bookings/{locator}/change-options": {
+      "get": {
+        "description": "Same route, up to 3 days either side.",
+        "operationId": "ManageBookingController_changeOptions",
+        "parameters": [
+          {
+            "name": "locator",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "K7XQ2M",
+              "type": "string"
+            }
+          },
+          {
+            "name": "legId",
+            "required": true,
+            "in": "query",
+            "description": "The flight to change",
+            "schema": {}
+          },
+          {
+            "name": "lastName",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "Obi"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChangeOptionDto"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many lookups from this address"
+          }
+        },
+        "summary": "Other flights to change to, with what each costs",
+        "tags": ["reservations"]
+      }
+    },
+    "/api/v1/bookings/{locator}/change": {
+      "post": {
+        "description": "Fees follow the fare rules; involuntary changes (disrupted bookings) are free. Seats are assigned together from the front.",
+        "operationId": "ManageBookingController_change",
+        "parameters": [
+          {
+            "name": "locator",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "K7XQ2M",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeResultDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Card needed, or declined"
+          },
+          "409": {
+            "description": "Too late, checked in, connecting, sold out or the price changed"
+          },
+          "429": {
+            "description": "Too many lookups from this address"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Move everyone on one flight to another flight on the same route",
         "tags": ["reservations"]
       }
     },
@@ -1997,6 +2249,256 @@
           }
         },
         "required": ["booking", "passes", "alreadyCheckedIn"]
+      },
+      "BookingHistoryEntryDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "example": "booking.ticketed"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": ["action", "at"]
+      },
+      "CancelRequestDto": {
+        "type": "object",
+        "properties": {
+          "lastName": {
+            "type": "string",
+            "example": "Obi"
+          },
+          "expectedRefundMinor": {
+            "type": "number",
+            "description": "The refund shown to the passenger; a different amount now is a 409"
+          }
+        },
+        "required": ["lastName"]
+      },
+      "ChangeReason": {
+        "type": "string",
+        "enum": ["VOLUNTARY", "INVOLUNTARY"]
+      },
+      "RefundBasis": {
+        "type": "string",
+        "enum": ["REFUNDABLE", "NON_REFUNDABLE", "INVOLUNTARY", "DEPARTED"]
+      },
+      "RefundLineDto": {
+        "type": "object",
+        "properties": {
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "paidMinor": {
+            "type": "number"
+          },
+          "refundMinor": {
+            "type": "number"
+          },
+          "basis": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RefundBasis"
+              }
+            ]
+          }
+        },
+        "required": ["segmentId", "paidMinor", "refundMinor", "basis"]
+      },
+      "RefundQuoteDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChangeReason"
+              }
+            ]
+          },
+          "refundMinor": {
+            "type": "number"
+          },
+          "forfeitMinor": {
+            "type": "number",
+            "description": "What the passenger gives up"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefundLineDto"
+            }
+          }
+        },
+        "required": ["reason", "refundMinor", "forfeitMinor", "lines"]
+      },
+      "CancelResultDto": {
+        "type": "object",
+        "properties": {
+          "booking": {
+            "$ref": "#/components/schemas/BookingViewDto"
+          },
+          "refund": {
+            "$ref": "#/components/schemas/RefundQuoteDto"
+          }
+        },
+        "required": ["booking", "refund"]
+      },
+      "ChangeLineDto": {
+        "type": "object",
+        "properties": {
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "oldFareMinor": {
+            "type": "number"
+          },
+          "newFareMinor": {
+            "type": "number"
+          },
+          "feeMinor": {
+            "type": "number"
+          },
+          "fareDifferenceMinor": {
+            "type": "number",
+            "description": "Positive: the passenger pays more"
+          },
+          "refundMinor": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "segmentId",
+          "oldFareMinor",
+          "newFareMinor",
+          "feeMinor",
+          "fareDifferenceMinor",
+          "refundMinor"
+        ]
+      },
+      "ChangeQuoteDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChangeReason"
+              }
+            ]
+          },
+          "feeMinor": {
+            "type": "number"
+          },
+          "dueMinor": {
+            "type": "number",
+            "description": "Fee plus every fare increase"
+          },
+          "refundMinor": {
+            "type": "number"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChangeLineDto"
+            }
+          }
+        },
+        "required": ["reason", "feeMinor", "dueMinor", "refundMinor", "lines"]
+      },
+      "ChangeOptionDto": {
+        "type": "object",
+        "properties": {
+          "legId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flightNo": {
+            "type": "string",
+            "example": "SKO100"
+          },
+          "serviceDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "departureUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "departureLocal": {
+            "type": "string",
+            "example": "07:00"
+          },
+          "arrivalLocal": {
+            "type": "string",
+            "example": "08:15"
+          },
+          "fareClass": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FareClass"
+              }
+            ]
+          },
+          "quote": {
+            "$ref": "#/components/schemas/ChangeQuoteDto"
+          }
+        },
+        "required": [
+          "legId",
+          "flightNo",
+          "serviceDate",
+          "departureUtc",
+          "departureLocal",
+          "arrivalLocal",
+          "fareClass",
+          "quote"
+        ]
+      },
+      "ChangeRequestDto": {
+        "type": "object",
+        "properties": {
+          "lastName": {
+            "type": "string",
+            "example": "Obi"
+          },
+          "fromLegId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "toLegId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedDueMinor": {
+            "type": "number",
+            "description": "The amount due shown to the passenger"
+          },
+          "card": {
+            "description": "Needed when something is due",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CardDto"
+              }
+            ]
+          }
+        },
+        "required": ["lastName", "fromLegId", "toLegId", "expectedDueMinor"]
+      },
+      "ChangeResultDto": {
+        "type": "object",
+        "properties": {
+          "booking": {
+            "$ref": "#/components/schemas/BookingViewDto"
+          },
+          "quote": {
+            "$ref": "#/components/schemas/ChangeQuoteDto"
+          }
+        },
+        "required": ["booking", "quote"]
       }
     }
   }

@@ -116,13 +116,14 @@ export async function cleanUpFlights(
 }
 
 /**
- * A test flight ENU→KAN on 2027-01-15 09:00Z flown by its own tail of the 60-seat TST3 test
+ * A test flight ENU→KAN (default 2027-01-15 09:00Z) flown by its own tail of the 60-seat TST3 test
  * type ("AB-CD" × 15 rows). Returns the leg id. Call cleanUpFlights first.
  */
 export async function ensureTestCabin(
   prisma: PrismaClient,
   flightNo: string,
   tail: string,
+  std = new Date('2027-01-15T09:00:00Z'),
 ): Promise<string> {
   await prisma.aircraftType.upsert({
     where: { code: 'TST3' },
@@ -156,11 +157,11 @@ export async function ensureTestCabin(
   const leg = await prisma.flightLeg.create({
     data: {
       flightNo,
-      serviceDate: new Date('2027-01-15T00:00:00Z'),
+      serviceDate: new Date(`${std.toISOString().slice(0, 10)}T00:00:00Z`),
       routeId: route.id,
       tail,
-      std: new Date('2027-01-15T09:00:00Z'),
-      sta: new Date('2027-01-15T10:00:00Z'),
+      std,
+      sta: new Date(std.getTime() + 60 * 60_000),
     },
   });
   return leg.id;

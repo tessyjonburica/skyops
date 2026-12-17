@@ -12,7 +12,9 @@ import { problemMessage, recallBooking, rememberBooking } from '@/lib/booking-ac
 import { formatDay, formatMoney } from '@/lib/format';
 import { Problem } from '../checkout/checkout';
 import { BookingStatusBadge } from './booking-status';
+import { BookingHistory } from './booking-history';
 import { CheckInPanel } from './checkin-panel';
+import { ManagePanel } from './manage-panel';
 import { PayPanel } from './pay-panel';
 
 type State =
@@ -90,14 +92,19 @@ export function BookingTrip({
     );
   }
   const booking = state.booking;
+  const version = `${booking.status}:${booking.segments.length}:${booking.totalMinor}`;
   return (
-    <TripCard booking={booking}>
-      {booking.status === 'HELD' && <PayPanel booking={booking} onPaid={reload} />}
-      {(booking.status === 'TICKETED' || booking.status === 'CHECKED_IN') && (
-        <CheckInPanel booking={booking} />
-      )}
-      {actions?.(booking, reload)}
-    </TripCard>
+    <div className="space-y-6">
+      <TripCard booking={booking}>
+        {booking.status === 'HELD' && <PayPanel booking={booking} onPaid={reload} />}
+        {(booking.status === 'TICKETED' || booking.status === 'CHECKED_IN') && (
+          <CheckInPanel booking={booking} />
+        )}
+        <ManagePanel booking={booking} onDone={reload} />
+        {actions?.(booking, reload)}
+      </TripCard>
+      <BookingHistory locator={booking.locator} version={version} />
+    </div>
   );
 }
 
@@ -145,8 +152,13 @@ function LookupForm({
 }
 
 function TripCard({ booking, children }: { booking: BookingView; children?: React.ReactNode }) {
-  const legs = groupByLeg(booking.segments);
+  // After a change the old flight's segments are cancelled; show them only for a closed booking.
+  const closed = booking.status === 'CANCELLED' || booking.status === 'REFUNDED';
+  const legs = groupByLeg(
+    closed ? booking.segments : booking.segments.filter((s) => s.status !== 'CANCELLED'),
+  );
   const rules = new Map(booking.rules.map((r) => [r.legId, r]));
+  const infants = new Set(booking.passengers.filter((p) => p.type === 'INF').map((p) => p.id));
   const name = new Map(booking.passengers.map((p) => [p.id, `${p.firstName} ${p.lastName}`]));
   return (
     <div className="space-y-6">
@@ -171,7 +183,7 @@ function TripCard({ booking, children }: { booking: BookingView; children?: Reac
             Pay by{' '}
             <span className="tabular">
               {localTime(new Date(booking.expiresAt), 'Africa/Lagos')} LT ·{' '}
-              {utcTime(new Date(booking.expiresAt))}Z
+              {utcTime(new Date(booking.expiresAt))}
             </span>{' '}
             or the seats go back on sale.
           </p>
@@ -215,10 +227,14 @@ function TripCard({ booking, children }: { booking: BookingView; children?: Reac
               {segments.map((s) => (
                 <tr key={s.id} className="border-t border-brand-navy/5">
                   <td className="py-2">
-                    {s.seatNo === null && <Baby aria-hidden className="mr-1 inline size-4" />}
+                    {infants.has(s.passengerId) && (
+                      <Baby aria-label="Infant" className="mr-1 inline size-4" />
+                    )}
                     {name.get(s.passengerId)}
                   </td>
-                  <td className="tabular py-2">{s.seatNo ?? 'Lap'}</td>
+                  <td className="tabular py-2">
+                    {s.seatNo ?? (infants.has(s.passengerId) ? 'Lap' : '—')}
+                  </td>
                   <td className="tabular py-2 text-light-text/70">{s.ticketNumber ?? '—'}</td>
                   <td className="py-2 text-right">{formatMoney(s.fareMinor, booking.currency)}</td>
                 </tr>

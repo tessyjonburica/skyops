@@ -75,7 +75,7 @@ export class CheckInService {
         throw new ConflictException({
           status: 409,
           title: 'Check-in not open yet',
-          detail: `Online check-in for ${outcome.flightNo} opens 24 hours before departure, at ${lt} LT · ${utcTime(outcome.opensAt)}Z on ${outcome.opensAt.toISOString().slice(0, 10)}.`,
+          detail: `Online check-in for ${outcome.flightNo} opens 24 hours before departure, at ${lt} LT · ${utcTime(outcome.opensAt)} on ${outcome.opensAt.toISOString().slice(0, 10)}.`,
           opensAt: outcome.opensAt.toISOString(),
         });
       }

@@ -21,3 +21,7 @@ export type BookingPassenger = Schemas['BookingPassengerDto'];
 export type SegmentCheckIn = Schemas['SegmentCheckInDto'];
 export type BoardingPass = Schemas['BoardingPassDto'];
 export type CheckInResult = Schemas['CheckInResultDto'];
+export type BookingHistoryEntry = Schemas['BookingHistoryEntryDto'];
+export type RefundQuote = Schemas['RefundQuoteDto'];
+export type ChangeQuote = Schemas['ChangeQuoteDto'];
+export type ChangeOption = Schemas['ChangeOptionDto'];

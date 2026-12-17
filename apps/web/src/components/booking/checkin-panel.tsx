@@ -15,7 +15,7 @@ import { Problem } from '../checkout/checkout';
 /** "14:35 LT · 13:35Z" at the departure airport. */
 const ltz = (iso: string, tz: string) => {
   const d = new Date(iso);
-  return `${localTime(d, tz)} LT · ${utcTime(d)}Z`;
+  return `${localTime(d, tz)} LT · ${utcTime(d)}`;
 };
 
 /**

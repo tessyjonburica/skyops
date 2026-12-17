@@ -4,6 +4,8 @@ import { BookingsController } from './bookings/bookings.controller.js';
 import { BookingsService } from './bookings/bookings.service.js';
 import { CheckInController } from './checkin/checkin.controller.js';
 import { CheckInService } from './checkin/checkin.service.js';
+import { ManageBookingController } from './manage/manage.controller.js';
+import { ManageBookingService } from './manage/manage.service.js';
 import { PaymentsController } from './payments/payments.controller.js';
 import { PaymentsService } from './payments/payments.service.js';
 import { FareBucketsService } from './fares/fare-buckets.service.js';
@@ -27,6 +29,7 @@ import { FlightSearchService } from './search/flight-search.service.js';
     BookingsController,
     PaymentsController,
     CheckInController,
+    ManageBookingController,
   ],
   providers: [
     FlightSearchService,
@@ -36,6 +39,7 @@ import { FlightSearchService } from './search/flight-search.service.js';
     BookingsService,
     PaymentsService,
     CheckInService,
+    ManageBookingService,
   ],
   exports: [
     FareBucketsService,

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { ClockModule } from './clock/clock.module.js';
 import { ConfigModule } from './config/config.module.js';
 import { DatabaseModule } from './database/database.module.js';
@@ -19,6 +20,11 @@ import { ScheduleModule } from './modules/schedule/index.js';
     ConfigModule,
     ClockModule,
     DatabaseModule,
+    // Per-IP limits for booking lookups (PNR enumeration); applied with ThrottlerGuard.
+    ThrottlerModule.forRoot({
+      throttlers: [{ ttl: 60_000, limit: 30 }],
+      errorMessage: 'Too many booking lookups. Wait a minute and try again.',
+    }),
     // Domain modules (one per airline system)
     PlatformModule,
     ScheduleModule,
