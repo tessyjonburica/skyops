@@ -79,6 +79,14 @@ Demo accounts can't change their passwords. The shared demo returns to the seed 
 button (`POST /api/v1/admin/demo/reset`). A reset removes bookings and registered accounts, puts
 flights back to plan and seeds again; it never touches the schema.
 
+## Business clock
+
+Every rule that depends on time (seat holds, payment and check-in windows, flight generation)
+reads one injected clock, never `new Date()`; the `skyops/no-wall-clock` lint rule fails CI
+otherwise. The header shows it as `14:35 LT · 13:35Z`. Signed in as ops or admin, you can run
+it live, at 10x or 60x, or jump to a time (`POST /api/v1/clock`). It starts as `CLOCK_MODE`
+says and goes back to that on restart.
+
 ## Deploy
 
 **Web on Vercel.** Import the repo with root directory `apps/web`. `apps/web/vercel.json` sets the

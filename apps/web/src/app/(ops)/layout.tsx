@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import { AccountChip } from '@/components/account-chip';
 import { ApiStatus } from '@/components/api-status';
+import { ClockControl } from '@/components/clock-control';
 
 /** The operations side is dark and dense, like a real control centre. */
 export default function OpsLayout({ children }: LayoutProps<'/'>) {
@@ -9,7 +11,11 @@ export default function OpsLayout({ children }: LayoutProps<'/'>) {
         <Link href="/" className="tabular text-sm font-semibold tracking-widest">
           SKYOPS <span className="text-ops-muted">OCC</span>
         </Link>
-        <ApiStatus />
+        <div className="flex flex-wrap items-center gap-3">
+          <ClockControl />
+          <ApiStatus />
+          <AccountChip />
+        </div>
       </header>
       {children}
     </div>

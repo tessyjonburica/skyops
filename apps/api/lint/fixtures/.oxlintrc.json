@@ -1,4 +1,7 @@
 {
   "jsPlugins": ["../module-boundaries.js"],
-  "rules": { "skyops/module-boundaries": "error" }
+  "rules": {
+    "skyops/module-boundaries": "error",
+    "skyops/no-wall-clock": "error"
+  }
 }

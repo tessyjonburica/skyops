@@ -16,15 +16,20 @@ import {
   FlightLegsService,
   LEG_HORIZON_DAYS,
 } from '../modules/schedule/index.js';
-import { addDays } from '@skyops/domain';
+import { addDays, localDate, type Clock } from '@skyops/domain';
+import { CLOCK } from '../clock/clock.token.js';
 
 /** Six hours of real time between runs; each run is idempotent and cheap when nothing is new. */
 const INTERVAL_MS = 6 * 60 * 60 * 1000;
+/** How often to look for a new business day (the sim clock at 60x or a jump moves it). */
+const DAY_CHECK_MS = 60 * 1000;
+const HUB_TZ = 'Africa/Lagos';
 
 /**
  * Keeps the 30-day leg horizon filled: schedule generates dated legs from schedule entries,
  * then reservations opens fare buckets and seats on new legs and tidies expired seat holds.
- * Runs at start-up and every six hours.
+ * Runs at start-up, every six hours, and as soon as the business clock reaches a new day
+ * (so the horizon follows a 60x sim clock or a jump).
  * (Becomes a pg-boss cron in Phase 3; Render's free tier sleeps, so start-up matters most.)
  */
 @Injectable()
@@ -33,9 +38,13 @@ export class FlightLegsJob
 {
   private readonly logger = new Logger(FlightLegsJob.name);
   private timer: NodeJS.Timeout | undefined;
+  private dayTimer: NodeJS.Timeout | undefined;
+  private lastDay = '';
+  private running: Promise<void> | null = null;
 
   constructor(
     @Inject(ENV) private readonly env: Env,
+    @Inject(CLOCK) private readonly clock: Clock,
     @Inject(FlightLegsService) private readonly legs: FlightLegsService,
     @Inject(FareBucketsService) private readonly fares: FareBucketsService,
     @Inject(SeatInventoryService)
@@ -49,10 +58,17 @@ export class FlightLegsJob
     void this.runSafely();
     this.timer = setInterval(() => void this.runSafely(), INTERVAL_MS);
     this.timer.unref();
+    this.dayTimer = setInterval(() => {
+      if (localDate(this.clock.now(), HUB_TZ) !== this.lastDay) {
+        void this.runSafely();
+      }
+    }, DAY_CHECK_MS);
+    this.dayTimer.unref();
   }
 
   onApplicationShutdown(): void {
     if (this.timer) clearInterval(this.timer);
+    if (this.dayTimer) clearInterval(this.dayTimer);
   }
 
   async run(): Promise<{
@@ -80,7 +96,16 @@ export class FlightLegsJob
     };
   }
 
-  private async runSafely(): Promise<void> {
+  /** One run at a time; overlapping triggers share it. */
+  private runSafely(): Promise<void> {
+    this.running ??= this.runOnce().finally(() => {
+      this.running = null;
+    });
+    return this.running;
+  }
+
+  private async runOnce(): Promise<void> {
+    this.lastDay = localDate(this.clock.now(), HUB_TZ);
     try {
       const r = await this.run();
       this.logger.log(

@@ -1,54 +1,62 @@
+import { Body, Controller, Get, HttpCode, Inject, Post } from '@nestjs/common';
 import {
-  BadRequestException,
-  Body,
-  Controller,
-  Get,
-  Inject,
-  Post,
-} from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
-import { SimulationClock, type Clock } from '@skyops/domain';
+  ApiBadRequestResponse,
+  ApiBody,
+  ApiOkResponse,
+  ApiOperation,
+  ApiProperty,
+  ApiPropertyOptional,
+  ApiTags,
+} from '@nestjs/swagger';
+import { ClockChange, SwitchableClock, type ClockState } from '@skyops/domain';
+import { parseOr400 } from '../http/zod-body.js';
 import { Auth } from '../modules/platform/index.js';
-import { z } from 'zod';
 import { CLOCK } from './clock.token.js';
 
-const ClockChange = z
-  .object({
-    speed: z.number().positive().max(600).optional(),
-    jumpTo: z.iso.datetime().optional(),
+class ClockStateDto {
+  @ApiProperty({ format: 'date-time', example: '2027-01-15T13:35:00.000Z' })
+  now!: string;
+  @ApiProperty({ enum: ['live', 'sim'], enumName: 'ClockMode' }) mode!: string;
+  @ApiProperty({ example: 10 }) speed!: number;
+}
+
+class ClockChangeDto {
+  @ApiPropertyOptional({ enum: ['live', 'sim'], enumName: 'ClockMode' })
+  mode?: string;
+  @ApiPropertyOptional({ enum: [1, 10, 60] }) speed?: number;
+  @ApiPropertyOptional({
+    format: 'date-time',
+    example: '2027-01-15T14:35:00+01:00',
   })
-  .refine(
-    (v) => v.speed !== undefined || v.jumpTo !== undefined,
-    'Give speed, jumpTo or both',
-  );
+  jumpTo?: string;
+}
 
 @ApiTags('clock')
 @Controller('clock')
 export class ClockController {
-  constructor(@Inject(CLOCK) private readonly clock: Clock) {}
+  constructor(@Inject(CLOCK) private readonly clock: SwitchableClock) {}
 
   @Get()
-  read() {
-    const sim = this.clock instanceof SimulationClock;
-    return {
-      now: this.clock.now().toISOString(),
-      mode: sim ? 'sim' : 'live',
-      speed: sim ? this.clock.currentSpeed : 1,
-    };
+  @ApiOperation({ summary: 'The business clock everyone reads (live or sim)' })
+  @ApiOkResponse({ type: ClockStateDto })
+  read(): ClockState {
+    return this.clock.state();
   }
 
   @Post()
+  @HttpCode(200)
   @Auth('OPS_CONTROLLER', 'ADMIN')
-  change(@Body() body: unknown) {
-    if (!(this.clock instanceof SimulationClock)) {
-      throw new BadRequestException(
-        'The clock is live. Start the API with CLOCK_MODE=sim.',
-      );
-    }
-    const parsed = ClockChange.safeParse(body);
-    if (!parsed.success) throw new BadRequestException(parsed.error.issues);
-    if (parsed.data.jumpTo) this.clock.jumpTo(new Date(parsed.data.jumpTo));
-    if (parsed.data.speed) this.clock.setSpeed(parsed.data.speed);
-    return this.read();
+  @ApiOperation({
+    summary: 'Switch live/sim, set the speed or jump to a time',
+    description:
+      'Speed is 1, 10 or 60. Speed or jumpTo switch to sim; mode "live" returns to wall time. Holds, payment windows, check-in windows and leg generation all follow this clock.',
+  })
+  @ApiBody({ type: ClockChangeDto })
+  @ApiOkResponse({ type: ClockStateDto })
+  @ApiBadRequestResponse({ description: 'Invalid change' })
+  change(@Body() body: unknown): ClockState {
+    return this.clock.apply(
+      parseOr400(ClockChange, body, 'Invalid clock change'),
+    );
   }
 }

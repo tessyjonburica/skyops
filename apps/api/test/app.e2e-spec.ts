@@ -150,17 +150,35 @@ describe('SkyOps API (e2e, no database needed)', () => {
       expect(res.body.title).toBe('Not allowed');
     });
 
-    it('lets an ops controller change the sim clock', async () => {
+    it('lets an ops controller run the sim at 60x, jump, and go live', async () => {
       const token = await app.get(TokenService).signAccess({
         id: '0b9f3c1e-7a51-4c3e-9d2a-6f1b2c3d4e5f',
         role: 'OPS_CONTROLLER',
       });
-      const res = await request(app.getHttpServer())
-        .post('/api/v1/clock')
-        .set('Authorization', `Bearer ${token}`)
-        .send({ speed: 10 })
-        .expect(201);
-      expect(res.body.speed).toBe(10);
+      const post = (body: object) =>
+        request(app.getHttpServer())
+          .post('/api/v1/clock')
+          .set('Authorization', `Bearer ${token}`)
+          .send(body);
+      expect((await post({ speed: 60 }).expect(200)).body).toMatchObject({
+        mode: 'sim',
+        speed: 60,
+      });
+      const jumped = await post({ jumpTo: '2027-01-16T14:35:00+01:00' }).expect(
+        200,
+      );
+      expect(jumped.body.now.startsWith('2027-01-16T13:35')).toBe(true);
+      const read = await request(app.getHttpServer())
+        .get('/api/v1/clock')
+        .expect(200);
+      expect(read.body.now.startsWith('2027-01-16T13:3')).toBe(true);
+      expect((await post({ mode: 'live' }).expect(200)).body).toMatchObject({
+        mode: 'live',
+        speed: 1,
+      });
+      const bad = await post({ speed: 5 }).expect(400);
+      expect(bad.body.title).toBe('Invalid clock change');
+      await post({ mode: 'live', jumpTo: '2027-01-16T00:00:00Z' }).expect(400);
     });
 
     it('only an admin can reset the demo', async () => {

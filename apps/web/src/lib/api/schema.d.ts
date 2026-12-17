@@ -43,8 +43,13 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
+    /** The business clock everyone reads (live or sim) */
     get: operations['ClockController_read'];
     put?: never;
+    /**
+     * Switch live/sim, set the speed or jump to a time
+     * @description Speed is 1, 10 or 60. Speed or jumpTo switch to sim; mode "live" returns to wall time. Holds, payment windows, check-in windows and leg generation all follow this clock.
+     */
     post: operations['ClockController_change'];
     delete?: never;
     options?: never;
@@ -484,6 +489,28 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** @enum {string} */
+    ClockMode: 'live' | 'sim';
+    ClockStateDto: {
+      /**
+       * Format: date-time
+       * @example 2027-01-15T13:35:00.000Z
+       */
+      now: string;
+      mode: components['schemas']['ClockMode'];
+      /** @example 10 */
+      speed: number;
+    };
+    ClockChangeDto: {
+      mode?: components['schemas']['ClockMode'];
+      /** @enum {number} */
+      speed?: 1 | 10 | 60;
+      /**
+       * Format: date-time
+       * @example 2027-01-15T14:35:00+01:00
+       */
+      jumpTo?: string;
+    };
     RegisterRequestDto: {
       /** @example ada@example.com */
       email: string;
@@ -1168,7 +1195,9 @@ export interface operations {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          'application/json': components['schemas']['ClockStateDto'];
+        };
       };
     };
   };
@@ -1179,8 +1208,27 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ClockChangeDto'];
+      };
+    };
     responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ClockStateDto'];
+        };
+      };
+      /** @description Invalid change */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Missing or invalid access token */
       401: {
         headers: {
