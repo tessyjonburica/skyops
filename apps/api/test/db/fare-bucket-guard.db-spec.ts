@@ -1,4 +1,4 @@
-import { testPrisma } from './prisma.js';
+import { ensureAirports, testPrisma } from './prisma.js';
 
 /**
  * The migration adds CHECK (sold >= 0 AND sold <= capacity) on fare buckets: the last line of
@@ -10,6 +10,10 @@ describe('res_fare_buckets oversell guard (database)', () => {
   let legId = '';
 
   beforeAll(async () => {
+    await ensureAirports(prisma, [
+      { iata: 'LOS', icao: 'DNMM' },
+      { iata: 'ABV', icao: 'DNAA' },
+    ]);
     const route = await prisma.route.upsert({
       where: {
         originIata_destinationIata: {
@@ -35,8 +39,10 @@ describe('res_fare_buckets oversell guard (database)', () => {
   });
 
   afterAll(async () => {
-    await prisma.fareBucket.deleteMany({ where: { legId } });
-    await prisma.flightLeg.deleteMany({ where: { id: legId } });
+    if (legId) {
+      await prisma.fareBucket.deleteMany({ where: { legId } });
+      await prisma.flightLeg.deleteMany({ where: { id: legId } });
+    }
     await prisma.$disconnect();
   });
 
