@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { AccountChip } from '@/components/account-chip';
 import { Suspense } from 'react';
 import { SeatSelection } from '@/components/seats/seat-selection';
 
@@ -10,12 +11,15 @@ export default function SeatsPage() {
     <main className="flex-1">
       <section className="bg-brand-navy pb-24 text-white">
         <div className="mx-auto max-w-5xl px-4 pt-6 sm:px-6">
-          <Link
-            href="/"
-            className="tabular text-sm tracking-widest text-brand-sunrise hover:underline"
-          >
-            SKYOPS AIR
-          </Link>
+          <div className="flex items-center justify-between gap-4">
+            <Link
+              href="/"
+              className="tabular text-sm tracking-widest text-brand-sunrise hover:underline"
+            >
+              SKYOPS AIR
+            </Link>
+            <AccountChip />
+          </div>
           <h1 className="mt-6 text-3xl font-semibold tracking-tight sm:text-4xl">
             Choose your seats
           </h1>

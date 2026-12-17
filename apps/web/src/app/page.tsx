@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { AccountChip } from '@/components/account-chip';
 import { PlaneTakeoff, Radar, ShieldCheck, Ticket, Users, type LucideIcon } from 'lucide-react';
 
 const roles: Array<{ href: string; title: string; body: string; icon: LucideIcon }> = [
@@ -39,7 +40,10 @@ export default function Home() {
     <main className="flex-1">
       <section className="bg-brand-navy text-white">
         <div className="mx-auto max-w-5xl px-6 py-20">
-          <p className="tabular text-sm tracking-widest text-brand-sunrise">SKYOPS AIR · LOS</p>
+          <div className="flex items-center justify-between gap-4">
+            <p className="tabular text-sm tracking-widest text-brand-sunrise">SKYOPS AIR · LOS</p>
+            <AccountChip />
+          </div>
           <h1 className="mt-4 max-w-3xl text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
             A working airline platform, from booking to bad-weather recovery.
           </h1>

@@ -9,9 +9,16 @@
  */
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { SimulationClock, addDays, systemClock } from '@skyops/domain';
+import {
+  DEMO_ACCOUNTS,
+  DEMO_PASSWORD,
+  SimulationClock,
+  addDays,
+  systemClock,
+} from '@skyops/domain';
 import { loadEnv } from '../src/config/env.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
+import { hashPassword } from '../src/modules/platform/index.js';
 import {
   openFareBuckets,
   openSeatInventory,
@@ -347,8 +354,22 @@ async function main() {
   );
   const seatsSold = await loadSeats(generated.firstDate, lastDate);
 
+  // One shared demo login per role (password shown on the sign-in page).
+  for (const account of DEMO_ACCOUNTS) {
+    const data = {
+      ...account,
+      isDemo: true,
+      passwordHash: await hashPassword(DEMO_PASSWORD),
+    };
+    await prisma.user.upsert({
+      where: { email: account.email },
+      update: data,
+      create: data,
+    });
+  }
+
   console.log(
-    `Seeded ${airports.length} airports, ${fleet.length} aircraft, ${routes.length * 2} routes, ` +
+    `Seeded ${DEMO_ACCOUNTS.length} demo users, ${airports.length} airports, ${fleet.length} aircraft, ${routes.length * 2} routes, ` +
       `${schedule.length} schedule entries; legs ${generated.firstDate} to ${lastDate}: ` +
       `${generated.created} new (${legs.length} total), ${opened.created} new fare buckets, ${loaded} loaded, ` +
       `${seats.seats} new seats, ${seatsSold} seats sold.`,

@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
+import { APP_FILTER } from '@nestjs/core';
 import { ClockModule } from './clock/clock.module.js';
 import { ConfigModule } from './config/config.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthController } from './health/health.controller.js';
+import { ProblemDetailsFilter } from './http/problem-details.filter.js';
 import { JobsModule } from './jobs/jobs.module.js';
 import { CrewModule } from './modules/crew/index.js';
 import { DisruptionModule } from './modules/disruption/index.js';
@@ -28,5 +30,6 @@ import { ScheduleModule } from './modules/schedule/index.js';
     JobsModule,
   ],
   controllers: [HealthController],
+  providers: [{ provide: APP_FILTER, useClass: ProblemDetailsFilter }],
 })
 export class AppModule {}

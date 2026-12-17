@@ -67,6 +67,13 @@ After an API contract change, regenerate the web app's types from the OpenAPI do
 pnpm --filter api build && pnpm --filter api openapi:export && pnpm --filter web api:types
 ```
 
+## Demo logins
+
+The seed creates one shared account per role (`passenger@`, `agent@`, `scheduler@`, `ops@`,
+`admin@demo.skyops.test`), all with the password `skyops-demo-2027`, also listed on `/login`.
+Booking needs no account. The API uses short-lived JWT access tokens (15 min) and refresh
+tokens (7 days); errors are RFC 9457 problem details (`application/problem+json`).
+
 ## Deploy
 
 **Web on Vercel.** Import the repo with root directory `apps/web`. `apps/web/vercel.json` sets the

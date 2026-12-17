@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
+import { TokenService } from './../src/modules/platform/index.js';
 
 describe('SkyOps API (e2e, no database needed)', () => {
   let app: INestApplication<App>;
@@ -112,6 +113,62 @@ describe('SkyOps API (e2e, no database needed)', () => {
         .send(body)
         .expect(400);
       expect(res.body.title).toBe('Invalid seat hold');
+    });
+  });
+  describe('auth and problem details', () => {
+    it('refuses clock changes without a token, as problem+json', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/clock')
+        .send({ speed: 10 })
+        .expect(401);
+      expect(res.headers['content-type']).toContain('application/problem+json');
+      expect(res.body).toMatchObject({
+        type: 'about:blank',
+        status: 401,
+        title: 'Sign in required',
+      });
+    });
+
+    it('refuses a forged token', async () => {
+      await request(app.getHttpServer())
+        .get('/api/v1/auth/me')
+        .set('Authorization', 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.bad')
+        .expect(401);
+    });
+
+    it('refuses a passenger changing the clock (403)', async () => {
+      const tokens = app.get(TokenService);
+      const token = await tokens.signAccess({
+        id: '0b9f3c1e-7a51-4c3e-9d2a-6f1b2c3d4e5f',
+        role: 'PASSENGER',
+      });
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/clock')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ speed: 10 })
+        .expect(403);
+      expect(res.body.title).toBe('Not allowed');
+    });
+
+    it('lets an ops controller change the sim clock', async () => {
+      const token = await app.get(TokenService).signAccess({
+        id: '0b9f3c1e-7a51-4c3e-9d2a-6f1b2c3d4e5f',
+        role: 'OPS_CONTROLLER',
+      });
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/clock')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ speed: 10 })
+        .expect(201);
+      expect(res.body.speed).toBe(10);
+    });
+
+    it('validates sign-in before touching the database', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ email: 'not-an-email', password: '' })
+        .expect(400);
+      expect(res.body.title).toBe('Invalid sign-in');
     });
   });
 });
