@@ -7,7 +7,9 @@ import {
   Param,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import {
   ApiBody,
   ApiConflictResponse,
@@ -40,6 +42,7 @@ import { CheckInService } from './checkin.service.js';
 
 @ApiTags('reservations')
 @Controller('bookings')
+@UseGuards(ThrottlerGuard)
 export class CheckInController {
   constructor(
     @Inject(CheckInService) private readonly checkin: CheckInService,

@@ -25,7 +25,7 @@ export class BookingRejected extends Error {
 
 export const TX_OPTIONS = { maxWait: 15_000, timeout: 20_000 } as const;
 
-interface SoldBucket {
+export interface SoldBucket {
   id: string;
   code: string;
   priceMinor: number;
@@ -209,7 +209,7 @@ export async function createBooking(
 }
 
 /** Sells `n` seats from the cheapest bucket on the leg that still has room, or returns null. */
-async function sellCheapest(
+export async function sellCheapest(
   tx: Tx,
   legId: string,
   n: number,

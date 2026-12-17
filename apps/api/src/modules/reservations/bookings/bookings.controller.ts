@@ -7,7 +7,9 @@ import {
   Param,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import {
   ApiBody,
   ApiConflictResponse,
@@ -18,6 +20,7 @@ import {
   ApiParam,
   ApiQuery,
   ApiTags,
+  ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
 import {
   BookingLookupQuery,
@@ -87,6 +90,10 @@ export class BookingsController {
   }
 
   @Get(':locator')
+  @UseGuards(ThrottlerGuard)
+  @ApiTooManyRequestsResponse({
+    description: 'Too many lookups from this address',
+  })
   @ApiOperation({
     summary: 'Find a booking by reference and last name',
     description: 'Unknown reference and wrong last name give the same 404.',

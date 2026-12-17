@@ -248,4 +248,29 @@ describe('SkyOps API (e2e, no database needed)', () => {
       expect(res.body.title).toBe('Invalid booking reference');
     });
   });
+
+  describe('manage booking', () => {
+    it('rate limits lookups per address with a 429 problem', async () => {
+      const server = app.getHttpServer();
+      // A bad reference is rejected before the database, but still counts. Limits are per route.
+      for (let i = 0; i < 30; i++) {
+        await request(server)
+          .get('/api/v1/bookings/K7X/history?lastName=Obi')
+          .expect(400);
+      }
+      const res = await request(server)
+        .get('/api/v1/bookings/K7X/history?lastName=Obi')
+        .expect(429);
+      expect(res.headers['content-type']).toContain('application/problem+json');
+      expect(res.body.title).toContain('Too many booking lookups');
+    });
+
+    it('a change needs both flights', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/bookings/K7XQ2M/change')
+        .send({ lastName: 'Obi', expectedDueMinor: 0 })
+        .expect(400);
+      expect(res.body.title).toBe('Invalid change');
+    });
+  });
 });
