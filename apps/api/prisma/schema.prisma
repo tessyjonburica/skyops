@@ -312,6 +312,9 @@ model SeatInventory {
   seatNo    String // 12A
   status    SeatStatus @default(OPEN)
   heldUntil DateTime?  @db.Timestamptz(3)
+  /// The hold that owns this seat while status is HELD. One hold id covers a party's seats on
+  /// every leg of the trip; booking (PNR) creation consumes it.
+  holdId    String?    @db.Uuid
   segmentId String?    @unique @db.Uuid
 
   leg     FlightLeg @relation(fields: [legId], references: [id])
@@ -319,6 +322,7 @@ model SeatInventory {
 
   @@id([legId, seatNo])
   @@index([legId, status])
+  @@index([holdId])
   @@map("res_seat_inventory")
 }
 
