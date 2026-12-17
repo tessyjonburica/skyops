@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ScheduleModule } from '../schedule/index.js';
 import { FareBucketsService } from './fares/fare-buckets.service.js';
+import { SeatInventoryService } from './seats/seat-inventory.service.js';
+import { SeatMapController } from './seats/seat-map.controller.js';
+import { SeatMapService } from './seats/seat-map.service.js';
 import { FlightSearchController } from './search/flight-search.controller.js';
 import { FlightSearchService } from './search/flight-search.service.js';
 
@@ -12,8 +15,13 @@ import { FlightSearchService } from './search/flight-search.service.js';
  */
 @Module({
   imports: [ScheduleModule],
-  controllers: [FlightSearchController],
-  providers: [FlightSearchService, FareBucketsService],
-  exports: [FareBucketsService],
+  controllers: [FlightSearchController, SeatMapController],
+  providers: [
+    FlightSearchService,
+    FareBucketsService,
+    SeatInventoryService,
+    SeatMapService,
+  ],
+  exports: [FareBucketsService, SeatInventoryService, SeatMapService],
 })
 export class ReservationsModule {}

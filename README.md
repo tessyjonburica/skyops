@@ -53,6 +53,10 @@ pnpm typecheck && pnpm test && pnpm build
 pnpm --filter api test:e2e
 pnpm --filter api test:db                  # against a migrated Postgres in DATABASE_URL
 curl 'http://localhost:3001/api/v1/flights/search?from=PHC&to=ACC&date=YYYY-MM-DD&pax=2'
+# Seat map and a 10-minute hold (leg ids come from search results)
+curl 'http://localhost:3001/api/v1/legs/<legId>/seatmap'
+curl -X POST http://localhost:3001/api/v1/legs/<legId>/seats/hold -H 'Content-Type: application/json' \
+  -d '{"party":{"adults":1,"infants":1},"seats":["12A"]}'
 curl -X POST http://localhost:3001/api/v1/legality/check -H 'Content-Type: application/json' \
   -d '{"proposed":{"reportAt":"2027-01-15T06:30:00+01:00","releaseAt":"2027-01-15T20:10:00+01:00","flightMinutes":420,"segments":4}}'
 ```

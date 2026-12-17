@@ -1,5 +1,7 @@
 import { Ban, Briefcase, CircleCheck, CircleX, Plane, TriangleAlert } from 'lucide-react';
+import Link from 'next/link';
 import type { Itinerary } from '@/lib/api/types';
+import { seatSelectionHref } from '@/lib/seat-params';
 import { formatDuration, formatMoney } from '@/lib/format';
 
 const LOW_SEATS = 9;
@@ -44,7 +46,16 @@ function FareRules({ itinerary }: { itinerary: Itinerary }) {
 }
 
 /** One itinerary as a big, scannable card: times first, then route, then price. */
-export function FlightCard({ itinerary, pax }: { itinerary: Itinerary; pax: number }) {
+export function FlightCard({
+  itinerary,
+  pax,
+  back,
+}: {
+  itinerary: Itinerary;
+  pax: number;
+  /** The search this card came from, for "Back to results". */
+  back: string;
+}) {
   const first = itinerary.segments[0];
   const last = itinerary.segments[itinerary.segments.length - 1];
   if (!first || !last) return null;
@@ -117,14 +128,16 @@ export function FlightCard({ itinerary, pax }: { itinerary: Itinerary; pax: numb
                 </p>
               )}
             </div>
-            <button
-              type="button"
-              disabled
-              title="Seat selection arrives in the next release"
-              className="rounded-xl bg-brand-sky px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+            <Link
+              href={seatSelectionHref({
+                legs: itinerary.segments.map((seg) => seg.legId),
+                party: { adults: pax, children: 0, infants: 0 },
+                back,
+              })}
+              className="rounded-xl bg-brand-sky px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-sky/90"
             >
               Select
-            </button>
+            </Link>
           </>
         ) : (
           <p className="inline-flex items-center gap-1.5 rounded-full border border-status-cancelled/40 bg-status-cancelled/10 px-3 py-1 text-sm font-medium text-status-cancelled">

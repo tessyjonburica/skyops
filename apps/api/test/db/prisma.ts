@@ -36,3 +36,29 @@ export async function ensureAirports(
     });
   }
 }
+
+/** The planned-gauge aircraft types (B735, B738, B772) with a simple cabin, for empty databases. */
+export async function ensureAircraftTypes(prisma: PrismaClient): Promise<void> {
+  const types = [
+    { code: 'B735', name: 'Boeing 737-500', seatsTotal: 120, rows: 20 },
+    { code: 'B738', name: 'Boeing 737-800', seatsTotal: 168, rows: 28 },
+    { code: 'B772', name: 'Boeing 777-200ER', seatsTotal: 274, rows: 46 },
+  ];
+  for (const { rows, ...t } of types) {
+    await prisma.aircraftType.upsert({
+      where: { code: t.code },
+      update: {},
+      create: {
+        ...t,
+        minTurnaroundMin: 40,
+        seatMap: {
+          layout: 'ABC-DEF',
+          rows,
+          exitRows: [],
+          extraLegroomRows: [],
+          blockedSeats: [],
+        },
+      },
+    });
+  }
+}

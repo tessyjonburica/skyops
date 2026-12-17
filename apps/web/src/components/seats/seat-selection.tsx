@@ -1,0 +1,401 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { ArrowLeft, Baby, CircleAlert, RotateCw, Timer, TriangleAlert } from 'lucide-react';
+import { cityOf } from '@/lib/airports';
+import { API_URL } from '@/lib/api';
+import type { SeatHold, SeatMap } from '@/lib/api/types';
+import {
+  partyProblem,
+  readSeatSelection,
+  seatsNeeded,
+  type Party,
+  type SeatSelectionInput,
+} from '@/lib/seat-params';
+import { SeatGrid, SeatLegend } from './seat-grid';
+
+/** Refresh the map this often, so seats others take show up while you choose. */
+const POLL_MS = 15_000;
+
+type MapState =
+  | { kind: 'loading'; slow: boolean }
+  | { kind: 'error'; message: string }
+  | { kind: 'done'; map: SeatMap };
+type Tagged = { key: string } & MapState;
+
+function errorMessage(error: unknown): string {
+  if (error instanceof TypeError) return 'We could not reach SkyOps. It may still be starting up.';
+  return error instanceof Error ? error.message : 'Something went wrong.';
+}
+
+function useSeatMap(legId: string, holdId: string | null, refresh: number) {
+  const [tagged, setTagged] = useState<Tagged | null>(null);
+  const url = `${API_URL}/api/v1/legs/${legId}/seatmap${holdId ? `?holdId=${holdId}` : ''}`;
+  const key = `${url}#${refresh}`;
+  // Keep showing the last map for this leg while a refresh is in flight.
+  const [last, setLast] = useState<{ legId: string; map: SeatMap } | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const slow = setTimeout(() => setTagged({ key, kind: 'loading', slow: true }), 4000);
+    fetch(url, { signal: controller.signal, cache: 'no-store' })
+      .then(async (res) => {
+        const body: unknown = await res.json().catch(() => null);
+        if (!res.ok) {
+          const b = body as { detail?: string; title?: string } | null;
+          throw new Error(b?.detail ?? b?.title ?? `Seat map failed (${res.status})`);
+        }
+        setTagged({ key, kind: 'done', map: body as SeatMap });
+        setLast({ legId, map: body as SeatMap });
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted)
+          setTagged({ key, kind: 'error', message: errorMessage(error) });
+      })
+      .finally(() => clearTimeout(slow));
+    return () => {
+      controller.abort();
+      clearTimeout(slow);
+    };
+  }, [url, key, legId]);
+
+  if (tagged && tagged.key === key) return tagged;
+  if (last && last.legId === legId) return { kind: 'done', map: last.map } as const;
+  return { kind: 'loading', slow: false } as const;
+}
+
+/** The API's clock (sim or live), so a 10-minute hold counts down at the right speed. */
+function useApiClock() {
+  const [clock, setClock] = useState<{ apiMs: number; realMs: number; speed: number } | null>(null);
+  const [realNow, setRealNow] = useState(() => Date.now());
+  useEffect(() => {
+    fetch(`${API_URL}/api/v1/clock`, { cache: 'no-store' })
+      .then((r) => r.json() as Promise<{ now: string; speed: number }>)
+      .then((c) => setClock({ apiMs: Date.parse(c.now), realMs: Date.now(), speed: c.speed }))
+      .catch(() => undefined);
+    const tick = setInterval(() => setRealNow(Date.now()), 1000);
+    return () => clearInterval(tick);
+  }, []);
+  /** Real seconds left until an API instant. */
+  const secondsUntil = useCallback(
+    (instant: string): number | null => {
+      if (!clock) return null;
+      const apiNow = clock.apiMs + (realNow - clock.realMs) * clock.speed;
+      return Math.max(0, (Date.parse(instant) - apiNow) / clock.speed / 1000);
+    },
+    [clock, realNow],
+  );
+  return secondsUntil;
+}
+
+const holdKey = (legs: string[]) => `skyops.hold.${legs.join(',')}`;
+
+export function SeatSelection() {
+  const params = useSearchParams();
+  const input = useMemo(() => readSeatSelection(new URLSearchParams(params.toString())), [params]);
+  if (!input) {
+    return (
+      <Notice tone="error" title="No flight chosen">
+        Pick a flight from{' '}
+        <Link className="underline" href="/search">
+          search
+        </Link>{' '}
+        first.
+      </Notice>
+    );
+  }
+  return <SeatSelectionFor input={input} />;
+}
+
+function SeatSelectionFor({ input }: { input: SeatSelectionInput }) {
+  const { legs, party } = input;
+  const needed = seatsNeeded(party);
+  const [active, setActive] = useState(0);
+  const legId = legs[Math.min(active, legs.length - 1)] ?? '';
+  const [holdId, setHoldId] = useState<string | null>(() =>
+    typeof window === 'undefined' ? null : window.sessionStorage.getItem(holdKey(legs)),
+  );
+  const [refresh, setRefresh] = useState(0);
+  const [picks, setPicks] = useState<Record<string, string[]>>({});
+  const [holds, setHolds] = useState<Record<string, SeatHold>>({});
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ tone: 'error' | 'warn'; text: string } | null>(null);
+  const secondsUntil = useApiClock();
+  const state = useSeatMap(legId, holdId, refresh);
+
+  useEffect(() => {
+    const poll = setInterval(() => setRefresh((n) => n + 1), POLL_MS);
+    return () => clearInterval(poll);
+  }, []);
+
+  const map = state.kind === 'done' ? state.map : null;
+  // Our latest hold on this leg: the server's view (it may come from an earlier visit), else
+  // the one we just made. An expired hold stays known here so the page can say it ran out.
+  const lastHold = map?.hold ?? holds[legId] ?? null;
+  const left = lastHold ? secondsUntil(lastHold.heldUntil) : null;
+  const expired = left !== null && left <= 0;
+  const hold = expired ? null : lastHold;
+
+  // What we have picked on this leg: our edits, else what we hold. A pick that is no longer
+  // open (someone else took it while we were choosing) drops out, with a note.
+  const seatIndex = useMemo(
+    () => new Map(map?.rows.flatMap((r) => r.seats).flatMap((s) => (s ? [[s.seatNo, s]] : []))),
+    [map],
+  );
+  const wanted = picks[legId] ?? lastHold?.seats ?? [];
+  const lost = wanted.filter((no) => {
+    const s = seatIndex.get(no);
+    return map && !(s && (s.status === 'OPEN' || s.mine));
+  });
+  const picked = wanted.filter((no) => !lost.includes(no));
+  const pickedSet = new Set(picked);
+
+  const toggle = (seatNo: string) => {
+    setMessage(null);
+    setPicks((p) => {
+      const current = (p[legId] ?? lastHold?.seats ?? []).filter((n) => !lost.includes(n));
+      const next = current.includes(seatNo)
+        ? current.filter((n) => n !== seatNo)
+        : [...current, seatNo].slice(-needed); // full: the oldest pick gives way
+      return { ...p, [legId]: next };
+    });
+  };
+
+  const holdSeats = async () => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const res = await fetch(`${API_URL}/api/v1/legs/${legId}/seats/hold`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ holdId: holdId ?? undefined, party, seats: picked }),
+      });
+      const body: unknown = await res.json().catch(() => null);
+      if (res.status === 409) {
+        const b = body as { detail?: string; unavailable?: string[] };
+        setMessage({ tone: 'warn', text: b.detail ?? 'A seat was just taken. Pick another.' });
+        setPicks((p) => ({
+          ...p,
+          [legId]: picked.filter((n) => !(b.unavailable ?? []).includes(n)),
+        }));
+      } else if (!res.ok) {
+        const b = body as { detail?: string; title?: string } | null;
+        throw new Error(b?.detail ?? b?.title ?? `Hold failed (${res.status})`);
+      } else {
+        const h = body as SeatHold;
+        window.sessionStorage.setItem(holdKey(legs), h.holdId);
+        setHoldId(h.holdId);
+        setHolds((all) => ({ ...all, [legId]: h }));
+        setPicks((p) => Object.fromEntries(Object.entries(p).filter(([id]) => id !== legId)));
+        if (active < legs.length - 1) setActive(active + 1);
+      }
+    } catch (error) {
+      setMessage({ tone: 'error', text: errorMessage(error) });
+    } finally {
+      setBusy(false);
+      setRefresh((n) => n + 1);
+    }
+  };
+
+  const heldHere = !!hold && sameSeats(hold.seats, picked);
+  const problem = partyProblem(party);
+
+  return (
+    <div className="space-y-6">
+      {legs.length > 1 && (
+        <nav aria-label="Flights in this trip" className="flex gap-2">
+          {legs.map((id, i) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setActive(i)}
+              aria-current={i === active ? 'step' : undefined}
+              className={`rounded-full px-4 py-1.5 text-sm font-medium ${
+                i === active
+                  ? 'bg-brand-navy text-white'
+                  : 'bg-white text-brand-navy ring-1 ring-brand-navy/15'
+              }`}
+            >
+              Flight {i + 1}
+              {holds[id] && ' · held'}
+            </button>
+          ))}
+        </nav>
+      )}
+
+      <section className="rounded-2xl bg-white p-5 shadow-lg ring-1 ring-brand-navy/10 sm:p-6">
+        {map ? (
+          <header className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <h2 className="text-xl font-semibold">
+                {cityOf(map.origin)} to {cityOf(map.destination)}
+              </h2>
+              <p className="tabular text-sm text-light-text/60">
+                {map.flightNo} · {map.serviceDate} · {map.aircraftType}
+              </p>
+            </div>
+            <p className="text-sm text-light-text/70">
+              {map.available} {map.available === 1 ? 'seat' : 'seats'} available
+            </p>
+          </header>
+        ) : (
+          <div className="h-12 animate-pulse rounded bg-light-bg" />
+        )}
+
+        <PartySummary party={party} needed={needed} picked={picked.length} />
+        {problem && (
+          <Notice tone="error" title="Check the party">
+            {problem}
+          </Notice>
+        )}
+
+        {lost.length > 0 && (
+          <Notice tone="warn" title="Seat taken while you were choosing">
+            {lost.join(', ')} {lost.length === 1 ? 'is' : 'are'} no longer available. Pick another.
+          </Notice>
+        )}
+        {message && (
+          <Notice
+            tone={message.tone}
+            title={message.tone === 'warn' ? 'Seat taken' : 'Could not hold'}
+          >
+            {message.text}
+          </Notice>
+        )}
+        {hold && left !== null && heldHere && (
+          <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-status-ontime/10 px-3 py-1 text-sm font-medium text-brand-navy ring-1 ring-status-ontime/40">
+            <Timer aria-hidden className="size-4 text-status-ontime" />
+            {hold.seats.join(', ')} held for you ·{' '}
+            <span className="tabular">{formatCountdown(left)}</span>
+          </p>
+        )}
+        {expired && (
+          <Notice tone="warn" title="Your hold ran out">
+            The seats went back on sale. Pick again to hold them for another 10 minutes.
+          </Notice>
+        )}
+
+        <div className="mt-6">
+          {state.kind === 'error' && !map ? (
+            <Notice tone="error" title="Seat map unavailable">
+              {state.message}{' '}
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 underline"
+                onClick={() => setRefresh((n) => n + 1)}
+              >
+                <RotateCw aria-hidden className="size-3.5" /> Try again
+              </button>
+            </Notice>
+          ) : map ? (
+            <SeatGrid map={map} picked={pickedSet} onToggle={toggle} disabled={busy || !!problem} />
+          ) : (
+            <p className="py-16 text-center text-sm text-light-text/60">
+              {state.kind === 'loading' && state.slow
+                ? 'Waking up the server, this can take half a minute…'
+                : 'Loading seats…'}
+            </p>
+          )}
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-brand-navy/10 pt-4">
+          <SeatLegend />
+          <button
+            type="button"
+            onClick={() => void holdSeats()}
+            disabled={busy || picked.length !== needed || heldHere || !!problem}
+            className="rounded-xl bg-brand-sky px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {busy
+              ? 'Holding…'
+              : heldHere
+                ? 'Seats held'
+                : `Hold ${needed === 1 ? 'seat' : `${needed} seats`} for 10 minutes`}
+          </button>
+        </div>
+      </section>
+
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <Link
+          href={input.back ?? '/search'}
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-sky hover:underline"
+        >
+          <ArrowLeft aria-hidden className="size-4" /> Back to results
+        </Link>
+        <button
+          type="button"
+          disabled
+          title="Passenger details and booking arrive in the next release"
+          className="rounded-xl bg-brand-navy px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Continue to passenger details
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function PartySummary({ party, needed, picked }: { party: Party; needed: number; picked: number }) {
+  const people = [
+    `${party.adults} ${party.adults === 1 ? 'adult' : 'adults'}`,
+    party.children ? `${party.children} ${party.children === 1 ? 'child' : 'children'}` : null,
+    party.infants ? `${party.infants} ${party.infants === 1 ? 'infant' : 'infants'}` : null,
+  ].filter(Boolean);
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+      <span className="font-medium">{people.join(', ')}</span>
+      <span className="text-light-text/70">
+        Pick {needed} {needed === 1 ? 'seat' : 'seats'} · {picked} of {needed} chosen
+      </span>
+      {party.infants > 0 && (
+        <span className="inline-flex items-center gap-1 text-light-text/70">
+          <Baby aria-hidden className="size-4" />
+          Infants sit on an adult’s lap and need no seat
+        </span>
+      )}
+    </div>
+  );
+}
+
+function Notice({
+  tone,
+  title,
+  children,
+}: {
+  tone: 'error' | 'warn';
+  title: string;
+  children: React.ReactNode;
+}) {
+  const Icon = tone === 'error' ? CircleAlert : TriangleAlert;
+  return (
+    <div
+      role={tone === 'error' ? 'alert' : 'status'}
+      className={`mt-4 flex gap-2 rounded-xl border p-3 text-sm ${
+        tone === 'error'
+          ? 'border-status-cancelled/40 bg-status-cancelled/10'
+          : 'border-status-delayed/40 bg-status-delayed/10'
+      }`}
+    >
+      <Icon
+        aria-hidden
+        className={`mt-0.5 size-4 shrink-0 ${tone === 'error' ? 'text-status-cancelled' : 'text-status-delayed'}`}
+      />
+      <div>
+        <p className="font-medium">{title}</p>
+        <p className="text-light-text/80">{children}</p>
+      </div>
+    </div>
+  );
+}
+
+function sameSeats(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((s) => b.includes(s));
+}
+
+function formatCountdown(seconds: number): string {
+  // Never show more than the 10 minutes a hold lasts (clock reads are a few ms apart).
+  const s = Math.min(10 * 60, Math.ceil(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}

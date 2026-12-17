@@ -72,6 +72,63 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/legs/{legId}/seatmap': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Seat map for a flight leg
+     * @description Every seat with OPEN, HELD, SOLD or BLOCKED. Pass your holdId to see which held seats are yours.
+     */
+    get: operations['SeatMapController_seatMap'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/legs/{legId}/seats/hold': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Hold seats for 10 minutes
+     * @description All or nothing. Re-posting with the same holdId swaps the seats and restarts the 10 minutes; the hold id can be reused on the other legs of the trip.
+     */
+    post: operations['SeatMapController_hold'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/legs/{legId}/seats/hold/{holdId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Release held seats on this leg */
+    delete: operations['SeatMapController_release'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/legality/rule-sets': {
     parameters: {
       query?: never;
@@ -226,6 +283,124 @@ export interface components {
       outbound: components['schemas']['JourneyDto'];
       inbound?: components['schemas']['JourneyDto'] | null;
     };
+    /**
+     * @description An expired hold reads as OPEN
+     * @enum {string}
+     */
+    SeatStatus: 'OPEN' | 'HELD' | 'SOLD' | 'BLOCKED';
+    SeatMapSeatDto: {
+      /** @example 12A */
+      seatNo: string;
+      /** @description An expired hold reads as OPEN */
+      status: components['schemas']['SeatStatus'];
+      /** @description Held by the holdId passed in the query */
+      mine: boolean;
+    };
+    SeatMapRowDto: {
+      /** @example 12 */
+      row: number;
+      exit: boolean;
+      extraLegroom: boolean;
+      /** @description In column order; null at each aisle */
+      seats: (components['schemas']['SeatMapSeatDto'] | null)[];
+    };
+    SeatHoldDto: {
+      /** Format: uuid */
+      holdId: string;
+      /** Format: uuid */
+      legId: string;
+      /**
+       * @example [
+       *       "12A",
+       *       "12B"
+       *     ]
+       */
+      seats: string[];
+      /**
+       * Format: date-time
+       * @description Seats go back on sale at this instant unless booked
+       */
+      heldUntil: string;
+    };
+    SeatMapDto: {
+      /** Format: uuid */
+      legId: string;
+      /** @example SKO100 */
+      flightNo: string;
+      /**
+       * Format: date
+       * @example 2027-01-15
+       */
+      serviceDate: string;
+      /** @example LOS */
+      origin: string;
+      /** @example ABV */
+      destination: string;
+      /** Format: date-time */
+      departureUtc: string;
+      /** @example B735 */
+      aircraftType: string;
+      /**
+       * @description "" marks an aisle
+       * @example [
+       *       "A",
+       *       "B",
+       *       "C",
+       *       "",
+       *       "D",
+       *       "E",
+       *       "F"
+       *     ]
+       */
+      columns: string[];
+      rows: components['schemas']['SeatMapRowDto'][];
+      /** @description Seats open for sale now */
+      available: number;
+      hold: components['schemas']['SeatHoldDto'] | null;
+    };
+    PartyDto: {
+      /** @example 1 */
+      adults: number;
+      /** @default 0 */
+      children: number;
+      /**
+       * @description Lap infants: no seat, at most one per adult
+       * @default 0
+       */
+      infants: number;
+    };
+    SeatHoldRequestDto: {
+      /**
+       * Format: uuid
+       * @description Reuse to change seats or to hold the next leg under the same hold
+       */
+      holdId?: string;
+      party: components['schemas']['PartyDto'];
+      /**
+       * @description One seat per adult and child
+       * @example [
+       *       "12A"
+       *     ]
+       */
+      seats: string[];
+    };
+    SeatConflictDto: {
+      /** @example 409 */
+      status: number;
+      /** @example Seat no longer available */
+      title: string;
+      detail: string;
+      /**
+       * @example [
+       *       "12A"
+       *     ]
+       */
+      unavailable: string[];
+    };
+    SeatReleaseDto: {
+      /** @example 2 */
+      released: number;
+    };
   };
   responses: never;
   parameters: never;
@@ -336,6 +511,106 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  SeatMapController_seatMap: {
+    parameters: {
+      query?: {
+        holdId?: string;
+      };
+      header?: never;
+      path: {
+        legId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SeatMapDto'];
+        };
+      };
+      /** @description Unknown leg, or seats not on sale yet */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  SeatMapController_hold: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        legId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SeatHoldRequestDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SeatHoldDto'];
+        };
+      };
+      /** @description Invalid party or seat list */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unknown leg */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A seat is taken, or sales have closed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SeatConflictDto'];
+        };
+      };
+    };
+  };
+  SeatMapController_release: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        legId: string;
+        holdId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SeatReleaseDto'];
+        };
       };
     };
   };

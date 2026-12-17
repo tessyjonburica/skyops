@@ -6,7 +6,11 @@ import {
   type OnApplicationShutdown,
 } from '@nestjs/common';
 import { ENV, type Env } from '../config/env.js';
-import { FareBucketsService } from '../modules/reservations/index.js';
+import {
+  FareBucketsService,
+  SeatInventoryService,
+  SeatMapService,
+} from '../modules/reservations/index.js';
 import {
   FlightLegsService,
   LEG_HORIZON_DAYS,
@@ -18,7 +22,8 @@ const INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 /**
  * Keeps the 30-day leg horizon filled: schedule generates dated legs from schedule entries,
- * then reservations opens fare buckets on new legs. Runs at start-up and every six hours.
+ * then reservations opens fare buckets and seats on new legs and tidies expired seat holds.
+ * Runs at start-up and every six hours.
  * (Becomes a pg-boss cron in Phase 3; Render's free tier sleeps, so start-up matters most.)
  */
 @Injectable()
@@ -32,6 +37,9 @@ export class FlightLegsJob
     @Inject(ENV) private readonly env: Env,
     @Inject(FlightLegsService) private readonly legs: FlightLegsService,
     @Inject(FareBucketsService) private readonly fares: FareBucketsService,
+    @Inject(SeatInventoryService)
+    private readonly seatInventory: SeatInventoryService,
+    @Inject(SeatMapService) private readonly seatMaps: SeatMapService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -45,21 +53,34 @@ export class FlightLegsJob
     if (this.timer) clearInterval(this.timer);
   }
 
-  async run(): Promise<{ legsCreated: number; bucketsCreated: number }> {
+  async run(): Promise<{
+    legsCreated: number;
+    bucketsCreated: number;
+    seatsCreated: number;
+    holdsReleased: number;
+  }> {
     const generated = await this.legs.generate();
     const horizon = await this.legs.find({
       fromDate: generated.firstDate,
       toDate: addDays(generated.firstDate, LEG_HORIZON_DAYS - 1),
     });
     const opened = await this.fares.open(horizon);
-    return { legsCreated: generated.created, bucketsCreated: opened.created };
+    const seats = await this.seatInventory.open(horizon);
+    const holdsReleased = await this.seatMaps.releaseExpired();
+    return {
+      legsCreated: generated.created,
+      bucketsCreated: opened.created,
+      seatsCreated: seats.seats,
+      holdsReleased,
+    };
   }
 
   private async runSafely(): Promise<void> {
     try {
       const r = await this.run();
       this.logger.log(
-        `Flight legs: ${r.legsCreated} new legs, ${r.bucketsCreated} new fare buckets`,
+        `Flight legs: ${r.legsCreated} new legs, ${r.bucketsCreated} new fare buckets, ` +
+          `${r.seatsCreated} new seats, ${r.holdsReleased} expired holds released`,
       );
     } catch (error) {
       this.logger.error(

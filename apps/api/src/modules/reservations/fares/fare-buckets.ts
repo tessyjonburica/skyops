@@ -36,6 +36,7 @@ export async function openFareBuckets(
         originCountry: l.originCountry,
         destinationCountry: l.destinationCountry,
         blockMinutes: Math.round((l.sta.getTime() - l.std.getTime()) / 60_000),
+        seats: l.seatsTotal,
       }).map((b) => ({ ...b, legId: l.id })),
     );
   if (data.length === 0) return { created: 0 };
