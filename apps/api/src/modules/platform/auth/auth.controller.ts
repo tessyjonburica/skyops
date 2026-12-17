@@ -3,12 +3,15 @@ import {
   ApiBody,
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import {
+  ChangePasswordRequest,
   LoginRequest,
   RefreshRequest,
   RegisterRequest,
@@ -20,6 +23,7 @@ import { Auth, CurrentUser } from './auth.guard.js';
 import {
   AuthSessionDto,
   AuthUserDto,
+  ChangePasswordRequestDto,
   LoginRequestDto,
   RefreshRequestDto,
   RegisterRequestDto,
@@ -61,6 +65,28 @@ export class AuthController {
   refresh(@Body() body: unknown): Promise<AuthSession> {
     return this.auth.refresh(
       parseOr400(RefreshRequest, body, 'Invalid refresh').refreshToken,
+    );
+  }
+
+  @Post('password')
+  @HttpCode(204)
+  @Auth()
+  @ApiOperation({
+    summary: 'Change your password',
+    description: 'Not for the shared demo accounts (403).',
+  })
+  @ApiBody({ type: ChangePasswordRequestDto })
+  @ApiNoContentResponse({ description: 'Changed' })
+  @ApiForbiddenResponse({
+    description: 'Demo accounts cannot change passwords',
+  })
+  changePassword(
+    @CurrentUser() user: AccessClaims,
+    @Body() body: unknown,
+  ): Promise<void> {
+    return this.auth.changePassword(
+      user.sub,
+      parseOr400(ChangePasswordRequest, body, 'Invalid password change'),
     );
   }
 

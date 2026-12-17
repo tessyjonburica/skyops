@@ -49,4 +49,43 @@ describe('auth (database)', () => {
       response: { title: 'Wrong email or password' },
     });
   });
+
+  it("changes a password, but never a demo account's", async () => {
+    const { user } = await auth.login({ email, password: 'long-enough-pw' });
+    await auth.changePassword(user.id, {
+      currentPassword: 'long-enough-pw',
+      newPassword: 'another-long-pw',
+    });
+    await expect(
+      auth.login({ email, password: 'another-long-pw' }),
+    ).resolves.toBeDefined();
+    await auth.changePassword(user.id, {
+      currentPassword: 'another-long-pw',
+      newPassword: 'long-enough-pw',
+    });
+
+    const demo = await prisma.user.upsert({
+      where: { email: 'demo-pw@demo.skyops.test' },
+      update: {},
+      create: {
+        email: 'demo-pw@demo.skyops.test',
+        displayName: 'Demo',
+        role: 'PASSENGER',
+        isDemo: true,
+        passwordHash: 'x',
+      },
+    });
+    try {
+      await expect(
+        auth.changePassword(demo.id, {
+          currentPassword: 'x',
+          newPassword: 'long-enough-pw',
+        }),
+      ).rejects.toMatchObject({
+        response: { status: 403, title: 'Demo account' },
+      });
+    } finally {
+      await prisma.user.delete({ where: { id: demo.id } });
+    }
+  });
 });

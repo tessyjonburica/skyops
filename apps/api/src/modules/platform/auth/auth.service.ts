@@ -1,10 +1,12 @@
 import {
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import type {
+  ChangePasswordRequest,
   AuthSession,
   AuthUser,
   LoginRequest,
@@ -65,6 +67,36 @@ export class AuthService {
     if (!(await verifyPassword(request.password, user.passwordHash)))
       throw badLogin();
     return this.session(user);
+  }
+
+  /** Changes the signed-in user's password. The shared demo accounts can't. */
+  async changePassword(
+    userId: string,
+    request: ChangePasswordRequest,
+  ): Promise<void> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException({
+        status: 401,
+        title: 'Sign in required',
+        detail: 'Your account no longer exists.',
+      });
+    }
+    if (user.isDemo) {
+      throw new ForbiddenException({
+        status: 403,
+        title: 'Demo account',
+        detail:
+          "Demo accounts are shared, so their passwords can't be changed. Register your own account to try this.",
+      });
+    }
+    if (!(await verifyPassword(request.currentPassword, user.passwordHash))) {
+      throw badLogin();
+    }
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash: await hashPassword(request.newPassword) },
+    });
   }
 
   async refresh(refreshToken: string): Promise<AuthSession> {

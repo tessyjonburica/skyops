@@ -163,6 +163,20 @@ describe('SkyOps API (e2e, no database needed)', () => {
       expect(res.body.speed).toBe(10);
     });
 
+    it('only an admin can reset the demo', async () => {
+      await request(app.getHttpServer())
+        .post('/api/v1/admin/demo/reset')
+        .expect(401);
+      const token = await app.get(TokenService).signAccess({
+        id: '0b9f3c1e-7a51-4c3e-9d2a-6f1b2c3d4e5f',
+        role: 'OPS_CONTROLLER',
+      });
+      await request(app.getHttpServer())
+        .post('/api/v1/admin/demo/reset')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(403);
+    });
+
     it('validates sign-in before touching the database', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/v1/auth/login')

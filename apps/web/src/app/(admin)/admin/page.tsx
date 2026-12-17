@@ -1,12 +1,16 @@
 import type { Metadata } from 'next';
-import { ComingSoon } from '@/components/coming-soon';
+import { DemoReset } from '@/components/admin/demo-reset';
+import { StaffShell } from '@/components/staff-shell';
 
 export const metadata: Metadata = { title: 'Admin' };
 
 export default function AdminPage() {
   return (
-    <ComingSoon title="Admin" phase={1}>
-      <p>Fleet, airports, routes, rule sets, users, and a button to reset the demo data.</p>
-    </ComingSoon>
+    <StaffShell
+      title="Admin"
+      intro="Fleet, airports, routes, rule sets and users arrive in later phases."
+    >
+      <DemoReset />
+    </StaffShell>
   );
 }

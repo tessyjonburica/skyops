@@ -19,6 +19,9 @@ const EnvSchema = z.object({
   /** Background jobs (flight-leg generation). Off in tests so nothing touches a database. */
   JOBS: z.enum(['on', 'off']).default('on'),
 
+  /** Nightly reset of the shared demo to the seed (03:00 Lagos time). Needs JOBS=on. */
+  DEMO_RESET: z.enum(['nightly', 'off']).default('nightly'),
+
   CLOCK_MODE: z.enum(['live', 'sim']).default('live'),
   SIM_START: z.iso.datetime().default('2027-01-15T05:00:00Z'),
   SIM_SPEED: z.coerce.number().positive().default(1),
