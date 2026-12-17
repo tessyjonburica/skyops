@@ -12,3 +12,4 @@ export {
   type LegSummary,
 } from './flight-legs.js';
 export { plannedAircraftType } from './gauge.js';
+export { resetFlightLegs, seedNetwork } from './demo-network.js';

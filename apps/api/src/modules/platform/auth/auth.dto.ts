@@ -44,3 +44,8 @@ export class AuthSessionDto {
   expiresIn!: number;
   @ApiProperty() refreshToken!: string;
 }
+
+export class ChangePasswordRequestDto {
+  @ApiProperty() currentPassword!: string;
+  @ApiProperty({ minLength: 10 }) newPassword!: string;
+}

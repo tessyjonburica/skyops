@@ -7,3 +7,4 @@ export { SeatMapService } from './seats/seat-map.service.js';
 export { openSeatInventory } from './seats/seat-inventory.js';
 export { BookingsService } from './bookings/bookings.service.js';
 export { expireDueBookings } from './bookings/booking-store.js';
+export { loadFareBuckets, loadSeats, wipeReservations } from './demo-data.js';

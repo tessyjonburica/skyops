@@ -23,6 +23,13 @@ export const LoginRequest = z.object({
 });
 export type LoginRequest = z.infer<typeof LoginRequest>;
 
+/** POST /api/v1/auth/password. Demo accounts are refused, so the shared logins keep working. */
+export const ChangePasswordRequest = z.object({
+  currentPassword: z.string().min(1, 'Enter your current password'),
+  newPassword: Password,
+});
+export type ChangePasswordRequest = z.infer<typeof ChangePasswordRequest>;
+
 export const RefreshRequest = z.object({ refreshToken: z.string().min(1) });
 export type RefreshRequest = z.infer<typeof RefreshRequest>;
 

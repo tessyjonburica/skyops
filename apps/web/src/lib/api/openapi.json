@@ -151,6 +151,41 @@
         "tags": ["auth"]
       }
     },
+    "/api/v1/auth/password": {
+      "post": {
+        "description": "Not for the shared demo accounts (403).",
+        "operationId": "AuthController_changePassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Changed"
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Demo accounts cannot change passwords"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change your password",
+        "tags": ["auth"]
+      }
+    },
     "/api/v1/auth/me": {
       "get": {
         "operationId": "AuthController_me",
@@ -937,6 +972,38 @@
         },
         "tags": ["crew"]
       }
+    },
+    "/api/v1/admin/demo/reset": {
+      "post": {
+        "description": "Removes every booking and registered account, puts flights back to plan and seeds again. The schema is untouched. Also runs nightly.",
+        "operationId": "DemoController_reset",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoResetResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Admins only\n\nNeeds ADMIN"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reset the shared demo to the seed",
+        "tags": ["admin"]
+      }
     }
   },
   "info": {
@@ -1047,6 +1114,19 @@
           }
         },
         "required": ["refreshToken"]
+      },
+      "ChangePasswordRequestDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string"
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 10
+          }
+        },
+        "required": ["currentPassword", "newPassword"]
       },
       "LegStatus": {
         "type": "string",
@@ -2499,6 +2579,51 @@
           }
         },
         "required": ["booking", "quote"]
+      },
+      "DemoResetResultDto": {
+        "type": "object",
+        "properties": {
+          "firstDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "lastDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "legs": {
+            "type": "number"
+          },
+          "legsCreated": {
+            "type": "number"
+          },
+          "fareBucketsLoaded": {
+            "type": "number"
+          },
+          "seatsSold": {
+            "type": "number"
+          },
+          "demoUsers": {
+            "type": "number"
+          },
+          "bookingsRemoved": {
+            "type": "number"
+          },
+          "usersRemoved": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "firstDate",
+          "lastDate",
+          "legs",
+          "legsCreated",
+          "fareBucketsLoaded",
+          "seatsSold",
+          "demoUsers",
+          "bookingsRemoved",
+          "usersRemoved"
+        ]
       }
     }
   }
