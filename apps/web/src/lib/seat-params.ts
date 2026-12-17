@@ -56,3 +56,10 @@ export function partyProblem(p: Party): string | null {
   if (p.adults + p.children > 9) return 'At most 9 seated passengers per booking.';
   return null;
 }
+
+/** sessionStorage key of the seat hold covering a trip's legs (shared by seats and checkout). */
+export const holdKey = (legs: string[]) => `skyops.hold.${legs.join(',')}`;
+
+export function checkoutHref(input: SeatSelectionInput): string {
+  return seatSelectionHref(input).replace('/seats?', '/checkout?');
+}

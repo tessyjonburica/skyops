@@ -8,3 +8,10 @@ export {
 } from './auth/auth.guard.js';
 export { TokenService, type AccessClaims } from './auth/tokens.js';
 export { hashPassword } from './auth/passwords.js';
+export {
+  auditHistory,
+  enqueueEvent,
+  recordAudit,
+  type AuditEntry,
+  type Tx,
+} from './events/audit-outbox.js';

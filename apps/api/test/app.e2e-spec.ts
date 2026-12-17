@@ -171,4 +171,34 @@ describe('SkyOps API (e2e, no database needed)', () => {
       expect(res.body.title).toBe('Invalid sign-in');
     });
   });
+  describe('booking validation (before any database call)', () => {
+    it('rejects a booking with an infant but no lap', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/bookings')
+        .send({
+          legIds: ['0b9f3c1e-7a51-4c3e-9d2a-6f1b2c3d4e5f'],
+          holdId: '1c8e4d2f-6b40-4a3e-8c1b-5e0a1b2c3d4e',
+          contact: { email: 'ada@example.com' },
+          passengers: [
+            { type: 'ADT', firstName: 'Ada', lastName: 'Obi' },
+            { type: 'INF', firstName: 'Zara', lastName: 'Obi' },
+          ],
+        })
+        .expect(400);
+      expect(res.body.title).toBe('Invalid booking');
+    });
+
+    it('rejects a malformed booking reference', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/bookings/K7XQ1M?lastName=Obi')
+        .expect(400);
+      expect(res.body.title).toBe('Invalid booking reference');
+    });
+
+    it('needs a last name to look a booking up', async () => {
+      await request(app.getHttpServer())
+        .get('/api/v1/bookings/K7XQ2M')
+        .expect(400);
+    });
+  });
 });

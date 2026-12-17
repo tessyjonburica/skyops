@@ -16,6 +16,7 @@ import {
 import { CLOCK } from '../../../clock/clock.token.js';
 import { PrismaService } from '../../../database/prisma.service.js';
 import { FlightLegsService, type LegSummary } from '../../schedule/index.js';
+import { expireDueBookings } from '../bookings/booking-store.js';
 import { SEARCH_RULES } from '../search/itineraries.js';
 import {
   holdSeats,
@@ -107,6 +108,8 @@ export class SeatMapService {
         unavailable: request.seats,
       });
     }
+    // Unpaid bookings past their window give their seats back before we look for free ones.
+    await expireDueBookings(this.prisma, now);
     const holdId = request.holdId ?? randomUUID();
     const heldUntil = new Date(now.getTime() + SEAT_HOLD_MINUTES * 60_000);
     const outcome = await holdSeats(this.prisma, {

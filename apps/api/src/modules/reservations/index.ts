@@ -5,3 +5,5 @@ export { openFareBuckets } from './fares/fare-buckets.js';
 export { SeatInventoryService } from './seats/seat-inventory.service.js';
 export { SeatMapService } from './seats/seat-map.service.js';
 export { openSeatInventory } from './seats/seat-inventory.js';
+export { BookingsService } from './bookings/bookings.service.js';
+export { expireDueBookings } from './bookings/booking-store.js';
