@@ -639,3 +639,6 @@ ALTER TABLE "ops_recovery_plans" ADD CONSTRAINT "ops_recovery_plans_approvedById
 
 -- AddForeignKey
 ALTER TABLE "platform_notifications" ADD CONSTRAINT "platform_notifications_userId_fkey" FOREIGN KEY ("userId") REFERENCES "platform_users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- Guard (build rule): a fare bucket can never be oversold or go negative.
+ALTER TABLE "res_fare_buckets" ADD CONSTRAINT "res_fare_buckets_sold_within_capacity" CHECK ("sold" >= 0 AND "sold" <= "capacity");
