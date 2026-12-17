@@ -16,6 +16,9 @@ const EnvSchema = z.object({
   JWT_ACCESS_SECRET: z.string().min(8).default('dev-access-secret-change-me'),
   JWT_REFRESH_SECRET: z.string().min(8).default('dev-refresh-secret-change-me'),
 
+  /** Background jobs (flight-leg generation). Off in tests so nothing touches a database. */
+  JOBS: z.enum(['on', 'off']).default('on'),
+
   CLOCK_MODE: z.enum(['live', 'sim']).default('live'),
   SIM_START: z.iso.datetime().default('2027-01-15T05:00:00Z'),
   SIM_SPEED: z.coerce.number().positive().default(1),

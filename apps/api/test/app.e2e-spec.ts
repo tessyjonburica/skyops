@@ -58,4 +58,31 @@ describe('SkyOps API (e2e, no database needed)', () => {
       .send({})
       .expect(400);
   });
+
+  describe('GET /api/v1/flights/search validation (before any database call)', () => {
+    it.each([
+      ['same origin and destination', 'from=LOS&to=LOS&date=2027-01-16'],
+      ['missing date', 'from=LOS&to=ABV'],
+      ['impossible date', 'from=LOS&to=ABV&date=2027-02-30'],
+      ['bad airport code', 'from=LAGOS&to=ABV&date=2027-01-16'],
+      ['too many passengers', 'from=LOS&to=ABV&date=2027-01-16&pax=10'],
+      [
+        'return before departure',
+        'from=LOS&to=ABV&date=2027-01-16&returnDate=2027-01-15',
+      ],
+    ])('rejects %s with 400', async (_case, qs) => {
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/flights/search?${qs}`)
+        .expect(400);
+      expect(res.body.title).toBe('Invalid search');
+      expect(res.body.errors.length).toBeGreaterThan(0);
+    });
+
+    it('rejects a past date using the injected clock (sim time 2027-01-15)', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/flights/search?from=LOS&to=ABV&date=2027-01-14')
+        .expect(400);
+      expect(res.body.title).toBe('Departure date is in the past');
+    });
+  });
 });
