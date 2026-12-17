@@ -110,6 +110,16 @@ export class BookingPassengerDto {
     string | null;
 }
 
+export class SegmentCheckInDto {
+  @ApiProperty({ format: 'date-time' }) opensUtc!: string;
+  @ApiProperty({ format: 'date-time' }) closesUtc!: string;
+  @ApiProperty({
+    enum: ['NOT_OPEN', 'OPEN', 'CLOSED'],
+    enumName: 'CheckInState',
+  })
+  state!: string;
+}
+
 export class BookingSegmentDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) passengerId!: string;
@@ -133,6 +143,7 @@ export class BookingSegmentDto {
     string | null;
   @ApiProperty({ type: String, nullable: true, example: '9991234567890' })
   ticketNumber!: string | null;
+  @ApiProperty({ type: SegmentCheckInDto }) checkIn!: SegmentCheckInDto;
 }
 
 export class LegFareRulesDto extends FareRulesDto {

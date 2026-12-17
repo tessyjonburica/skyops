@@ -277,6 +277,43 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/bookings/{locator}/checkin': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Check in online and get boarding passes
+     * @description Open from 24 h to 1 h before departure (sim clock). Checks in every passenger on every flight whose window is open, or only `legId`. Safe to repeat: a second call returns the same passes.
+     */
+    post: operations['CheckInController_checkIn'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/bookings/{locator}/boarding-passes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Boarding passes of checked-in passengers */
+    get: operations['CheckInController_passes'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/legality/rule-sets': {
     parameters: {
       query?: never;
@@ -673,6 +710,15 @@ export interface components {
     };
     /** @enum {string} */
     SegmentStatus: 'CONFIRMED' | 'CHECKED_IN' | 'BOARDED' | 'FLOWN' | 'DISRUPTED' | 'CANCELLED';
+    /** @enum {string} */
+    CheckInState: 'NOT_OPEN' | 'OPEN' | 'CLOSED';
+    SegmentCheckInDto: {
+      /** Format: date-time */
+      opensUtc: string;
+      /** Format: date-time */
+      closesUtc: string;
+      state: components['schemas']['CheckInState'];
+    };
     BookingSegmentDto: {
       /** Format: uuid */
       id: string;
@@ -704,6 +750,7 @@ export interface components {
       seatNo: string | null;
       /** @example 9991234567890 */
       ticketNumber: string | null;
+      checkIn: components['schemas']['SegmentCheckInDto'];
     };
     LegFareRulesDto: {
       fareClass: components['schemas']['FareClass'];
@@ -769,6 +816,66 @@ export interface components {
     PayResponseDto: {
       payment: components['schemas']['PaymentResultDto'];
       booking: components['schemas']['BookingViewDto'];
+    };
+    CheckInRequestDto: {
+      /** @example Obi */
+      lastName: string;
+      /**
+       * Format: uuid
+       * @description Only this flight; default: every flight whose window is open
+       */
+      legId?: string;
+    };
+    BoardingPassDto: {
+      /** Format: uuid */
+      segmentId: string;
+      /** @example Ada Obi */
+      passengerName: string;
+      passengerType: components['schemas']['PassengerType'];
+      /** @example K7XQ2M */
+      locator: string;
+      ticketNumber: string | null;
+      /** @example SKO100 */
+      flightNo: string;
+      /** @example LOS */
+      origin: string;
+      /** @example ABV */
+      destination: string;
+      /** @example Lagos */
+      originCity: string;
+      /** @example Abuja */
+      destinationCity: string;
+      /** Format: date */
+      serviceDate: string;
+      /** Format: date-time */
+      departureUtc: string;
+      /** @example 07:00 */
+      departureLocal: string;
+      /** Format: date-time */
+      boardingUtc: string;
+      /** @example 06:20 */
+      boardingLocal: string;
+      /**
+       * @description null until assigned (TBA)
+       * @example A4
+       */
+      gate: string | null;
+      /**
+       * @description null for an infant on lap
+       * @example 12A
+       */
+      seatNo: string | null;
+      fareClass: components['schemas']['FareClass'];
+      group: number;
+      /** @example 7 */
+      sequence: number;
+      /** @description BCBP-style text for the QR code */
+      qrPayload: string;
+    };
+    CheckInResultDto: {
+      booking: components['schemas']['BookingViewDto'];
+      passes: components['schemas']['BoardingPassDto'][];
+      alreadyCheckedIn: boolean;
     };
   };
   responses: never;
@@ -1232,6 +1339,75 @@ export interface operations {
       };
       /** @description Key already used for another booking */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CheckInController_checkIn: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        locator: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CheckInRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CheckInResultDto'];
+        };
+      };
+      /** @description Unknown booking or wrong last name */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not paid, window not open yet, or closed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CheckInController_passes: {
+    parameters: {
+      query: {
+        lastName: unknown;
+      };
+      header?: never;
+      path: {
+        locator: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BoardingPassDto'][];
+        };
+      };
+      /** @description Unknown booking or wrong last name */
+      404: {
         headers: {
           [name: string]: unknown;
         };

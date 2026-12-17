@@ -11,6 +11,7 @@ import { problemMessage, recallBooking, rememberBooking } from '@/lib/booking-ac
 import { formatDay, formatMoney } from '@/lib/format';
 import { Problem } from '../checkout/checkout';
 import { BookingStatusBadge } from './booking-status';
+import { CheckInPanel } from './checkin-panel';
 import { PayPanel } from './pay-panel';
 
 type State =
@@ -91,6 +92,9 @@ export function BookingTrip({
   return (
     <TripCard booking={booking}>
       {booking.status === 'HELD' && <PayPanel booking={booking} onPaid={reload} />}
+      {(booking.status === 'TICKETED' || booking.status === 'CHECKED_IN') && (
+        <CheckInPanel booking={booking} />
+      )}
       {actions?.(booking, reload)}
     </TripCard>
   );

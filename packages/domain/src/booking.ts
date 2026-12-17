@@ -170,6 +170,10 @@ export const SegmentStatus = z.enum([
 ]);
 export type SegmentStatus = z.infer<typeof SegmentStatus>;
 
+/** Where a flight's online check-in window stands right now (sim clock). */
+export const CheckInState = z.enum(['NOT_OPEN', 'OPEN', 'CLOSED']);
+export type CheckInState = z.infer<typeof CheckInState>;
+
 export const BookingSegment = z.object({
   id: z.uuid(),
   passengerId: z.uuid(),
@@ -189,6 +193,11 @@ export const BookingSegment = z.object({
   fareMinor: z.number().int().nonnegative(),
   seatNo: z.string().nullable(),
   ticketNumber: z.string().nullable(),
+  checkIn: z.object({
+    opensUtc: z.iso.datetime(),
+    closesUtc: z.iso.datetime(),
+    state: CheckInState,
+  }),
 });
 export type BookingSegment = z.infer<typeof BookingSegment>;
 

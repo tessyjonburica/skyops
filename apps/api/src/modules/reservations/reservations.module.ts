@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { ScheduleModule } from '../schedule/index.js';
 import { BookingsController } from './bookings/bookings.controller.js';
 import { BookingsService } from './bookings/bookings.service.js';
+import { CheckInController } from './checkin/checkin.controller.js';
+import { CheckInService } from './checkin/checkin.service.js';
 import { PaymentsController } from './payments/payments.controller.js';
 import { PaymentsService } from './payments/payments.service.js';
 import { FareBucketsService } from './fares/fare-buckets.service.js';
@@ -24,6 +26,7 @@ import { FlightSearchService } from './search/flight-search.service.js';
     SeatMapController,
     BookingsController,
     PaymentsController,
+    CheckInController,
   ],
   providers: [
     FlightSearchService,
@@ -32,6 +35,7 @@ import { FlightSearchService } from './search/flight-search.service.js';
     SeatMapService,
     BookingsService,
     PaymentsService,
+    CheckInService,
   ],
   exports: [
     FareBucketsService,

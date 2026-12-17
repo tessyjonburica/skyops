@@ -566,6 +566,102 @@
         "tags": ["reservations"]
       }
     },
+    "/api/v1/bookings/{locator}/checkin": {
+      "post": {
+        "description": "Open from 24 h to 1 h before departure (sim clock). Checks in every passenger on every flight whose window is open, or only `legId`. Safe to repeat: a second call returns the same passes.",
+        "operationId": "CheckInController_checkIn",
+        "parameters": [
+          {
+            "name": "locator",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "K7XQ2M",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckInRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckInResultDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown booking or wrong last name"
+          },
+          "409": {
+            "description": "Not paid, window not open yet, or closed"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Check in online and get boarding passes",
+        "tags": ["reservations"]
+      }
+    },
+    "/api/v1/bookings/{locator}/boarding-passes": {
+      "get": {
+        "operationId": "CheckInController_passes",
+        "parameters": [
+          {
+            "name": "locator",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "K7XQ2M",
+              "type": "string"
+            }
+          },
+          {
+            "name": "lastName",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "Obi"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BoardingPassDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown booking or wrong last name"
+          }
+        },
+        "summary": "Boarding passes of checked-in passengers",
+        "tags": ["reservations"]
+      }
+    },
     "/api/v1/legality/rule-sets": {
       "get": {
         "operationId": "LegalityController_ruleSets",
@@ -1424,6 +1520,31 @@
         "type": "string",
         "enum": ["CONFIRMED", "CHECKED_IN", "BOARDED", "FLOWN", "DISRUPTED", "CANCELLED"]
       },
+      "CheckInState": {
+        "type": "string",
+        "enum": ["NOT_OPEN", "OPEN", "CLOSED"]
+      },
+      "SegmentCheckInDto": {
+        "type": "object",
+        "properties": {
+          "opensUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closesUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CheckInState"
+              }
+            ]
+          }
+        },
+        "required": ["opensUtc", "closesUtc", "state"]
+      },
       "BookingSegmentDto": {
         "type": "object",
         "properties": {
@@ -1504,6 +1625,9 @@
             "type": "string",
             "nullable": true,
             "example": "9991234567890"
+          },
+          "checkIn": {
+            "$ref": "#/components/schemas/SegmentCheckInDto"
           }
         },
         "required": [
@@ -1523,7 +1647,8 @@
           "fareClass",
           "fareMinor",
           "seatNo",
-          "ticketNumber"
+          "ticketNumber",
+          "checkIn"
         ]
       },
       "LegFareRulesDto": {
@@ -1716,6 +1841,162 @@
           }
         },
         "required": ["payment", "booking"]
+      },
+      "CheckInRequestDto": {
+        "type": "object",
+        "properties": {
+          "lastName": {
+            "type": "string",
+            "example": "Obi"
+          },
+          "legId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Only this flight; default: every flight whose window is open"
+          }
+        },
+        "required": ["lastName"]
+      },
+      "BoardingPassDto": {
+        "type": "object",
+        "properties": {
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "passengerName": {
+            "type": "string",
+            "example": "Ada Obi"
+          },
+          "passengerType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PassengerType"
+              }
+            ]
+          },
+          "locator": {
+            "type": "string",
+            "example": "K7XQ2M"
+          },
+          "ticketNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "flightNo": {
+            "type": "string",
+            "example": "SKO100"
+          },
+          "origin": {
+            "type": "string",
+            "example": "LOS"
+          },
+          "destination": {
+            "type": "string",
+            "example": "ABV"
+          },
+          "originCity": {
+            "type": "string",
+            "example": "Lagos"
+          },
+          "destinationCity": {
+            "type": "string",
+            "example": "Abuja"
+          },
+          "serviceDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "departureUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "departureLocal": {
+            "type": "string",
+            "example": "07:00"
+          },
+          "boardingUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "boardingLocal": {
+            "type": "string",
+            "example": "06:20"
+          },
+          "gate": {
+            "type": "string",
+            "nullable": true,
+            "example": "A4",
+            "description": "null until assigned (TBA)"
+          },
+          "seatNo": {
+            "type": "string",
+            "nullable": true,
+            "example": "12A",
+            "description": "null for an infant on lap"
+          },
+          "fareClass": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FareClass"
+              }
+            ]
+          },
+          "group": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "sequence": {
+            "type": "number",
+            "example": 7
+          },
+          "qrPayload": {
+            "type": "string",
+            "description": "BCBP-style text for the QR code"
+          }
+        },
+        "required": [
+          "segmentId",
+          "passengerName",
+          "passengerType",
+          "locator",
+          "ticketNumber",
+          "flightNo",
+          "origin",
+          "destination",
+          "originCity",
+          "destinationCity",
+          "serviceDate",
+          "departureUtc",
+          "departureLocal",
+          "boardingUtc",
+          "boardingLocal",
+          "gate",
+          "seatNo",
+          "fareClass",
+          "group",
+          "sequence",
+          "qrPayload"
+        ]
+      },
+      "CheckInResultDto": {
+        "type": "object",
+        "properties": {
+          "booking": {
+            "$ref": "#/components/schemas/BookingViewDto"
+          },
+          "passes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoardingPassDto"
+            }
+          },
+          "alreadyCheckedIn": {
+            "type": "boolean"
+          }
+        },
+        "required": ["booking", "passes", "alreadyCheckedIn"]
       }
     }
   }
