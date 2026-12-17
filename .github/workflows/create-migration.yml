@@ -1,0 +1,57 @@
+name: Create migration
+
+# Generates a Prisma migration from apps/api/prisma/schema.prisma against a throwaway Postgres,
+# then pushes it to a branch `migrations/<name>` for review. It never touches Neon.
+# Useful from cloud sessions where Prisma's engine binaries can't be downloaded.
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: Migration name (snake_case)
+        required: true
+        default: init
+
+permissions:
+  contents: write
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: skyops
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/skyops
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/skyops
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Create migration
+        working-directory: apps/api
+        run: pnpm exec prisma migrate dev --create-only --name "${{ inputs.name }}"
+      - name: Push to a review branch
+        run: |
+          if [ -z "$(git status --porcelain apps/api/prisma/migrations)" ]; then
+            echo "Schema and migrations already match; nothing to create."; exit 0
+          fi
+          branch="migrations/${{ inputs.name }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add apps/api/prisma/migrations
+          git commit -m "feat(db): ${{ inputs.name }} migration"
+          git push origin "$branch"
