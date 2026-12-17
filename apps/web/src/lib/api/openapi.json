@@ -116,6 +116,145 @@
         "tags": ["reservations"]
       }
     },
+    "/api/v1/legs/{legId}/seatmap": {
+      "get": {
+        "description": "Every seat with OPEN, HELD, SOLD or BLOCKED. Pass your holdId to see which held seats are yours.",
+        "operationId": "SeatMapController_seatMap",
+        "parameters": [
+          {
+            "name": "legId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "holdId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatMapDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown leg, or seats not on sale yet"
+          }
+        },
+        "summary": "Seat map for a flight leg",
+        "tags": ["reservations"]
+      }
+    },
+    "/api/v1/legs/{legId}/seats/hold": {
+      "post": {
+        "description": "All or nothing. Re-posting with the same holdId swaps the seats and restarts the 10 minutes; the hold id can be reused on the other legs of the trip.",
+        "operationId": "SeatMapController_hold",
+        "parameters": [
+          {
+            "name": "legId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeatHoldRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatHoldDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid party or seat list"
+          },
+          "404": {
+            "description": "Unknown leg"
+          },
+          "409": {
+            "description": "A seat is taken, or sales have closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatConflictDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hold seats for 10 minutes",
+        "tags": ["reservations"]
+      }
+    },
+    "/api/v1/legs/{legId}/seats/hold/{holdId}": {
+      "delete": {
+        "operationId": "SeatMapController_release",
+        "parameters": [
+          {
+            "name": "legId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "holdId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatReleaseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Release held seats on this leg",
+        "tags": ["reservations"]
+      }
+    },
     "/api/v1/legality/rule-sets": {
       "get": {
         "operationId": "LegalityController_ruleSets",
@@ -417,6 +556,242 @@
           }
         },
         "required": ["pax", "currency", "outbound"]
+      },
+      "SeatStatus": {
+        "type": "string",
+        "enum": ["OPEN", "HELD", "SOLD", "BLOCKED"],
+        "description": "An expired hold reads as OPEN"
+      },
+      "SeatMapSeatDto": {
+        "type": "object",
+        "properties": {
+          "seatNo": {
+            "type": "string",
+            "example": "12A"
+          },
+          "status": {
+            "description": "An expired hold reads as OPEN",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SeatStatus"
+              }
+            ]
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "Held by the holdId passed in the query"
+          }
+        },
+        "required": ["seatNo", "status", "mine"]
+      },
+      "SeatMapRowDto": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "number",
+            "example": 12
+          },
+          "exit": {
+            "type": "boolean"
+          },
+          "extraLegroom": {
+            "type": "boolean"
+          },
+          "seats": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/SeatMapSeatDto"
+                }
+              ],
+              "nullable": true
+            },
+            "description": "In column order; null at each aisle"
+          }
+        },
+        "required": ["row", "exit", "extraLegroom", "seats"]
+      },
+      "SeatHoldDto": {
+        "type": "object",
+        "properties": {
+          "holdId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "legId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "seats": {
+            "example": ["12A", "12B"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "heldUntil": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Seats go back on sale at this instant unless booked"
+          }
+        },
+        "required": ["holdId", "legId", "seats", "heldUntil"]
+      },
+      "SeatMapDto": {
+        "type": "object",
+        "properties": {
+          "legId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flightNo": {
+            "type": "string",
+            "example": "SKO100"
+          },
+          "serviceDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-15"
+          },
+          "origin": {
+            "type": "string",
+            "example": "LOS"
+          },
+          "destination": {
+            "type": "string",
+            "example": "ABV"
+          },
+          "departureUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "aircraftType": {
+            "type": "string",
+            "example": "B735"
+          },
+          "columns": {
+            "example": ["A", "B", "C", "", "D", "E", "F"],
+            "description": "\"\" marks an aisle",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeatMapRowDto"
+            }
+          },
+          "available": {
+            "type": "number",
+            "description": "Seats open for sale now"
+          },
+          "hold": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SeatHoldDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "legId",
+          "flightNo",
+          "serviceDate",
+          "origin",
+          "destination",
+          "departureUtc",
+          "aircraftType",
+          "columns",
+          "rows",
+          "available",
+          "hold"
+        ]
+      },
+      "PartyDto": {
+        "type": "object",
+        "properties": {
+          "adults": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 9,
+            "example": 1
+          },
+          "children": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 8,
+            "default": 0
+          },
+          "infants": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 9,
+            "default": 0,
+            "description": "Lap infants: no seat, at most one per adult"
+          }
+        },
+        "required": ["adults"]
+      },
+      "SeatHoldRequestDto": {
+        "type": "object",
+        "properties": {
+          "holdId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Reuse to change seats or to hold the next leg under the same hold"
+          },
+          "party": {
+            "$ref": "#/components/schemas/PartyDto"
+          },
+          "seats": {
+            "example": ["12A"],
+            "description": "One seat per adult and child",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["party", "seats"]
+      },
+      "SeatConflictDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "number",
+            "example": 409
+          },
+          "title": {
+            "type": "string",
+            "example": "Seat no longer available"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "unavailable": {
+            "example": ["12A"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["status", "title", "detail", "unavailable"]
+      },
+      "SeatReleaseDto": {
+        "type": "object",
+        "properties": {
+          "released": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": ["released"]
       }
     }
   }

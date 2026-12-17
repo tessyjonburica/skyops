@@ -2,3 +2,6 @@
 export { ReservationsModule } from './reservations.module.js';
 export { FareBucketsService } from './fares/fare-buckets.service.js';
 export { openFareBuckets } from './fares/fare-buckets.js';
+export { SeatInventoryService } from './seats/seat-inventory.service.js';
+export { SeatMapService } from './seats/seat-map.service.js';
+export { openSeatInventory } from './seats/seat-inventory.js';

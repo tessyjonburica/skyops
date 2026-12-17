@@ -1,5 +1,6 @@
-import { localDate, type LegStatus } from '@skyops/domain';
-import type { PrismaClient } from '../../generated/prisma/client.js';
+import { localDate, SeatMapLayout, type LegStatus } from '@skyops/domain';
+import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
+import { plannedAircraftType } from './gauge.js';
 import { planLegs, type ScheduleLine } from './leg-planning.js';
 
 /** How far ahead legs are generated (spec: 30 days, to keep the free database small). */
@@ -21,6 +22,17 @@ export interface LegSummary {
   std: Date;
   sta: Date;
   status: LegStatus;
+  /** Type of the assigned tail, or the type the route is planned with. */
+  aircraftType: string;
+  /** Sellable seats on that type. */
+  seatsTotal: number;
+}
+
+/** An aircraft type's cabin, for seat maps. */
+export interface AircraftCabin {
+  code: string;
+  seatsTotal: number;
+  layout: SeatMapLayout;
 }
 
 const dateOnly = (d: Date) => d.toISOString().slice(0, 10);
@@ -89,21 +101,88 @@ export async function findFlightLegs(
         },
       }),
     },
-    include: { route: { include: { origin: true, destination: true } } },
+    include: legInclude,
     orderBy: [{ std: 'asc' }, { flightNo: 'asc' }],
   });
-  return legs.map((l) => ({
-    id: l.id,
-    flightNo: l.flightNo,
-    serviceDate: dateOnly(l.serviceDate),
-    origin: l.route.originIata,
-    destination: l.route.destinationIata,
-    originCountry: l.route.origin.country,
-    destinationCountry: l.route.destination.country,
-    originTimeZone: l.route.origin.timeZone,
-    destinationTimeZone: l.route.destination.timeZone,
-    std: l.std,
-    sta: l.sta,
-    status: l.status,
+  return toSummaries(prisma, legs);
+}
+
+/** The legs with these ids (any status), in no particular order; unknown ids are left out. */
+export async function getFlightLegs(
+  prisma: PrismaClient,
+  ids: string[],
+): Promise<LegSummary[]> {
+  if (ids.length === 0) return [];
+  const legs = await prisma.flightLeg.findMany({
+    where: { id: { in: ids } },
+    include: legInclude,
+  });
+  return toSummaries(prisma, legs);
+}
+
+/** Cabin layouts of the given aircraft types. */
+export async function findAircraftCabins(
+  prisma: PrismaClient,
+  codes: string[],
+): Promise<AircraftCabin[]> {
+  if (codes.length === 0) return [];
+  const types = await prisma.aircraftType.findMany({
+    where: { code: { in: [...new Set(codes)] } },
+  });
+  return types.map((t) => ({
+    code: t.code,
+    seatsTotal: t.seatsTotal,
+    layout: SeatMapLayout.parse(t.seatMap),
   }));
+}
+
+const legInclude = {
+  route: { include: { origin: true, destination: true } },
+  aircraft: true,
+} satisfies Prisma.FlightLegInclude;
+
+type LegRow = Prisma.FlightLegGetPayload<{ include: typeof legInclude }>;
+
+async function toSummaries(
+  prisma: PrismaClient,
+  legs: LegRow[],
+): Promise<LegSummary[]> {
+  const typeOf = (l: LegRow) =>
+    l.aircraft?.typeCode ??
+    plannedAircraftType({
+      originCountry: l.route.origin.country,
+      destinationCountry: l.route.destination.country,
+      blockMinutes: l.route.blockMinutes,
+    });
+  const seats = new Map(
+    (
+      await prisma.aircraftType.findMany({
+        where: { code: { in: [...new Set(legs.map(typeOf))] } },
+        select: { code: true, seatsTotal: true },
+      })
+    ).map((t) => [t.code, t.seatsTotal]),
+  );
+  return legs.map((l) => {
+    const aircraftType = typeOf(l);
+    const seatsTotal = seats.get(aircraftType);
+    if (seatsTotal === undefined) {
+      throw new Error(`Aircraft type ${aircraftType} is not in the fleet data`);
+    }
+    return {
+      id: l.id,
+      flightNo: l.flightNo,
+      serviceDate: dateOnly(l.serviceDate),
+      origin: l.route.originIata,
+      destination: l.route.destinationIata,
+      originCountry: l.route.origin.country,
+      destinationCountry: l.route.destination.country,
+      originTimeZone: l.route.origin.timeZone,
+      destinationTimeZone: l.route.destination.timeZone,
+      std: l.std,
+      sta: l.sta,
+      status: l.status,
+      aircraftType,
+      seatsTotal,
+    };
+  });
 }

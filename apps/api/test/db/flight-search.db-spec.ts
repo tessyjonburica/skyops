@@ -8,7 +8,7 @@ import { openFareBuckets } from '../../src/modules/reservations/index.js';
 import { FlightSearchService } from '../../src/modules/reservations/search/flight-search.service.js';
 import { FlightLegsService } from '../../src/modules/schedule/index.js';
 import type { PrismaService } from '../../src/database/prisma.service.js';
-import { ensureAirports, testPrisma } from './prisma.js';
+import { ensureAircraftTypes, ensureAirports, testPrisma } from './prisma.js';
 
 /**
  * Leg generation → fare buckets → search, against a real migrated database.
@@ -39,6 +39,7 @@ describe('flight search end to end (database)', () => {
       { iata: 'ENU', icao: 'DNEN' },
       { iata: 'KAN', icao: 'DNKN' },
     ]);
+    await ensureAircraftTypes(prisma);
     await cleanUp();
     const route = async (o: string, d: string, block: number) =>
       (

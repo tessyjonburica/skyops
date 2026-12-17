@@ -12,9 +12,13 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { SimulationClock, addDays, systemClock } from '@skyops/domain';
 import { loadEnv } from '../src/config/env.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
-import { openFareBuckets } from '../src/modules/reservations/index.js';
+import {
+  openFareBuckets,
+  openSeatInventory,
+} from '../src/modules/reservations/index.js';
 import {
   LEG_HORIZON_DAYS,
+  findAircraftCabins,
   findFlightLegs,
   generateFlightLegs,
 } from '../src/modules/schedule/index.js';
@@ -229,6 +233,42 @@ async function loadFareBuckets(
     WHERE b."legId" = l.id AND l."serviceDate" BETWEEN ${fromDate}::date AND ${toDate}::date`;
 }
 
+/**
+ * Marks as many seats SOLD as the leg's fare buckets have sold, scattered deterministically
+ * (hashtext of flight, date and seat), so the seat map agrees with search. Seats sold by an
+ * earlier seed run (SOLD with no segment) are reopened first, so a re-run stays consistent.
+ */
+async function loadSeats(fromDate: string, toDate: string): Promise<number> {
+  await prisma.$executeRaw`
+    UPDATE res_seat_inventory AS s
+    SET status = 'OPEN'
+    FROM schedule_flight_legs AS l
+    WHERE s."legId" = l.id AND s.status = 'SOLD' AND s."segmentId" IS NULL
+      AND l."serviceDate" BETWEEN ${fromDate}::date AND ${toDate}::date`;
+  return prisma.$executeRaw`
+    WITH sold AS (
+      SELECT b."legId", sum(b.sold) AS n
+      FROM res_fare_buckets AS b
+      JOIN schedule_flight_legs AS l ON l.id = b."legId"
+      WHERE l."serviceDate" BETWEEN ${fromDate}::date AND ${toDate}::date
+      GROUP BY b."legId"
+    ),
+    ranked AS (
+      SELECT s."legId", s."seatNo", row_number() OVER (
+        PARTITION BY s."legId"
+        ORDER BY hashtext(l."flightNo" || l."serviceDate"::text || s."seatNo")
+      ) AS rn
+      FROM res_seat_inventory AS s
+      JOIN schedule_flight_legs AS l ON l.id = s."legId"
+      WHERE s.status = 'OPEN'
+        AND l."serviceDate" BETWEEN ${fromDate}::date AND ${toDate}::date
+    )
+    UPDATE res_seat_inventory AS s
+    SET status = 'SOLD'
+    FROM ranked AS r JOIN sold ON sold."legId" = r."legId"
+    WHERE s."legId" = r."legId" AND s."seatNo" = r."seatNo" AND r.rn <= sold.n`;
+}
+
 async function main() {
   for (const a of airports) {
     await prisma.airport.upsert({
@@ -297,11 +337,21 @@ async function main() {
   });
   const opened = await openFareBuckets(prisma, legs);
   const loaded = await loadFareBuckets(generated.firstDate, lastDate);
+  const seats = await openSeatInventory(
+    prisma,
+    legs,
+    await findAircraftCabins(
+      prisma,
+      legs.map((l) => l.aircraftType),
+    ),
+  );
+  const seatsSold = await loadSeats(generated.firstDate, lastDate);
 
   console.log(
     `Seeded ${airports.length} airports, ${fleet.length} aircraft, ${routes.length * 2} routes, ` +
       `${schedule.length} schedule entries; legs ${generated.firstDate} to ${lastDate}: ` +
-      `${generated.created} new (${legs.length} total), ${opened.created} new fare buckets, ${loaded} loaded.`,
+      `${generated.created} new (${legs.length} total), ${opened.created} new fare buckets, ${loaded} loaded, ` +
+      `${seats.seats} new seats, ${seatsSold} seats sold.`,
   );
 }
 

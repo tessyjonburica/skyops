@@ -41,6 +41,8 @@ function leg(
     std: start,
     sta: new Date(start.getTime() + block * 60_000),
     status: 'SCHEDULED',
+    aircraftType: 'B735',
+    seatsTotal: 120,
   };
 }
 

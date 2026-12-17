@@ -21,6 +21,11 @@ export interface RoutePlanInput {
   blockMinutes: number;
 }
 
+export interface LegPlanInput extends RoutePlanInput {
+  /** Sellable seats on the leg's aircraft type. */
+  seats: number;
+}
+
 const NAIRA = 100; // minor units per naira (kobo)
 
 /** Share of the cabin, price factor and rules per fare class; cheapest class sells first. */
@@ -66,12 +71,6 @@ const CLASSES: Array<{
   },
 ];
 
-export function cabinSeats(route: RoutePlanInput): number {
-  const domestic = route.originCountry === route.destinationCountry;
-  if (domestic) return 120;
-  return route.blockMinutes > 240 ? 274 : 168;
-}
-
 /** K-class (reference) one-way fare in naira, rounded to ₦500. */
 export function baseFareNaira(route: RoutePlanInput): number {
   const domestic = route.originCountry === route.destinationCountry;
@@ -82,9 +81,9 @@ export function baseFareNaira(route: RoutePlanInput): number {
 }
 
 /** The four buckets for one leg. Capacities always add up to the cabin size. */
-export function planBuckets(route: RoutePlanInput): BucketPlan[] {
-  const seats = cabinSeats(route);
-  const base = baseFareNaira(route);
+export function planBuckets(leg: LegPlanInput): BucketPlan[] {
+  const { seats } = leg;
+  const base = baseFareNaira(leg);
   let allocated = 0;
   return CLASSES.map((c, i) => {
     const capacity =

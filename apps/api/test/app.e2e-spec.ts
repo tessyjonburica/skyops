@@ -85,4 +85,33 @@ describe('SkyOps API (e2e, no database needed)', () => {
       expect(res.body.title).toBe('Departure date is in the past');
     });
   });
+  describe('seat map and holds validation (before any database call)', () => {
+    const leg = '0b9f3c1e-7a51-4c3e-9d2a-6f1b2c3d4e5f';
+
+    it('rejects a malformed leg id', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/legs/not-a-uuid/seatmap')
+        .expect(400);
+      expect(res.body.title).toBe('Invalid flight leg id');
+    });
+
+    it.each([
+      [
+        'two infants on one adult',
+        { party: { adults: 1, infants: 2 }, seats: ['1A'] },
+      ],
+      ['too few seats for the party', { party: { adults: 2 }, seats: ['1A'] }],
+      [
+        'a seat for the lap infant',
+        { party: { adults: 1, infants: 1 }, seats: ['1A', '1B'] },
+      ],
+      ['a bad seat number', { party: { adults: 1 }, seats: ['99Z'] }],
+    ])('rejects a hold with %s', async (_case, body) => {
+      const res = await request(app.getHttpServer())
+        .post(`/api/v1/legs/${leg}/seats/hold`)
+        .send(body)
+        .expect(400);
+      expect(res.body.title).toBe('Invalid seat hold');
+    });
+  });
 });

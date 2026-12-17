@@ -3,7 +3,9 @@ import type { Clock } from '@skyops/domain';
 import { CLOCK } from '../../clock/clock.token.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import {
+  findAircraftCabins,
   findFlightLegs,
+  getFlightLegs,
   generateFlightLegs,
   type LegQuery,
   type LegSummary,
@@ -24,5 +26,15 @@ export class FlightLegsService {
 
   find(query: LegQuery): Promise<LegSummary[]> {
     return findFlightLegs(this.prisma, query);
+  }
+
+  /** The legs with these ids, any status. */
+  get(ids: string[]): Promise<LegSummary[]> {
+    return getFlightLegs(this.prisma, ids);
+  }
+
+  /** Seat layouts of these aircraft types. */
+  cabins(codes: string[]) {
+    return findAircraftCabins(this.prisma, codes);
   }
 }

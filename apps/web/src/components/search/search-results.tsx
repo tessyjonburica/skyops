@@ -72,11 +72,13 @@ function JourneySection({
   journey,
   pax,
   hrefFor,
+  back,
 }: {
   title: string;
   journey: Journey;
   pax: number;
   hrefFor: (date: string) => string;
+  back: string;
 }) {
   const nextBest = journey.dateStrip.find(
     (d) => d.date !== journey.date && d.cheapestMinor !== null,
@@ -112,7 +114,7 @@ function JourneySection({
         <ul className="space-y-3">
           {journey.itineraries.map((it) => (
             <li key={it.id}>
-              <FlightCard itinerary={it} pax={pax} />
+              <FlightCard itinerary={it} pax={pax} back={back} />
             </li>
           ))}
         </ul>
@@ -177,6 +179,7 @@ export function SearchResults() {
         title="Outbound"
         journey={result.outbound}
         pax={result.pax}
+        back={searchHref(input)}
         hrefFor={(date) =>
           searchHref({
             ...input,
@@ -190,6 +193,7 @@ export function SearchResults() {
           title="Return"
           journey={result.inbound}
           pax={result.pax}
+          back={searchHref(input)}
           hrefFor={(date) =>
             searchHref({ ...input, returnDate: date < input.date ? input.date : date })
           }
