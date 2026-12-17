@@ -422,6 +422,10 @@ model Payment {
   /// A retried request with the same key never charges twice.
   idempotencyKey String        @unique
   providerRef    String?
+  /// Last 4 digits of the (simulated) card; the full number is never stored.
+  cardLast4      String?       @db.Char(4)
+  /// Why the simulated provider declined, shown again on a retried request.
+  failureReason  String?
   createdAt      DateTime      @default(now()) @db.Timestamptz(3)
 
   booking Booking @relation(fields: [bookingId], references: [id])

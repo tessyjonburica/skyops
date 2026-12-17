@@ -201,4 +201,34 @@ describe('SkyOps API (e2e, no database needed)', () => {
         .expect(400);
     });
   });
+  describe('payment validation (before any database call)', () => {
+    const body = {
+      lastName: 'Obi',
+      card: {
+        number: '4242 4242 4242 4242',
+        expiry: '12/30',
+        holder: 'Ada Obi',
+      },
+    };
+
+    it('needs an Idempotency-Key header', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/bookings/K7XQ2M/pay')
+        .send(body)
+        .expect(400);
+      expect(res.body.title).toBe('Idempotency-Key header required');
+    });
+
+    it('catches a card number typo (Luhn)', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/bookings/K7XQ2M/pay')
+        .set('Idempotency-Key', '0b9f3c1e-7a51-4c3e-9d2a-6f1b2c3d4e5f')
+        .send({
+          ...body,
+          card: { ...body.card, number: '4242 4242 4242 4241' },
+        })
+        .expect(400);
+      expect(res.body.detail).toContain('typo');
+    });
+  });
 });

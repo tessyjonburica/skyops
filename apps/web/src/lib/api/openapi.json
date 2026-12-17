@@ -502,6 +502,70 @@
         "tags": ["reservations"]
       }
     },
+    "/api/v1/bookings/{locator}/pay": {
+      "post": {
+        "description": "Safe to retry: the same Idempotency-Key always returns the first result and never charges twice. On success the booking is ticketed. Test cards: 4242 4242 4242 4242 approves, 4000 0000 0000 0002 declines.",
+        "operationId": "PaymentsController_pay",
+        "parameters": [
+          {
+            "name": "locator",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "K7XQ2M",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A new UUID per payment attempt",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayResponseDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Declined; try another card with a new key"
+          },
+          "409": {
+            "description": "Booking expired or already paid"
+          },
+          "422": {
+            "description": "Key already used for another booking"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Pay for a held booking (simulated card)",
+        "tags": ["reservations"]
+      }
+    },
     "/api/v1/legality/rule-sets": {
       "get": {
         "operationId": "LegalityController_ruleSets",
@@ -1559,6 +1623,99 @@
           "segments",
           "rules"
         ]
+      },
+      "CardDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string",
+            "example": "4242 4242 4242 4242",
+            "description": "Test numbers only; never stored"
+          },
+          "expiry": {
+            "type": "string",
+            "example": "12/30"
+          },
+          "holder": {
+            "type": "string",
+            "example": "Ada Obi"
+          }
+        },
+        "required": ["number", "expiry", "holder"]
+      },
+      "PayRequestDto": {
+        "type": "object",
+        "properties": {
+          "lastName": {
+            "type": "string",
+            "example": "Obi"
+          },
+          "card": {
+            "$ref": "#/components/schemas/CardDto"
+          }
+        },
+        "required": ["lastName", "card"]
+      },
+      "PaymentStatus": {
+        "type": "string",
+        "enum": ["PENDING", "SUCCEEDED", "FAILED", "REFUNDED"]
+      },
+      "PaymentResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentStatus"
+              }
+            ]
+          },
+          "amountMinor": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string",
+            "example": "NGN"
+          },
+          "cardLast4": {
+            "type": "string",
+            "nullable": true,
+            "example": "4242"
+          },
+          "failureReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "This response replays an earlier request with the same key"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "amountMinor",
+          "currency",
+          "cardLast4",
+          "failureReason",
+          "replayed"
+        ]
+      },
+      "PayResponseDto": {
+        "type": "object",
+        "properties": {
+          "payment": {
+            "$ref": "#/components/schemas/PaymentResultDto"
+          },
+          "booking": {
+            "$ref": "#/components/schemas/BookingViewDto"
+          }
+        },
+        "required": ["payment", "booking"]
       }
     }
   }

@@ -11,6 +11,7 @@ import { problemMessage, recallBooking, rememberBooking } from '@/lib/booking-ac
 import { formatDay, formatMoney } from '@/lib/format';
 import { Problem } from '../checkout/checkout';
 import { BookingStatusBadge } from './booking-status';
+import { PayPanel } from './pay-panel';
 
 type State =
   | { kind: 'ask' }
@@ -86,7 +87,13 @@ export function BookingTrip({
       <div className="h-96 animate-pulse rounded-2xl bg-white shadow-lg ring-1 ring-brand-navy/10" />
     );
   }
-  return <TripCard booking={state.booking}>{actions?.(state.booking, reload)}</TripCard>;
+  const booking = state.booking;
+  return (
+    <TripCard booking={booking}>
+      {booking.status === 'HELD' && <PayPanel booking={booking} onPaid={reload} />}
+      {actions?.(booking, reload)}
+    </TripCard>
+  );
 }
 
 function LookupForm({

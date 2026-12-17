@@ -114,3 +114,54 @@ export async function cleanUpFlights(
     prisma.flightLeg.deleteMany({ where: { id: { in: legIds } } }),
   ]);
 }
+
+/**
+ * A test flight ENU→KAN on 2027-01-15 09:00Z flown by its own tail of the 60-seat TST3 test
+ * type ("AB-CD" × 15 rows). Returns the leg id. Call cleanUpFlights first.
+ */
+export async function ensureTestCabin(
+  prisma: PrismaClient,
+  flightNo: string,
+  tail: string,
+): Promise<string> {
+  await prisma.aircraftType.upsert({
+    where: { code: 'TST3' },
+    update: {},
+    create: {
+      code: 'TST3',
+      name: 'Test cabin 60',
+      seatsTotal: 60,
+      minTurnaroundMin: 30,
+      seatMap: {
+        layout: 'AB-CD',
+        rows: 15,
+        exitRows: [],
+        extraLegroomRows: [],
+        blockedSeats: [],
+      },
+    },
+  });
+  await prisma.aircraft.upsert({
+    where: { tail },
+    update: {},
+    create: { tail, typeCode: 'TST3' },
+  });
+  const route = await prisma.route.upsert({
+    where: {
+      originIata_destinationIata: { originIata: 'ENU', destinationIata: 'KAN' },
+    },
+    update: {},
+    create: { originIata: 'ENU', destinationIata: 'KAN', blockMinutes: 60 },
+  });
+  const leg = await prisma.flightLeg.create({
+    data: {
+      flightNo,
+      serviceDate: new Date('2027-01-15T00:00:00Z'),
+      routeId: route.id,
+      tail,
+      std: new Date('2027-01-15T09:00:00Z'),
+      sta: new Date('2027-01-15T10:00:00Z'),
+    },
+  });
+  return leg.id;
+}
