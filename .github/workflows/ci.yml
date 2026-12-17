@@ -13,8 +13,22 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      # Real Postgres for database tests (*.db-spec.ts). Same major version as Neon.
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: skyops_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d skyops_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
-      # Tests never connect; Prisma only needs a syntactically valid URL to generate and build.
       DATABASE_URL: postgresql://ci:ci@localhost:5432/skyops_ci
       DIRECT_URL: postgresql://ci:ci@localhost:5432/skyops_ci
     steps:
@@ -30,4 +44,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm --filter api test:e2e
+      - name: Apply migrations to the CI database
+        run: pnpm --filter api db:deploy
+      - name: Database tests
+        run: pnpm --filter api test:db
       - run: pnpm build

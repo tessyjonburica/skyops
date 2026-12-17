@@ -1,0 +1,4 @@
+{
+  "jsPlugins": ["../module-boundaries.js"],
+  "rules": { "skyops/module-boundaries": "error" }
+}
