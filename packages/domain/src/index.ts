@@ -8,3 +8,4 @@ export * from './flight-search.js';
 export * from './seats.js';
 export * from './auth.js';
 export * from './booking.js';
+export * from './payment.js';

@@ -257,6 +257,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/bookings/{locator}/pay': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Pay for a held booking (simulated card)
+     * @description Safe to retry: the same Idempotency-Key always returns the first result and never charges twice. On success the booking is ticketed. Test cards: 4242 4242 4242 4242 approves, 4000 0000 0000 0002 declines.
+     */
+    post: operations['PaymentsController_pay'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/legality/rule-sets': {
     parameters: {
       query?: never;
@@ -715,6 +735,41 @@ export interface components {
       segments: components['schemas']['BookingSegmentDto'][];
       rules: components['schemas']['LegFareRulesDto'][];
     };
+    CardDto: {
+      /**
+       * @description Test numbers only; never stored
+       * @example 4242 4242 4242 4242
+       */
+      number: string;
+      /** @example 12/30 */
+      expiry: string;
+      /** @example Ada Obi */
+      holder: string;
+    };
+    PayRequestDto: {
+      /** @example Obi */
+      lastName: string;
+      card: components['schemas']['CardDto'];
+    };
+    /** @enum {string} */
+    PaymentStatus: 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'REFUNDED';
+    PaymentResultDto: {
+      /** Format: uuid */
+      id: string;
+      status: components['schemas']['PaymentStatus'];
+      amountMinor: number;
+      /** @example NGN */
+      currency: string;
+      /** @example 4242 */
+      cardLast4: string | null;
+      failureReason: string | null;
+      /** @description This response replays an earlier request with the same key */
+      replayed: boolean;
+    };
+    PayResponseDto: {
+      payment: components['schemas']['PaymentResultDto'];
+      booking: components['schemas']['BookingViewDto'];
+    };
   };
   responses: never;
   parameters: never;
@@ -1128,6 +1183,55 @@ export interface operations {
       };
       /** @description No booking with that reference and last name */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PaymentsController_pay: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description A new UUID per payment attempt */
+        'Idempotency-Key': string;
+      };
+      path: {
+        locator: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PayRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PayResponseDto'];
+        };
+      };
+      /** @description Declined; try another card with a new key */
+      402: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Booking expired or already paid */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Key already used for another booking */
+      422: {
         headers: {
           [name: string]: unknown;
         };
