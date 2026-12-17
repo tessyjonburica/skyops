@@ -18,3 +18,6 @@ export type QuoteLeg = Schemas['QuoteLegDto'];
 export type BookingView = Schemas['BookingViewDto'];
 export type BookingSegment = Schemas['BookingSegmentDto'];
 export type BookingPassenger = Schemas['BookingPassengerDto'];
+export type SegmentCheckIn = Schemas['SegmentCheckInDto'];
+export type BoardingPass = Schemas['BoardingPassDto'];
+export type CheckInResult = Schemas['CheckInResultDto'];

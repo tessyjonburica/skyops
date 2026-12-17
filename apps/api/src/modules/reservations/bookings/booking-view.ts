@@ -1,4 +1,6 @@
 import {
+  checkInState,
+  checkInWindow,
   FareClass,
   localTime,
   type BookingView,
@@ -50,6 +52,7 @@ export function lastNameMatches(row: BookingRow, lastName: string): boolean {
 export function toBookingView(
   row: BookingRow,
   legs: LegSummary[],
+  now: Date,
 ): BookingView {
   const legById = new Map(legs.map((l) => [l.id, l]));
   // Passengers in a stable, human order: adults, children, then infants.
@@ -119,7 +122,20 @@ export function toBookingView(
       fareMinor: s.fareMinor,
       seatNo: s.seat?.seatNo ?? null,
       ticketNumber: s.ticket?.number ?? null,
+      checkIn: checkInView(leg, now),
     })),
     rules: [...rules.values()],
+  };
+}
+
+function checkInView(leg: LegSummary, now: Date) {
+  const window = checkInWindow(leg.std, leg.etd);
+  return {
+    opensUtc: window.opensAt.toISOString(),
+    closesUtc: window.closesAt.toISOString(),
+    state:
+      leg.status === 'CANCELLED'
+        ? ('CLOSED' as const)
+        : checkInState(now, window),
   };
 }

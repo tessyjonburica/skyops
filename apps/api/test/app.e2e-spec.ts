@@ -231,4 +231,21 @@ describe('SkyOps API (e2e, no database needed)', () => {
       expect(res.body.detail).toContain('typo');
     });
   });
+
+  describe('check-in validation', () => {
+    it('needs the last name', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/bookings/K7XQ2M/checkin')
+        .send({})
+        .expect(400);
+      expect(res.body.title).toBe('Invalid check-in');
+    });
+
+    it('rejects a malformed booking reference', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/bookings/K7X/boarding-passes?lastName=Obi')
+        .expect(400);
+      expect(res.body.title).toBe('Invalid booking reference');
+    });
+  });
 });

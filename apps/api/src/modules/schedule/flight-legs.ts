@@ -19,9 +19,15 @@ export interface LegSummary {
   destinationCountry: string;
   originTimeZone: string;
   destinationTimeZone: string;
+  originCity: string;
+  destinationCity: string;
   std: Date;
   sta: Date;
+  /** Estimated departure, when ops has set one. */
+  etd: Date | null;
   status: LegStatus;
+  /** Departure gate code, or null until one is assigned. */
+  gate: string | null;
   /** Type of the assigned tail, or the type the route is planned with. */
   aircraftType: string;
   /** Sellable seats on that type. */
@@ -139,6 +145,7 @@ export async function findAircraftCabins(
 const legInclude = {
   route: { include: { origin: true, destination: true } },
   aircraft: true,
+  gate: { select: { code: true } },
 } satisfies Prisma.FlightLegInclude;
 
 type LegRow = Prisma.FlightLegGetPayload<{ include: typeof legInclude }>;
@@ -178,9 +185,13 @@ async function toSummaries(
       destinationCountry: l.route.destination.country,
       originTimeZone: l.route.origin.timeZone,
       destinationTimeZone: l.route.destination.timeZone,
+      originCity: l.route.origin.city,
+      destinationCity: l.route.destination.city,
       std: l.std,
       sta: l.sta,
+      etd: l.etd,
       status: l.status,
+      gate: l.gate?.code ?? null,
       aircraftType,
       seatsTotal,
     };

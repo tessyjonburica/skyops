@@ -40,9 +40,22 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # `migrate dev` stops to ask on warnings (for example a new unique index) and can't be
+      # answered in CI, so apply the existing migrations and diff the database against the schema.
       - name: Create migration
         working-directory: apps/api
-        run: pnpm exec prisma migrate dev --create-only --name "${{ inputs.name }}"
+        env:
+          NAME: ${{ inputs.name }}
+        run: |
+          pnpm exec prisma migrate deploy
+          sql="$(pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script)"
+          if ! grep -qvE '^(--.*|\s*)$' <<<"$sql"; then
+            echo "Schema and migrations already match; nothing to create."; exit 0
+          fi
+          dir="prisma/migrations/$(date -u +%Y%m%d%H%M%S)_${NAME}"
+          mkdir -p "$dir"
+          printf '%s\n' "$sql" > "$dir/migration.sql"
+          cat "$dir/migration.sql"
       - name: Push to a review branch
         run: |
           if [ -z "$(git status --porcelain apps/api/prisma/migrations)" ]; then

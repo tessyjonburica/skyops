@@ -384,6 +384,9 @@ model Segment {
   status         SegmentStatus @default(CONFIRMED)
   /// The onward segment this one connects to, if any (used for rebooking priority).
   connectsToId   String?       @unique @db.Uuid
+  /// When the passenger checked in for this leg (sim clock), and their check-in sequence number on it.
+  checkedInAt    DateTime?     @db.Timestamptz(3)
+  boardingSeq    Int?
 
   booking    Booking          @relation(fields: [bookingId], references: [id])
   passenger  Passenger        @relation(fields: [passengerId], references: [id])
@@ -395,6 +398,7 @@ model Segment {
   ticket     Ticket?
   offers     RebookingOffer[]
 
+  @@unique([legId, boardingSeq])
   @@index([legId, status])
   @@map("res_segments")
 }

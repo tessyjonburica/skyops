@@ -138,7 +138,7 @@ export class BookingsService {
     const legs = await this.legs.get([
       ...new Set(row.segments.map((s) => s.legId)),
     ]);
-    return toBookingView(row, legs);
+    return toBookingView(row, legs, this.clock.now());
   }
 
   /** The legs in the given order; every one must exist and still be on sale. */
