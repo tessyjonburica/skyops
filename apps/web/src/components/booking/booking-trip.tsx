@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Baby, Search } from 'lucide-react';
 import { localTime, utcTime } from '@skyops/domain';
+import { FareRulesList } from '@/components/fare-rules-list';
 import { cityOf } from '@/lib/airports';
 import { API_URL } from '@/lib/api';
 import type { BookingSegment, BookingView } from '@/lib/api/types';
@@ -145,6 +146,7 @@ function LookupForm({
 
 function TripCard({ booking, children }: { booking: BookingView; children?: React.ReactNode }) {
   const legs = groupByLeg(booking.segments);
+  const rules = new Map(booking.rules.map((r) => [r.legId, r]));
   const name = new Map(booking.passengers.map((p) => [p.id, `${p.firstName} ${p.lastName}`]));
   return (
     <div className="space-y-6">
@@ -195,6 +197,11 @@ function TripCard({ booking, children }: { booking: BookingView; children?: Reac
             {first.destination} · class {first.fareClass}
             <span className="font-sans"> · local times</span>
           </p>
+          {rules.get(first.legId) && (
+            <div className="mt-2">
+              <FareRulesList rules={rules.get(first.legId)!} currency={booking.currency} />
+            </div>
+          )}
           <table className="mt-4 w-full text-sm">
             <thead className="text-left text-xs text-light-text/60">
               <tr>

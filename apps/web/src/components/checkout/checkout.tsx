@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Baby, Briefcase, CircleAlert, CircleCheck, CircleX, Lock } from 'lucide-react';
+import { ArrowLeft, Baby, CircleAlert, Lock } from 'lucide-react';
+import { FareRulesList } from '@/components/fare-rules-list';
 import { cityOf } from '@/lib/airports';
 import { API_URL } from '@/lib/api';
 import type { BookingQuote, BookingView } from '@/lib/api/types';
@@ -258,24 +259,9 @@ function Summary({ quote }: { quote: BookingQuote }) {
           <p className="tabular text-xs text-light-text/60">
             {leg.flightNo} · class {leg.rules.fareClass}
           </p>
-          <ul className="mt-2 space-y-1 text-xs text-light-text/70">
-            <li className="inline-flex items-center gap-1">
-              {leg.rules.refundable ? (
-                <CircleCheck aria-hidden className="size-3.5 text-status-ontime" />
-              ) : (
-                <CircleX aria-hidden className="size-3.5 text-light-text/50" />
-              )}
-              {leg.rules.refundable ? 'Refundable' : 'Non-refundable'}
-            </li>
-            <li className="flex items-center gap-1">
-              <Briefcase aria-hidden className="size-3.5" /> {leg.rules.baggageKg} kg bag
-            </li>
-            <li>
-              {leg.rules.changeFeeMinor === 0
-                ? 'Free changes'
-                : `Change fee ${formatMoney(leg.rules.changeFeeMinor, quote.currency)}`}
-            </li>
-          </ul>
+          <div className="mt-2">
+            <FareRulesList rules={leg.rules} currency={quote.currency} layout="stack" />
+          </div>
           <p className="mt-2 flex justify-between">
             <span>
               {seated} × {formatMoney(leg.adultFareMinor, quote.currency)}

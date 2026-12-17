@@ -1,5 +1,6 @@
-import { Ban, Briefcase, CircleCheck, CircleX, Plane, TriangleAlert } from 'lucide-react';
+import { Ban, Plane, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
+import { FareRulesList } from '@/components/fare-rules-list';
 import type { Itinerary } from '@/lib/api/types';
 import { seatSelectionHref } from '@/lib/seat-params';
 import { formatDuration, formatMoney } from '@/lib/format';
@@ -20,29 +21,7 @@ function Stops({ itinerary }: { itinerary: Itinerary }) {
 }
 
 function FareRules({ itinerary }: { itinerary: Itinerary }) {
-  const fare = itinerary.fare;
-  if (!fare) return null;
-  return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-light-text/70">
-      <li className="inline-flex items-center gap-1">
-        {fare.refundable ? (
-          <CircleCheck aria-hidden className="size-3.5 text-status-ontime" />
-        ) : (
-          <CircleX aria-hidden className="size-3.5 text-light-text/50" />
-        )}
-        {fare.refundable ? 'Refundable' : 'Non-refundable'}
-      </li>
-      <li className="inline-flex items-center gap-1">
-        <Briefcase aria-hidden className="size-3.5" />
-        {fare.baggageKg} kg bag
-      </li>
-      <li>
-        {fare.changeFeeMinor === 0
-          ? 'Free changes'
-          : `Change fee ${formatMoney(fare.changeFeeMinor)}`}
-      </li>
-    </ul>
-  );
+  return itinerary.fare ? <FareRulesList rules={itinerary.fare} /> : null;
 }
 
 /** One itinerary as a big, scannable card: times first, then route, then price. */
