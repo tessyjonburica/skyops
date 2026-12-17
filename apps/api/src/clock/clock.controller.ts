@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { SimulationClock, type Clock } from '@skyops/domain';
+import { Auth } from '../modules/platform/index.js';
 import { z } from 'zod';
 import { CLOCK } from './clock.token.js';
 
@@ -36,8 +37,8 @@ export class ClockController {
     };
   }
 
-  // TODO(Phase 1): restrict to OPS_CONTROLLER and ADMIN once auth lands.
   @Post()
+  @Auth('OPS_CONTROLLER', 'ADMIN')
   change(@Body() body: unknown) {
     if (!(this.clock instanceof SimulationClock)) {
       throw new BadRequestException(
