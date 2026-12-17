@@ -53,6 +53,8 @@ pnpm --filter api test:e2e
 - Every schema change is a Prisma migration; never edit an applied migration.
 - Seed is deterministic (fixed Faker seed). Try migrations on the Neon `dev` branch first.
 - Add DB-level guards in migrations where Prisma can't: `CHECK (sold BETWEEN 0 AND capacity)` on fare buckets.
+- Cloud sessions can't download Prisma's engine: run the **Create migration** GitHub Action (`.github/workflows/create-migration.yml`), which pushes the new migration to a `migrations/<name>` branch. Apply it with `pnpm db:deploy`, or through the Neon connector while also inserting its row in `_prisma_migrations` (checksum = sha256 of `migration.sql`).
+- Neon: project `dark-math-51492895`, default branch `production` (`br-empty-resonance-bhhc2ogm`), database `neondb`.
 
 **API and frontend**
 
