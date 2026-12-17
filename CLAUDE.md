@@ -23,6 +23,7 @@ pnpm typecheck && pnpm test && pnpm build
 pnpm db:migrate          # prisma migrate dev (uses DIRECT_URL)
 pnpm db:seed
 pnpm --filter api test:e2e
+pnpm --filter api test:db   # needs a migrated Postgres in DATABASE_URL (CI runs a postgres:18 service)
 ```
 
 ## Build rules (from the spec)
@@ -43,6 +44,7 @@ pnpm --filter api test:e2e
 
 - TypeScript strict; no `any`. Shared types only in `packages/domain`.
 - A module never reads or writes another module's tables. Use its exported service or an outbox event.
+- Cross-module imports go through the module's `index.ts` only; the `skyops/module-boundaries` oxlint rule (`apps/api/lint/`) fails CI otherwise.
 - Validate every boundary with Zod: request bodies, env vars (`apps/api/src/config/env.ts`), OpenSky responses.
 - Data rules: times in UTC (`timestamptz`), money as integer minor units, ids as UUIDs, airport/aircraft codes uppercase.
 - **Never call `new Date()` for business time.** Inject `CLOCK` (API) so the simulation clock and replay mode work.

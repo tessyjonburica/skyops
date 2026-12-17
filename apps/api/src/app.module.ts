@@ -3,12 +3,12 @@ import { ClockModule } from './clock/clock.module.js';
 import { ConfigModule } from './config/config.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthController } from './health/health.controller.js';
-import { CrewModule } from './modules/crew/crew.module.js';
-import { DisruptionModule } from './modules/disruption/disruption.module.js';
-import { OpsModule } from './modules/ops/ops.module.js';
-import { PlatformModule } from './modules/platform/platform.module.js';
-import { ReservationsModule } from './modules/reservations/reservations.module.js';
-import { ScheduleModule } from './modules/schedule/schedule.module.js';
+import { CrewModule } from './modules/crew/index.js';
+import { DisruptionModule } from './modules/disruption/index.js';
+import { OpsModule } from './modules/ops/index.js';
+import { PlatformModule } from './modules/platform/index.js';
+import { ReservationsModule } from './modules/reservations/index.js';
+import { ScheduleModule } from './modules/schedule/index.js';
 
 @Module({
   imports: [
