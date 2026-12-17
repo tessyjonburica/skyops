@@ -1,0 +1,30 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# builds
+dist/
+.next/
+out/
+build/
+.turbo/
+coverage/
+*.tsbuildinfo
+
+# env and secrets: never commit these
+.env
+.env.*
+!.env.example
+
+# prisma generated client
+apps/api/src/generated/
+
+# logs and OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# editors
+.vscode/*
+!.vscode/extensions.json
+.idea/

@@ -1,0 +1,20 @@
+packages:
+  - apps/*
+  - packages/*
+
+# One version of each shared tool across the monorepo.
+catalog:
+  typescript: ^6.0.2
+  zod: ^4.6.7
+  vitest: ^4.1.2
+  '@types/node': ^24.0.0
+
+onlyBuiltDependencies:
+  - '@prisma/engines'
+  - prisma
+  - esbuild
+
+ignoredBuiltDependencies:
+  - sharp
+  - unrs-resolver
+  - '@scarf/scarf'

@@ -1,0 +1,47 @@
+import 'dotenv/config';
+import { z } from 'zod';
+
+/** Every environment variable the API reads, validated once at startup. Bad config fails fast. */
+const EnvSchema = z.object({
+  NODE_ENV: z
+    .enum(['development', 'test', 'production'])
+    .default('development'),
+  PORT: z.coerce.number().int().positive().default(3001),
+  WEB_ORIGIN: z.string().default('http://localhost:3000'),
+
+  DATABASE_URL: z
+    .string()
+    .min(1, 'DATABASE_URL is required (Neon pooled connection string)'),
+
+  JWT_ACCESS_SECRET: z.string().min(8).default('dev-access-secret-change-me'),
+  JWT_REFRESH_SECRET: z.string().min(8).default('dev-refresh-secret-change-me'),
+
+  CLOCK_MODE: z.enum(['live', 'sim']).default('live'),
+  SIM_START: z.iso.datetime().default('2027-01-15T05:00:00Z'),
+  SIM_SPEED: z.coerce.number().positive().default(1),
+
+  OPENSKY_CLIENT_ID: z.string().default(''),
+  OPENSKY_CLIENT_SECRET: z.string().default(''),
+  OPENSKY_BBOX: z.string().default('5.5,2.0,8.5,5.5'),
+});
+
+export type Env = z.infer<typeof EnvSchema>;
+
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  const parsed = EnvSchema.safeParse(source);
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((i) => `  - ${i.path.join('.')}: ${i.message}`)
+      .join('\n');
+    throw new Error(`Invalid environment configuration:\n${issues}`);
+  }
+  if (parsed.data.NODE_ENV === 'production') {
+    for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'] as const) {
+      if (parsed.data[key].startsWith('dev-'))
+        throw new Error(`${key} must be set in production`);
+    }
+  }
+  return parsed.data;
+}
+
+export const ENV = Symbol('ENV');

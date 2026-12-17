@@ -1,0 +1,17 @@
+{
+  "name": "@skyops/ui",
+  "version": "0.0.0",
+  "private": true,
+  "description": "SkyOps design tokens (CSS theme + TypeScript) and shared components.",
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./src/tokens.css",
+    "./tokens": "./src/tokens.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

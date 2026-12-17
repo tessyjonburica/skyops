@@ -1,0 +1,671 @@
+// SkyOps data model. One Postgres database, tables prefixed by module:
+// schedule_*, res_* (reservations), crew_*, ops_*, platform_*.
+// Rules: all times are UTC timestamptz; money is integer minor units; codes are uppercase.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum Role {
+  PASSENGER
+  AGENT
+  CREW_SCHEDULER
+  OPS_CONTROLLER
+  ADMIN
+}
+
+enum GateSize {
+  NARROW_BODY
+  WIDE_BODY
+}
+
+enum AircraftStatus {
+  ACTIVE
+  MAINTENANCE
+  AOG
+}
+
+enum LegStatus {
+  SCHEDULED
+  DELAYED
+  BOARDING
+  DEPARTED
+  AIRBORNE
+  DIVERTED
+  LANDED
+  ARRIVED
+  CANCELLED
+}
+
+enum SeatStatus {
+  OPEN
+  HELD
+  SOLD
+  BLOCKED
+}
+
+enum BookingStatus {
+  HELD
+  CONFIRMED
+  TICKETED
+  CHECKED_IN
+  DISRUPTED
+  CANCELLED
+  REFUNDED
+  EXPIRED
+}
+
+enum PassengerType {
+  ADT
+  CHD
+  INF
+}
+
+enum LoyaltyTier {
+  NONE
+  SILVER
+  GOLD
+}
+
+enum SegmentStatus {
+  CONFIRMED
+  CHECKED_IN
+  BOARDED
+  FLOWN
+  DISRUPTED
+  CANCELLED
+}
+
+enum TicketStatus {
+  OPEN
+  USED
+  EXCHANGED
+  REFUNDED
+  VOID
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum CompensationType {
+  REFUND
+  VOUCHER
+}
+
+enum CrewRank {
+  CAPTAIN
+  FIRST_OFFICER
+  PURSER
+  CABIN_CREW
+}
+
+enum DutyType {
+  FLIGHT
+  STANDBY
+  DEADHEAD
+  OFF
+}
+
+enum LegalityVerdict {
+  LEGAL
+  WARNING
+  ILLEGAL
+}
+
+enum TurnaroundTaskType {
+  DEBOARD
+  CLEAN
+  CATER
+  FUEL
+  BOARD
+}
+
+enum DisruptionType {
+  DELAY
+  CANCEL
+  DIVERT
+}
+
+enum DisruptionSource {
+  MANUAL
+  DETECTED
+}
+
+enum RecoveryPlanStatus {
+  PROPOSED
+  APPROVED
+  APPLIED
+  ROLLED_BACK
+  STALE
+  DISCARDED
+}
+
+enum OfferChoice {
+  ACCEPT_PROPOSED
+  ALTERNATIVE
+  REFUND
+  VOUCHER
+}
+
+// ─────────────────────────── Schedule ───────────────────────────
+
+model Airport {
+  iata      String  @id @db.Char(3)
+  icao      String  @unique @db.Char(4)
+  name      String
+  city      String
+  country   String
+  timeZone  String // IANA, for example Africa/Lagos
+  latitude  Float
+  longitude Float
+
+  gates       Gate[]
+  departures  Route[]       @relation("RouteOrigin")
+  arrivals    Route[]       @relation("RouteDestination")
+  crewBased   CrewMember[]
+  pairings    Pairing[]
+
+  @@map("schedule_airports")
+}
+
+model Gate {
+  id          String   @id @default(uuid()) @db.Uuid
+  airportIata String   @db.Char(3)
+  code        String
+  size        GateSize
+  isActive    Boolean  @default(true)
+
+  airport Airport     @relation(fields: [airportIata], references: [iata])
+  legs    FlightLeg[]
+
+  @@unique([airportIata, code])
+  @@map("schedule_gates")
+}
+
+model AircraftType {
+  code             String @id // B738, A320, E190
+  name             String
+  seatsTotal       Int
+  minTurnaroundMin Int
+  /// Cabin layout: rows, seat letters, exit rows, extra-legroom and blocked seats.
+  seatMap          Json
+
+  aircraft Aircraft[]
+
+  @@map("schedule_aircraft_types")
+}
+
+model Aircraft {
+  tail     String         @id // 5N-ABC
+  typeCode String
+  /// 24-bit ICAO transponder address, used to match OpenSky positions.
+  icao24   String?        @unique
+  status   AircraftStatus @default(ACTIVE)
+
+  type AircraftType @relation(fields: [typeCode], references: [code])
+  legs FlightLeg[]
+
+  @@map("schedule_aircraft")
+}
+
+model Route {
+  id              String @id @default(uuid()) @db.Uuid
+  originIata      String @db.Char(3)
+  destinationIata String @db.Char(3)
+  blockMinutes    Int
+
+  origin      Airport         @relation("RouteOrigin", fields: [originIata], references: [iata])
+  destination Airport         @relation("RouteDestination", fields: [destinationIata], references: [iata])
+  schedule    ScheduleEntry[]
+  legs        FlightLeg[]
+
+  @@unique([originIata, destinationIata])
+  @@map("schedule_routes")
+}
+
+model ScheduleEntry {
+  id        String   @id @default(uuid()) @db.Uuid
+  flightNo  String // SKO123
+  routeId   String   @db.Uuid
+  /// ISO weekdays the flight operates, 1 = Monday … 7 = Sunday.
+  daysOfWeek Int[]
+  /// Local departure time at the origin, "HH:MM".
+  departureLocal String
+  validFrom DateTime @db.Date
+  validTo   DateTime @db.Date
+
+  route Route @relation(fields: [routeId], references: [id])
+
+  @@map("schedule_entries")
+}
+
+model FlightLeg {
+  id          String    @id @default(uuid()) @db.Uuid
+  flightNo    String
+  serviceDate DateTime  @db.Date
+  routeId     String    @db.Uuid
+  tail        String?
+  gateId      String?   @db.Uuid
+  status      LegStatus @default(SCHEDULED)
+  /// Scheduled, estimated and actual departure and arrival times (UTC).
+  std         DateTime  @db.Timestamptz(3)
+  sta         DateTime  @db.Timestamptz(3)
+  etd         DateTime? @db.Timestamptz(3)
+  eta         DateTime? @db.Timestamptz(3)
+  atd         DateTime? @db.Timestamptz(3)
+  ata         DateTime? @db.Timestamptz(3)
+  /// Optimistic locking: bumped on every change.
+  version     Int       @default(0)
+
+  route       Route            @relation(fields: [routeId], references: [id])
+  aircraft    Aircraft?        @relation(fields: [tail], references: [tail])
+  gate        Gate?            @relation(fields: [gateId], references: [id])
+  fareBuckets FareBucket[]
+  seats       SeatInventory[]
+  segments    Segment[]
+  pairingLegs PairingLeg[]
+  turnaround  TurnaroundTask[]
+  disruptions Disruption[]
+
+  @@unique([flightNo, serviceDate])
+  @@index([serviceDate, status])
+  @@index([tail, std])
+  @@map("schedule_flight_legs")
+}
+
+// ───────────────────────── Reservations ─────────────────────────
+
+model FareBucket {
+  id             String  @id @default(uuid()) @db.Uuid
+  legId          String  @db.Uuid
+  code           String // Y, M, K, Q
+  priceMinor     Int
+  currency       String  @db.Char(3)
+  capacity       Int
+  sold           Int     @default(0)
+  /// Fare rules (from the product review): refunds, change fees and bags.
+  refundable     Boolean @default(false)
+  changeFeeMinor Int     @default(0)
+  baggageKg      Int     @default(23)
+
+  leg      FlightLeg @relation(fields: [legId], references: [id])
+  segments Segment[]
+
+  // Add in a migration: CHECK (sold >= 0 AND sold <= capacity)
+  @@unique([legId, code])
+  @@map("res_fare_buckets")
+}
+
+model SeatInventory {
+  legId     String     @db.Uuid
+  seatNo    String // 12A
+  status    SeatStatus @default(OPEN)
+  heldUntil DateTime?  @db.Timestamptz(3)
+  segmentId String?    @unique @db.Uuid
+
+  leg     FlightLeg @relation(fields: [legId], references: [id])
+  segment Segment?  @relation(fields: [segmentId], references: [id])
+
+  @@id([legId, seatNo])
+  @@index([legId, status])
+  @@map("res_seat_inventory")
+}
+
+model Booking {
+  id              String        @id @default(uuid()) @db.Uuid
+  /// 6-character record locator (PNR), for example K7XQ2M.
+  locator         String        @unique @db.Char(6)
+  userId          String?       @db.Uuid
+  contactEmail    String
+  contactLastName String
+  status          BookingStatus @default(HELD)
+  totalMinor      Int
+  currency        String        @db.Char(3)
+  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+  version         Int           @default(0)
+
+  user          User?           @relation(fields: [userId], references: [id])
+  passengers    Passenger[]
+  segments      Segment[]
+  payments      Payment[]
+  compensations Compensation[]
+
+  @@index([contactLastName, locator])
+  @@map("res_bookings")
+}
+
+model Passenger {
+  id          String        @id @default(uuid()) @db.Uuid
+  bookingId   String        @db.Uuid
+  firstName   String
+  lastName    String
+  type        PassengerType @default(ADT)
+  loyaltyTier LoyaltyTier   @default(NONE)
+  /// Special service requests, for example WCHR (wheelchair), UMNR (unaccompanied minor).
+  ssrCodes    String[]
+  /// For an infant on lap: the adult they travel with.
+  infantOfId  String?       @unique @db.Uuid
+
+  booking  Booking    @relation(fields: [bookingId], references: [id])
+  infantOf Passenger? @relation("InfantOnLap", fields: [infantOfId], references: [id])
+  infant   Passenger? @relation("InfantOnLap")
+  segments Segment[]
+  tickets  Ticket[]
+
+  @@map("res_passengers")
+}
+
+model Segment {
+  id             String        @id @default(uuid()) @db.Uuid
+  bookingId      String        @db.Uuid
+  passengerId    String        @db.Uuid
+  legId          String        @db.Uuid
+  fareBucketId   String        @db.Uuid
+  status         SegmentStatus @default(CONFIRMED)
+  /// The onward segment this one connects to, if any (used for rebooking priority).
+  connectsToId   String?       @unique @db.Uuid
+
+  booking    Booking          @relation(fields: [bookingId], references: [id])
+  passenger  Passenger        @relation(fields: [passengerId], references: [id])
+  leg        FlightLeg        @relation(fields: [legId], references: [id])
+  fareBucket FareBucket       @relation(fields: [fareBucketId], references: [id])
+  connectsTo Segment?         @relation("Connection", fields: [connectsToId], references: [id])
+  connectsFrom Segment?       @relation("Connection")
+  seat       SeatInventory?
+  ticket     Ticket?
+  offers     RebookingOffer[]
+
+  @@index([legId, status])
+  @@map("res_segments")
+}
+
+model Ticket {
+  /// 13-digit e-ticket number.
+  number      String       @id @db.Char(13)
+  passengerId String       @db.Uuid
+  segmentId   String       @unique @db.Uuid
+  status      TicketStatus @default(OPEN)
+  issuedAt    DateTime     @default(now()) @db.Timestamptz(3)
+
+  passenger Passenger @relation(fields: [passengerId], references: [id])
+  segment   Segment   @relation(fields: [segmentId], references: [id])
+
+  @@map("res_tickets")
+}
+
+model Payment {
+  id             String        @id @default(uuid()) @db.Uuid
+  bookingId      String        @db.Uuid
+  amountMinor    Int
+  currency       String        @db.Char(3)
+  status         PaymentStatus @default(PENDING)
+  /// A retried request with the same key never charges twice.
+  idempotencyKey String        @unique
+  providerRef    String?
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+
+  @@map("res_payments")
+}
+
+model Compensation {
+  id             String           @id @default(uuid()) @db.Uuid
+  bookingId      String           @db.Uuid
+  type           CompensationType
+  amountMinor    Int
+  currency       String           @db.Char(3)
+  reason         String
+  recoveryPlanId String?          @db.Uuid
+  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
+
+  booking      Booking       @relation(fields: [bookingId], references: [id])
+  recoveryPlan RecoveryPlan? @relation(fields: [recoveryPlanId], references: [id])
+
+  @@map("res_compensations")
+}
+
+/// After a disruption, a passenger chooses: accept the proposed flight, pick another, or take a refund or voucher.
+model RebookingOffer {
+  id             String       @id @default(uuid()) @db.Uuid
+  segmentId      String       @db.Uuid
+  recoveryPlanId String       @db.Uuid
+  /// Up to 3 alternative leg ids with times, ranked.
+  options        Json
+  /// With no answer by the deadline, the proposed flight is kept.
+  deadline       DateTime     @db.Timestamptz(3)
+  choice         OfferChoice?
+  chosenLegId    String?      @db.Uuid
+  respondedAt    DateTime?    @db.Timestamptz(3)
+
+  segment      Segment      @relation(fields: [segmentId], references: [id])
+  recoveryPlan RecoveryPlan @relation(fields: [recoveryPlanId], references: [id])
+
+  @@map("res_rebooking_offers")
+}
+
+// ───────────────────────────── Crew ─────────────────────────────
+
+model CrewMember {
+  id             String   @id @default(uuid()) @db.Uuid
+  staffNo        String   @unique
+  firstName      String
+  lastName       String
+  rank           CrewRank
+  baseIata       String   @db.Char(3)
+  /// Aircraft type codes this crew member is qualified on.
+  qualifications String[]
+  licenceExpiry  DateTime @db.Date
+  userId         String?  @unique @db.Uuid
+
+  base        Airport            @relation(fields: [baseIata], references: [iata])
+  user        User?              @relation(fields: [userId], references: [id])
+  assignments RosterAssignment[]
+
+  @@map("crew_members")
+}
+
+model Pairing {
+  id       String   @id @default(uuid()) @db.Uuid
+  baseIata String   @db.Char(3)
+  startAt  DateTime @db.Timestamptz(3)
+  endAt    DateTime @db.Timestamptz(3)
+
+  base        Airport            @relation(fields: [baseIata], references: [iata])
+  legs        PairingLeg[]
+  assignments RosterAssignment[]
+
+  @@map("crew_pairings")
+}
+
+model PairingLeg {
+  pairingId String @db.Uuid
+  position  Int
+  legId     String @db.Uuid
+
+  pairing Pairing   @relation(fields: [pairingId], references: [id], onDelete: Cascade)
+  leg     FlightLeg @relation(fields: [legId], references: [id])
+
+  @@id([pairingId, position])
+  @@map("crew_pairing_legs")
+}
+
+model RosterAssignment {
+  id             String          @id @default(uuid()) @db.Uuid
+  crewId         String          @db.Uuid
+  pairingId      String?         @db.Uuid
+  dutyType       DutyType
+  startAt        DateTime        @db.Timestamptz(3)
+  endAt          DateTime        @db.Timestamptz(3)
+  legality       LegalityVerdict @default(LEGAL)
+  /// Crew must acknowledge roster changes (from the product review).
+  acknowledgedAt DateTime?       @db.Timestamptz(3)
+
+  crew    CrewMember @relation(fields: [crewId], references: [id])
+  pairing Pairing?   @relation(fields: [pairingId], references: [id])
+
+  @@index([crewId, startAt])
+  @@map("crew_roster_assignments")
+}
+
+model RuleSet {
+  id       String  @id @default(uuid()) @db.Uuid
+  key      String // faa-117-simplified
+  version  Int
+  name     String
+  /// The rule set as data, matching @skyops/legality's RuleSet type.
+  rules    Json
+  isActive Boolean @default(false)
+
+  @@unique([key, version])
+  @@map("crew_rule_sets")
+}
+
+// ────────────────────────── Operations ──────────────────────────
+
+/// Live aircraft positions from OpenSky. Kept for 2 hours only.
+model Position {
+  id         BigInt   @id @default(autoincrement())
+  icao24     String
+  callsign   String?
+  latitude   Float
+  longitude  Float
+  altitudeM  Float?
+  speedMs    Float?
+  heading    Float?
+  onGround   Boolean  @default(false)
+  observedAt DateTime @db.Timestamptz(3)
+
+  @@index([icao24, observedAt])
+  @@index([observedAt])
+  @@map("ops_positions")
+}
+
+model TurnaroundTask {
+  id           String             @id @default(uuid()) @db.Uuid
+  legId        String             @db.Uuid
+  task         TurnaroundTaskType
+  plannedStart DateTime           @db.Timestamptz(3)
+  plannedEnd   DateTime           @db.Timestamptz(3)
+  actualStart  DateTime?          @db.Timestamptz(3)
+  actualEnd    DateTime?          @db.Timestamptz(3)
+
+  leg FlightLeg @relation(fields: [legId], references: [id])
+
+  @@unique([legId, task])
+  @@map("ops_turnaround_tasks")
+}
+
+model Disruption {
+  id        String           @id @default(uuid()) @db.Uuid
+  legId     String           @db.Uuid
+  type      DisruptionType
+  /// Delay in minutes, for DELAY.
+  minutes   Int?
+  /// Alternate airport, for DIVERT.
+  divertTo  String?          @db.Char(3)
+  cause     String
+  source    DisruptionSource
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+
+  leg   FlightLeg      @relation(fields: [legId], references: [id])
+  plans RecoveryPlan[]
+
+  @@map("ops_disruptions")
+}
+
+model RecoveryPlan {
+  id             String             @id @default(uuid()) @db.Uuid
+  disruptionId   String             @db.Uuid
+  status         RecoveryPlanStatus @default(PROPOSED)
+  /// Proposed actions: crew swaps, rebookings, gate changes, compensation; each with its reason.
+  actions        Json
+  /// State captured before applying, so the plan can be rolled back.
+  beforeState    Json?
+  /// Data version the plan was built on; Apply re-validates against it.
+  basedOnVersion Int
+  lockedById     String?            @db.Uuid
+  approvedById   String?            @db.Uuid
+  createdAt      DateTime           @default(now()) @db.Timestamptz(3)
+  appliedAt      DateTime?          @db.Timestamptz(3)
+
+  disruption    Disruption       @relation(fields: [disruptionId], references: [id])
+  lockedBy      User?            @relation("PlanLockedBy", fields: [lockedById], references: [id])
+  approvedBy    User?            @relation("PlanApprovedBy", fields: [approvedById], references: [id])
+  compensations Compensation[]
+  offers        RebookingOffer[]
+
+  @@map("ops_recovery_plans")
+}
+
+// ─────────────────────────── Platform ───────────────────────────
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String
+  displayName  String
+  role         Role
+  /// Demo accounts cannot change passwords or delete users.
+  isDemo       Boolean  @default(false)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  bookings      Booking[]
+  crewMember    CrewMember?
+  notifications Notification[]
+  lockedPlans   RecoveryPlan[] @relation("PlanLockedBy")
+  approvedPlans RecoveryPlan[] @relation("PlanApprovedBy")
+
+  @@map("platform_users")
+}
+
+/// Transactional outbox: written in the same transaction as the change, published by a worker.
+model OutboxEvent {
+  id          BigInt    @id @default(autoincrement())
+  type        String // leg.status_changed, disruption.raised …
+  payload     Json
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  publishedAt DateTime? @db.Timestamptz(3)
+
+  @@index([publishedAt, id])
+  @@map("platform_outbox_events")
+}
+
+model AuditLog {
+  id       BigInt   @id @default(autoincrement())
+  actorId  String?  @db.Uuid
+  action   String
+  entity   String
+  entityId String
+  before   Json?
+  after    Json?
+  at       DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([entity, entityId])
+  @@map("platform_audit_log")
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  type      String
+  body      String
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  readAt    DateTime? @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, readAt])
+  @@map("platform_notifications")
+}

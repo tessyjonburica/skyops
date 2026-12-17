@@ -1,0 +1,28 @@
+/*
+ * SkyOps design tokens for Tailwind v4. Mirrors tokens.ts.
+ * Usage in components: bg-ops-surface, text-status-delayed, border-ops-border, font-mono …
+ */
+@theme {
+  --color-brand-navy: #0b1f3a;
+  --color-brand-sky: #2e7df6;
+  --color-brand-sunrise: #f2a33a;
+
+  --color-light-bg: #f7f9fc;
+  --color-light-text: #0b1f3a;
+
+  --color-ops-bg: #0a0f17;
+  --color-ops-surface: #111826;
+  --color-ops-border: #1f2a3a;
+  --color-ops-text: #e6edf5;
+  --color-ops-muted: #8a97a8;
+
+  --color-status-ontime: #22c55e;
+  --color-status-airborne: #38bdf8;
+  --color-status-delayed: #f59e0b;
+  --color-status-cancelled: #ef4444;
+  --color-status-diverted: #a78bfa;
+  --color-status-scheduled: #64748b;
+
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+}

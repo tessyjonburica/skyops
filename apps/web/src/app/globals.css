@@ -1,0 +1,15 @@
+@import 'tailwindcss';
+/* SkyOps design tokens: colours and fonts. Use these classes, never raw hex values. */
+@import '@skyops/ui/tokens.css';
+
+@layer base {
+  body {
+    @apply bg-light-bg text-light-text font-sans antialiased;
+  }
+
+  /* Flight numbers, times, PNRs and codes line up in columns. */
+  .tabular {
+    @apply font-mono;
+    font-variant-numeric: tabular-nums;
+  }
+}
