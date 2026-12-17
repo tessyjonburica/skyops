@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Inject,
+  Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
@@ -12,6 +13,8 @@ import { PrismaService } from '../database/prisma.service.js';
 @ApiTags('health')
 @Controller()
 export class HealthController {
+  private readonly logger = new Logger(HealthController.name);
+
   constructor(
     @Inject(CLOCK) private readonly clock: Clock,
     private readonly prisma: PrismaService,
@@ -33,7 +36,11 @@ export class HealthController {
     try {
       await this.prisma.$queryRaw`SELECT 1`;
       return { status: 'ready' };
-    } catch {
+    } catch (error) {
+      // Log the cause (never the URL) so a failing /ready is diagnosable from the host's logs.
+      this.logger.error(
+        `Readiness check failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
       throw new ServiceUnavailableException({ status: 'database unavailable' });
     }
   }
