@@ -10,3 +10,4 @@ export * from './auth.js';
 export * from './booking.js';
 export * from './payment.js';
 export * from './checkin.js';
+export * from './fare-rules.js';
