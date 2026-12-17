@@ -3,7 +3,8 @@
   "rules": {
     "typescript/no-explicit-any": "error",
     "typescript/no-floating-promises": "error",
-    "skyops/module-boundaries": "error"
+    "skyops/module-boundaries": "error",
+    "skyops/no-wall-clock": "error"
   },
   "env": {
     "node": true

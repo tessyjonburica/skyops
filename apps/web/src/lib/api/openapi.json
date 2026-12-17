@@ -31,15 +31,47 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClockStateDto"
+                }
+              }
+            }
           }
         },
+        "summary": "The business clock everyone reads (live or sim)",
         "tags": ["clock"]
       },
       "post": {
+        "description": "Speed is 1, 10 or 60. Speed or jumpTo switch to sim; mode \"live\" returns to wall time. Holds, payment windows, check-in windows and leg generation all follow this clock.",
         "operationId": "ClockController_change",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClockChangeDto"
+              }
+            }
+          }
+        },
         "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClockStateDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid change"
+          },
           "401": {
             "description": "Missing or invalid access token"
           },
@@ -52,6 +84,7 @@
             "bearer": []
           }
         ],
+        "summary": "Switch live/sim, set the speed or jump to a time",
         "tags": ["clock"]
       }
     },
@@ -1023,6 +1056,53 @@
       }
     },
     "schemas": {
+      "ClockMode": {
+        "type": "string",
+        "enum": ["live", "sim"]
+      },
+      "ClockStateDto": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2027-01-15T13:35:00.000Z"
+          },
+          "mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClockMode"
+              }
+            ]
+          },
+          "speed": {
+            "type": "number",
+            "example": 10
+          }
+        },
+        "required": ["now", "mode", "speed"]
+      },
+      "ClockChangeDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClockMode"
+              }
+            ]
+          },
+          "speed": {
+            "type": "number",
+            "enum": [1, 10, 60]
+          },
+          "jumpTo": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2027-01-15T14:35:00+01:00"
+          }
+        }
+      },
       "RegisterRequestDto": {
         "type": "object",
         "properties": {

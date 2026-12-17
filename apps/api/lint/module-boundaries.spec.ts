@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const apiRoot = join(here, '..');
 
-/** Runs oxlint with only the boundary rule over the fixtures and returns its report. */
+/** Runs oxlint with only SkyOps' own rules over the fixtures and returns its report. */
 function lintFixtures(): string {
   try {
     return execFileSync(
@@ -39,5 +39,19 @@ describe('skyops/module-boundaries', () => {
 
   it("allows another module's public index and the module's own files", () => {
     expect(report).not.toContain('alpha/good.ts');
+  });
+});
+
+describe('skyops/no-wall-clock', () => {
+  const report = lintFixtures();
+
+  it('flags new Date() and Date.now() in a module', () => {
+    expect(report).toContain('alpha/wall-clock-bad.ts');
+    expect(report).toContain('new Date() reads the wall clock');
+    expect(report).toContain('Date.now() reads the wall clock');
+  });
+
+  it('allows parsing and copying dates', () => {
+    expect(report).not.toContain('wall-clock-good.ts');
   });
 });

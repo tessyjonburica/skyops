@@ -25,3 +25,4 @@ export type BookingHistoryEntry = Schemas['BookingHistoryEntryDto'];
 export type RefundQuote = Schemas['RefundQuoteDto'];
 export type ChangeQuote = Schemas['ChangeQuoteDto'];
 export type ChangeOption = Schemas['ChangeOptionDto'];
+export type ClockState = Schemas['ClockStateDto'];

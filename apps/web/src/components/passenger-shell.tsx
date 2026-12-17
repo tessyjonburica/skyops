@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { AccountChip } from '@/components/account-chip';
+import { ClockControl } from '@/components/clock-control';
 
 /** Navy header and light body shared by the passenger pages. */
 export function PassengerShell({
@@ -24,7 +25,10 @@ export function PassengerShell({
             >
               SKYOPS AIR
             </Link>
-            <AccountChip />
+            <div className="flex flex-wrap items-center gap-3">
+              <ClockControl />
+              <AccountChip />
+            </div>
           </div>
           <h1 className="mt-6 text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
           {intro && <p className="mt-2 text-white/70">{intro}</p>}

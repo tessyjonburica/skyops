@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { AccountChip } from '@/components/account-chip';
+import { ClockControl } from '@/components/clock-control';
 
 /** Dark header and body for the staff side (ops, admin): ops tokens only. */
 export function StaffShell({
@@ -21,7 +22,10 @@ export function StaffShell({
           >
             SKYOPS AIR
           </Link>
-          <AccountChip />
+          <div className="flex flex-wrap items-center gap-3">
+            <ClockControl />
+            <AccountChip />
+          </div>
         </div>
       </header>
       <div className="mx-auto max-w-5xl px-6 py-10">
