@@ -1,0 +1,423 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "HealthController_health",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["health"]
+      }
+    },
+    "/ready": {
+      "get": {
+        "operationId": "HealthController_ready",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["health"]
+      }
+    },
+    "/api/v1/clock": {
+      "get": {
+        "operationId": "ClockController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["clock"]
+      },
+      "post": {
+        "operationId": "ClockController_change",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["clock"]
+      }
+    },
+    "/api/v1/flights/search": {
+      "get": {
+        "description": "One-way or return. Direct flights plus one-stop connections through LOS. Prices are the cheapest fare with enough seats for the whole party.",
+        "operationId": "FlightSearchController_find",
+        "parameters": [
+          {
+            "name": "pax",
+            "required": false,
+            "in": "query",
+            "description": "1 to 9 passengers",
+            "schema": {
+              "example": 1
+            }
+          },
+          {
+            "name": "returnDate",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2027-01-18"
+            }
+          },
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "description": "Departure date, local",
+            "schema": {
+              "example": "2027-01-15"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "description": "Destination IATA code",
+            "schema": {
+              "example": "ABV"
+            }
+          },
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "description": "Origin IATA code",
+            "schema": {
+              "example": "LOS"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlightSearchResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query, or a date in the past"
+          }
+        },
+        "summary": "Search flights",
+        "tags": ["reservations"]
+      }
+    },
+    "/api/v1/legality/rule-sets": {
+      "get": {
+        "operationId": "LegalityController_ruleSets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["crew"]
+      }
+    },
+    "/api/v1/legality/check": {
+      "post": {
+        "operationId": "LegalityController_check",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["crew"]
+      }
+    }
+  },
+  "info": {
+    "title": "SkyOps API",
+    "description": "Mini airline platform: reservations, crew legality, operations control, disruption recovery.",
+    "version": "0.1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "LegStatus": {
+        "type": "string",
+        "enum": [
+          "SCHEDULED",
+          "DELAYED",
+          "BOARDING",
+          "DEPARTED",
+          "AIRBORNE",
+          "DIVERTED",
+          "LANDED",
+          "ARRIVED",
+          "CANCELLED"
+        ]
+      },
+      "ItinerarySegmentDto": {
+        "type": "object",
+        "properties": {
+          "legId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flightNo": {
+            "type": "string",
+            "example": "SKO100"
+          },
+          "origin": {
+            "type": "string",
+            "example": "LOS"
+          },
+          "destination": {
+            "type": "string",
+            "example": "ABV"
+          },
+          "departureUtc": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2027-01-15T06:00:00.000Z"
+          },
+          "arrivalUtc": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2027-01-15T07:15:00.000Z"
+          },
+          "departureLocal": {
+            "type": "string",
+            "example": "07:00",
+            "description": "Local time at the origin"
+          },
+          "arrivalLocal": {
+            "type": "string",
+            "example": "08:15",
+            "description": "Local time at the destination"
+          },
+          "departureDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-15"
+          },
+          "arrivalDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-15"
+          },
+          "durationMinutes": {
+            "type": "number",
+            "example": 75
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LegStatus"
+              }
+            ]
+          },
+          "fareClass": {
+            "type": "string",
+            "enum": ["Y", "M", "K", "Q"],
+            "nullable": true
+          }
+        },
+        "required": [
+          "legId",
+          "flightNo",
+          "origin",
+          "destination",
+          "departureUtc",
+          "arrivalUtc",
+          "departureLocal",
+          "arrivalLocal",
+          "departureDate",
+          "arrivalDate",
+          "durationMinutes",
+          "status",
+          "fareClass"
+        ]
+      },
+      "ItineraryFareDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "example": "NGN"
+          },
+          "perPassengerMinor": {
+            "type": "number",
+            "example": 8000000,
+            "description": "One passenger, all segments, minor units (kobo)"
+          },
+          "totalMinor": {
+            "type": "number",
+            "example": 16000000,
+            "description": "Whole party, minor units"
+          },
+          "refundable": {
+            "type": "boolean"
+          },
+          "changeFeeMinor": {
+            "type": "number",
+            "example": 4000000
+          },
+          "baggageKg": {
+            "type": "number",
+            "example": 15
+          }
+        },
+        "required": [
+          "currency",
+          "perPassengerMinor",
+          "totalMinor",
+          "refundable",
+          "changeFeeMinor",
+          "baggageKg"
+        ]
+      },
+      "ItineraryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Leg ids joined with +"
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItinerarySegmentDto"
+            }
+          },
+          "stops": {
+            "type": "number",
+            "example": 0
+          },
+          "durationMinutes": {
+            "type": "number",
+            "example": 75
+          },
+          "arrivalDayOffset": {
+            "type": "number",
+            "example": 0,
+            "description": "1 means the trip arrives the next day (+1)"
+          },
+          "fare": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ItineraryFareDto"
+              }
+            ]
+          },
+          "seatsLeft": {
+            "type": "number",
+            "example": 4
+          },
+          "soldOut": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "segments",
+          "stops",
+          "durationMinutes",
+          "arrivalDayOffset",
+          "fare",
+          "seatsLeft",
+          "soldOut"
+        ]
+      },
+      "DateStripDayDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "cheapestMinor": {
+            "type": "number",
+            "nullable": true,
+            "description": "Cheapest fare per passenger, minor units"
+          }
+        },
+        "required": ["date", "cheapestMinor"]
+      },
+      "JourneyDto": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "type": "string",
+            "example": "LOS"
+          },
+          "destination": {
+            "type": "string",
+            "example": "ABV"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "itineraries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItineraryDto"
+            }
+          },
+          "dateStrip": {
+            "description": "Three days either side",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DateStripDayDto"
+            }
+          }
+        },
+        "required": ["origin", "destination", "date", "itineraries", "dateStrip"]
+      },
+      "FlightSearchResultDto": {
+        "type": "object",
+        "properties": {
+          "pax": {
+            "type": "number",
+            "example": 2
+          },
+          "currency": {
+            "type": "string",
+            "example": "NGN"
+          },
+          "outbound": {
+            "$ref": "#/components/schemas/JourneyDto"
+          },
+          "inbound": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/JourneyDto"
+              }
+            ]
+          }
+        },
+        "required": ["pax", "currency", "outbound"]
+      }
+    }
+  }
+}

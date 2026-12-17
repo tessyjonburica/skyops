@@ -1,15 +1,23 @@
 /**
  * Deterministic seed: the demo looks the same after every reset.
- * Phase 1 fills airports, aircraft types, fleet and routes for SkyOps Air,
- * which mirrors Air Peace (ICAO APK) routes from Lagos under its own fictional brand.
+ * Phase 1 fills airports, aircraft types, fleet, routes and the recurring schedule for SkyOps Air,
+ * which mirrors Air Peace (ICAO APK) routes from Lagos under its own fictional brand, then
+ * generates 30 days of flight legs with Y/M/K/Q fare buckets and a believable load on each.
  *
- * TODO(Phase 1): schedule entries, 30 days of flight legs, fare buckets with fare rules,
- * seat inventory, demo users per role and a few hundred bookings (Faker with a fixed seed).
+ * TODO(Phase 1): seat inventory, demo users per role and a few hundred bookings (Faker with a fixed seed).
  * TODO(Phase 2): ~60 crew, pairings and rosters. TODO(Phase 4): the "bad day" scenario.
  */
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { SimulationClock, addDays, systemClock } from '@skyops/domain';
+import { loadEnv } from '../src/config/env.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
+import { openFareBuckets } from '../src/modules/reservations/index.js';
+import {
+  LEG_HORIZON_DAYS,
+  findFlightLegs,
+  generateFlightLegs,
+} from '../src/modules/schedule/index.js';
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({
@@ -152,6 +160,75 @@ const routes: Array<[string, string, number]> = [
   ['ABV', 'KAN', 60],
 ];
 
+const DAILY = [1, 2, 3, 4, 5, 6, 7];
+const WEEKDAYS = [1, 2, 3, 4, 5];
+const MON_SAT = [1, 2, 3, 4, 5, 6];
+
+/**
+ * Recurring schedule: [flight, from, to, local departure, ISO weekdays].
+ * Outbound from Lagos uses even numbers, the return odd ones. Times are local at the origin.
+ * LOS–DXB leaves late evening and arrives the next morning, so search shows "+1".
+ */
+const schedule: Array<[string, string, string, string, number[]]> = [
+  ['SKO100', 'LOS', 'ABV', '07:00', DAILY],
+  ['SKO101', 'ABV', 'LOS', '09:15', DAILY],
+  ['SKO102', 'LOS', 'ABV', '11:30', DAILY],
+  ['SKO103', 'ABV', 'LOS', '14:00', DAILY],
+  ['SKO104', 'LOS', 'ABV', '17:00', DAILY],
+  ['SKO105', 'ABV', 'LOS', '19:30', DAILY],
+  ['SKO110', 'LOS', 'PHC', '07:30', DAILY],
+  ['SKO111', 'PHC', 'LOS', '09:30', DAILY],
+  ['SKO112', 'LOS', 'PHC', '16:00', DAILY],
+  ['SKO113', 'PHC', 'LOS', '18:00', DAILY],
+  ['SKO120', 'LOS', 'KAN', '08:00', DAILY],
+  ['SKO121', 'KAN', 'LOS', '10:45', DAILY],
+  ['SKO130', 'LOS', 'ENU', '09:00', DAILY],
+  ['SKO131', 'ENU', 'LOS', '11:00', DAILY],
+  ['SKO132', 'LOS', 'ENU', '15:30', DAILY],
+  ['SKO133', 'ENU', 'LOS', '17:30', DAILY],
+  ['SKO140', 'LOS', 'ACC', '08:30', DAILY],
+  ['SKO141', 'ACC', 'LOS', '11:30', DAILY],
+  ['SKO142', 'LOS', 'ACC', '18:00', WEEKDAYS],
+  ['SKO143', 'ACC', 'LOS', '20:45', WEEKDAYS],
+  ['SKO150', 'LOS', 'DXB', '23:15', [1, 3, 5, 7]],
+  ['SKO151', 'DXB', 'LOS', '03:30', [1, 2, 4, 6]],
+  ['SKO160', 'ABV', 'PHC', '10:00', DAILY],
+  ['SKO161', 'PHC', 'ABV', '12:30', DAILY],
+  ['SKO170', 'ABV', 'KAN', '08:15', MON_SAT],
+  ['SKO171', 'KAN', 'ABV', '10:00', MON_SAT],
+];
+
+/** IATA northern winter 2026 and summer 2027 seasons, as one validity window. */
+const SEASON = { from: '2026-10-25', to: '2027-10-30' };
+
+/** Same clock rules as the API (ClockModule), so seeded legs start at the demo's "today". */
+function seedClockNow(): Date {
+  const env = loadEnv();
+  return env.CLOCK_MODE === 'sim'
+    ? new SimulationClock(new Date(env.SIM_START), env.SIM_SPEED).now()
+    : systemClock.now();
+}
+
+/**
+ * A believable, deterministic load: cheaper buckets fill first, and about 1 flight in 30 is
+ * sold out. hashtext() of flight number, date and class makes it repeatable on every reset.
+ */
+async function loadFareBuckets(
+  fromDate: string,
+  toDate: string,
+): Promise<number> {
+  return prisma.$executeRaw`
+    UPDATE res_fare_buckets AS b
+    SET sold = CASE
+      WHEN abs(hashtext(l."flightNo" || l."serviceDate"::text)) % 30 = 0 THEN b.capacity
+      ELSE LEAST(b.capacity, floor(b.capacity
+        * (abs(hashtext(l."flightNo" || l."serviceDate"::text || b.code)) % 100) / 100.0
+        * CASE b.code WHEN 'Q' THEN 1.3 WHEN 'K' THEN 0.9 WHEN 'M' THEN 0.6 ELSE 0.3 END)::int)
+    END
+    FROM schedule_flight_legs AS l
+    WHERE b."legId" = l.id AND l."serviceDate" BETWEEN ${fromDate}::date AND ${toDate}::date`;
+}
+
 async function main() {
   for (const a of airports) {
     await prisma.airport.upsert({
@@ -189,8 +266,42 @@ async function main() {
       });
     }
   }
+  // Schedule entries have no natural key, so replace them wholesale. Legs don't reference them.
+  const routeIds = new Map(
+    (await prisma.route.findMany()).map((r) => [
+      `${r.originIata}-${r.destinationIata}`,
+      r.id,
+    ]),
+  );
+  await prisma.scheduleEntry.deleteMany();
+  await prisma.scheduleEntry.createMany({
+    data: schedule.map(([flightNo, from, to, departureLocal, daysOfWeek]) => {
+      const routeId = routeIds.get(`${from}-${to}`);
+      if (!routeId) throw new Error(`No route ${from}-${to} for ${flightNo}`);
+      return {
+        flightNo,
+        routeId,
+        daysOfWeek,
+        departureLocal,
+        validFrom: new Date(`${SEASON.from}T00:00:00Z`),
+        validTo: new Date(`${SEASON.to}T00:00:00Z`),
+      };
+    }),
+  });
+
+  const generated = await generateFlightLegs(prisma, seedClockNow());
+  const lastDate = addDays(generated.firstDate, LEG_HORIZON_DAYS - 1);
+  const legs = await findFlightLegs(prisma, {
+    fromDate: generated.firstDate,
+    toDate: lastDate,
+  });
+  const opened = await openFareBuckets(prisma, legs);
+  const loaded = await loadFareBuckets(generated.firstDate, lastDate);
+
   console.log(
-    `Seeded ${airports.length} airports, ${fleet.length} aircraft, ${routes.length * 2} routes.`,
+    `Seeded ${airports.length} airports, ${fleet.length} aircraft, ${routes.length * 2} routes, ` +
+      `${schedule.length} schedule entries; legs ${generated.firstDate} to ${lastDate}: ` +
+      `${generated.created} new (${legs.length} total), ${opened.created} new fare buckets, ${loaded} loaded.`,
   );
 }
 
