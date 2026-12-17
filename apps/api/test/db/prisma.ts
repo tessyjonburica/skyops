@@ -62,3 +62,55 @@ export async function ensureAircraftTypes(prisma: PrismaClient): Promise<void> {
     });
   }
 }
+
+/**
+ * Deletes test flights and everything hanging off them: bookings on them (with passengers,
+ * segments, tickets, payments, audit and outbox rows), seats, fare buckets and the legs.
+ */
+export async function cleanUpFlights(
+  prisma: PrismaClient,
+  flightNos: string[],
+): Promise<void> {
+  const legs = await prisma.flightLeg.findMany({
+    where: { flightNo: { in: flightNos } },
+    select: { id: true },
+  });
+  const legIds = legs.map((l) => l.id);
+  const bookingIds = (
+    await prisma.segment.findMany({
+      where: { legId: { in: legIds } },
+      select: { bookingId: true },
+      distinct: ['bookingId'],
+    })
+  ).map((s) => s.bookingId);
+  await prisma.$transaction([
+    prisma.auditLog.deleteMany({
+      where: { entity: 'Booking', entityId: { in: bookingIds } },
+    }),
+    prisma.outboxEvent.deleteMany({
+      where: {
+        OR: bookingIds.map((id) => ({
+          payload: { path: ['bookingId'], equals: id },
+        })),
+      },
+    }),
+    prisma.seatInventory.deleteMany({ where: { legId: { in: legIds } } }),
+    prisma.ticket.deleteMany({
+      where: { segment: { bookingId: { in: bookingIds } } },
+    }),
+    prisma.segment.updateMany({
+      where: { bookingId: { in: bookingIds } },
+      data: { connectsToId: null },
+    }),
+    prisma.segment.deleteMany({ where: { bookingId: { in: bookingIds } } }),
+    prisma.payment.deleteMany({ where: { bookingId: { in: bookingIds } } }),
+    prisma.passenger.updateMany({
+      where: { bookingId: { in: bookingIds } },
+      data: { infantOfId: null },
+    }),
+    prisma.passenger.deleteMany({ where: { bookingId: { in: bookingIds } } }),
+    prisma.booking.deleteMany({ where: { id: { in: bookingIds } } }),
+    prisma.fareBucket.deleteMany({ where: { legId: { in: legIds } } }),
+    prisma.flightLeg.deleteMany({ where: { id: { in: legIds } } }),
+  ]);
+}

@@ -387,6 +387,121 @@
         "tags": ["reservations"]
       }
     },
+    "/api/v1/bookings/quote": {
+      "post": {
+        "description": "Cheapest fare class with room for every seated passenger on each leg, with its rules.",
+        "operationId": "BookingsController_quote",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingQuoteRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingQuoteDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sold out, or sales closed"
+          }
+        },
+        "summary": "Price a trip for a party",
+        "tags": ["reservations"]
+      }
+    },
+    "/api/v1/bookings": {
+      "post": {
+        "description": "Creates a HELD booking (PNR) from a seat hold: passengers, segments, seats sold and fare inventory taken in one transaction. Pay within 30 minutes or it expires. No account needed.",
+        "operationId": "BookingsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBookingRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingViewDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Seat hold expired, sold out, fare changed or sales closed"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Book held seats",
+        "tags": ["reservations"]
+      }
+    },
+    "/api/v1/bookings/{locator}": {
+      "get": {
+        "description": "Unknown reference and wrong last name give the same 404.",
+        "operationId": "BookingsController_lookup",
+        "parameters": [
+          {
+            "name": "locator",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "K7XQ2M",
+              "type": "string"
+            }
+          },
+          {
+            "name": "lastName",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "Obi"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingViewDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No booking with that reference and last name"
+          }
+        },
+        "summary": "Find a booking by reference and last name",
+        "tags": ["reservations"]
+      }
+    },
     "/api/v1/legality/rule-sets": {
       "get": {
         "operationId": "LegalityController_ruleSets",
@@ -1016,6 +1131,434 @@
           }
         },
         "required": ["released"]
+      },
+      "BookingQuoteRequestDto": {
+        "type": "object",
+        "properties": {
+          "legIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "party": {
+            "$ref": "#/components/schemas/PartyDto"
+          }
+        },
+        "required": ["legIds", "party"]
+      },
+      "FareClass": {
+        "type": "string",
+        "enum": ["Y", "M", "K", "Q"]
+      },
+      "FareRulesDto": {
+        "type": "object",
+        "properties": {
+          "fareClass": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FareClass"
+              }
+            ]
+          },
+          "refundable": {
+            "type": "boolean"
+          },
+          "changeFeeMinor": {
+            "type": "number",
+            "example": 2500000
+          },
+          "baggageKg": {
+            "type": "number",
+            "example": 23
+          }
+        },
+        "required": ["fareClass", "refundable", "changeFeeMinor", "baggageKg"]
+      },
+      "QuoteLegDto": {
+        "type": "object",
+        "properties": {
+          "legId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flightNo": {
+            "type": "string",
+            "example": "SKO100"
+          },
+          "origin": {
+            "type": "string",
+            "example": "LOS"
+          },
+          "destination": {
+            "type": "string",
+            "example": "ABV"
+          },
+          "departureUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/FareRulesDto"
+          },
+          "adultFareMinor": {
+            "type": "number",
+            "example": 10000000
+          },
+          "infantFareMinor": {
+            "type": "number",
+            "example": 1000000
+          }
+        },
+        "required": [
+          "legId",
+          "flightNo",
+          "origin",
+          "destination",
+          "departureUtc",
+          "rules",
+          "adultFareMinor",
+          "infantFareMinor"
+        ]
+      },
+      "BookingQuoteDto": {
+        "type": "object",
+        "properties": {
+          "legs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteLegDto"
+            }
+          },
+          "party": {
+            "$ref": "#/components/schemas/PartyDto"
+          },
+          "totalMinor": {
+            "type": "number",
+            "example": 20000000
+          },
+          "currency": {
+            "type": "string",
+            "example": "NGN"
+          }
+        },
+        "required": ["legs", "party", "totalMinor", "currency"]
+      },
+      "ContactDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "ada@example.com"
+          }
+        },
+        "required": ["email"]
+      },
+      "PassengerType": {
+        "type": "string",
+        "enum": ["ADT", "CHD", "INF"]
+      },
+      "PassengerInputDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PassengerType"
+              }
+            ]
+          },
+          "firstName": {
+            "type": "string",
+            "example": "Ada"
+          },
+          "lastName": {
+            "type": "string",
+            "example": "Obi"
+          },
+          "infantOf": {
+            "type": "number",
+            "description": "Infants: index of the adult whose lap they sit on"
+          }
+        },
+        "required": ["type", "firstName", "lastName"]
+      },
+      "CreateBookingRequestDto": {
+        "type": "object",
+        "properties": {
+          "legIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "holdId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Seat hold covering every seated passenger"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/ContactDto"
+          },
+          "passengers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PassengerInputDto"
+            }
+          },
+          "quotedTotalMinor": {
+            "type": "number",
+            "description": "Total shown to the passenger; a higher fare gives 409"
+          }
+        },
+        "required": ["legIds", "holdId", "contact", "passengers"]
+      },
+      "BookingStatus": {
+        "type": "string",
+        "enum": [
+          "HELD",
+          "CONFIRMED",
+          "TICKETED",
+          "CHECKED_IN",
+          "DISRUPTED",
+          "CANCELLED",
+          "REFUNDED",
+          "EXPIRED"
+        ]
+      },
+      "BookingPassengerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PassengerType"
+              }
+            ]
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "infantOfId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": ["id", "type", "firstName", "lastName", "infantOfId"]
+      },
+      "SegmentStatus": {
+        "type": "string",
+        "enum": ["CONFIRMED", "CHECKED_IN", "BOARDED", "FLOWN", "DISRUPTED", "CANCELLED"]
+      },
+      "BookingSegmentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "passengerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "legId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flightNo": {
+            "type": "string",
+            "example": "SKO100"
+          },
+          "origin": {
+            "type": "string",
+            "example": "LOS"
+          },
+          "destination": {
+            "type": "string",
+            "example": "ABV"
+          },
+          "serviceDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "departureUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "arrivalUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "departureLocal": {
+            "type": "string",
+            "example": "07:00"
+          },
+          "arrivalLocal": {
+            "type": "string",
+            "example": "08:15"
+          },
+          "legStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LegStatus"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SegmentStatus"
+              }
+            ]
+          },
+          "fareClass": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FareClass"
+              }
+            ]
+          },
+          "fareMinor": {
+            "type": "number"
+          },
+          "seatNo": {
+            "type": "string",
+            "nullable": true,
+            "example": "12A"
+          },
+          "ticketNumber": {
+            "type": "string",
+            "nullable": true,
+            "example": "9991234567890"
+          }
+        },
+        "required": [
+          "id",
+          "passengerId",
+          "legId",
+          "flightNo",
+          "origin",
+          "destination",
+          "serviceDate",
+          "departureUtc",
+          "arrivalUtc",
+          "departureLocal",
+          "arrivalLocal",
+          "legStatus",
+          "status",
+          "fareClass",
+          "fareMinor",
+          "seatNo",
+          "ticketNumber"
+        ]
+      },
+      "LegFareRulesDto": {
+        "type": "object",
+        "properties": {
+          "fareClass": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FareClass"
+              }
+            ]
+          },
+          "refundable": {
+            "type": "boolean"
+          },
+          "changeFeeMinor": {
+            "type": "number",
+            "example": 2500000
+          },
+          "baggageKg": {
+            "type": "number",
+            "example": 23
+          },
+          "legId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": ["fareClass", "refundable", "changeFeeMinor", "baggageKg", "legId"]
+      },
+      "BookingViewDto": {
+        "type": "object",
+        "properties": {
+          "locator": {
+            "type": "string",
+            "example": "K7XQ2M"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookingStatus"
+              }
+            ]
+          },
+          "contactEmail": {
+            "type": "string"
+          },
+          "contactLastName": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string",
+            "example": "NGN"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Pay by this time while HELD"
+          },
+          "passengers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingPassengerDto"
+            }
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingSegmentDto"
+            }
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LegFareRulesDto"
+            }
+          }
+        },
+        "required": [
+          "locator",
+          "status",
+          "contactEmail",
+          "contactLastName",
+          "totalMinor",
+          "currency",
+          "createdAt",
+          "expiresAt",
+          "passengers",
+          "segments",
+          "rules"
+        ]
       }
     }
   }

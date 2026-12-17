@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { ENV, type Env } from '../config/env.js';
 import {
+  BookingsService,
   FareBucketsService,
   SeatInventoryService,
   SeatMapService,
@@ -40,6 +41,7 @@ export class FlightLegsJob
     @Inject(SeatInventoryService)
     private readonly seatInventory: SeatInventoryService,
     @Inject(SeatMapService) private readonly seatMaps: SeatMapService,
+    @Inject(BookingsService) private readonly bookings: BookingsService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -58,6 +60,7 @@ export class FlightLegsJob
     bucketsCreated: number;
     seatsCreated: number;
     holdsReleased: number;
+    bookingsExpired: number;
   }> {
     const generated = await this.legs.generate();
     const horizon = await this.legs.find({
@@ -67,11 +70,13 @@ export class FlightLegsJob
     const opened = await this.fares.open(horizon);
     const seats = await this.seatInventory.open(horizon);
     const holdsReleased = await this.seatMaps.releaseExpired();
+    const bookingsExpired = await this.bookings.expireDue();
     return {
       legsCreated: generated.created,
       bucketsCreated: opened.created,
       seatsCreated: seats.seats,
       holdsReleased,
+      bookingsExpired,
     };
   }
 
@@ -80,7 +85,7 @@ export class FlightLegsJob
       const r = await this.run();
       this.logger.log(
         `Flight legs: ${r.legsCreated} new legs, ${r.bucketsCreated} new fare buckets, ` +
-          `${r.seatsCreated} new seats, ${r.holdsReleased} expired holds released`,
+          `${r.seatsCreated} new seats, ${r.holdsReleased} expired holds released, ${r.bookingsExpired} unpaid bookings expired`,
       );
     } catch (error) {
       this.logger.error(

@@ -197,6 +197,66 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/bookings/quote': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Price a trip for a party
+     * @description Cheapest fare class with room for every seated passenger on each leg, with its rules.
+     */
+    post: operations['BookingsController_quote'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/bookings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Book held seats
+     * @description Creates a HELD booking (PNR) from a seat hold: passengers, segments, seats sold and fare inventory taken in one transaction. Pay within 30 minutes or it expires. No account needed.
+     */
+    post: operations['BookingsController_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/bookings/{locator}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Find a booking by reference and last name
+     * @description Unknown reference and wrong last name give the same 404.
+     */
+    get: operations['BookingsController_lookup'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/legality/rule-sets': {
     parameters: {
       query?: never;
@@ -505,6 +565,155 @@ export interface components {
     SeatReleaseDto: {
       /** @example 2 */
       released: number;
+    };
+    BookingQuoteRequestDto: {
+      legIds: string[];
+      party: components['schemas']['PartyDto'];
+    };
+    /** @enum {string} */
+    FareClass: 'Y' | 'M' | 'K' | 'Q';
+    FareRulesDto: {
+      fareClass: components['schemas']['FareClass'];
+      refundable: boolean;
+      /** @example 2500000 */
+      changeFeeMinor: number;
+      /** @example 23 */
+      baggageKg: number;
+    };
+    QuoteLegDto: {
+      /** Format: uuid */
+      legId: string;
+      /** @example SKO100 */
+      flightNo: string;
+      /** @example LOS */
+      origin: string;
+      /** @example ABV */
+      destination: string;
+      /** Format: date-time */
+      departureUtc: string;
+      rules: components['schemas']['FareRulesDto'];
+      /** @example 10000000 */
+      adultFareMinor: number;
+      /** @example 1000000 */
+      infantFareMinor: number;
+    };
+    BookingQuoteDto: {
+      legs: components['schemas']['QuoteLegDto'][];
+      party: components['schemas']['PartyDto'];
+      /** @example 20000000 */
+      totalMinor: number;
+      /** @example NGN */
+      currency: string;
+    };
+    ContactDto: {
+      /** @example ada@example.com */
+      email: string;
+    };
+    /** @enum {string} */
+    PassengerType: 'ADT' | 'CHD' | 'INF';
+    PassengerInputDto: {
+      type: components['schemas']['PassengerType'];
+      /** @example Ada */
+      firstName: string;
+      /** @example Obi */
+      lastName: string;
+      /** @description Infants: index of the adult whose lap they sit on */
+      infantOf?: number;
+    };
+    CreateBookingRequestDto: {
+      legIds: string[];
+      /**
+       * Format: uuid
+       * @description Seat hold covering every seated passenger
+       */
+      holdId: string;
+      contact: components['schemas']['ContactDto'];
+      passengers: components['schemas']['PassengerInputDto'][];
+      /** @description Total shown to the passenger; a higher fare gives 409 */
+      quotedTotalMinor?: number;
+    };
+    /** @enum {string} */
+    BookingStatus:
+      | 'HELD'
+      | 'CONFIRMED'
+      | 'TICKETED'
+      | 'CHECKED_IN'
+      | 'DISRUPTED'
+      | 'CANCELLED'
+      | 'REFUNDED'
+      | 'EXPIRED';
+    BookingPassengerDto: {
+      /** Format: uuid */
+      id: string;
+      type: components['schemas']['PassengerType'];
+      firstName: string;
+      lastName: string;
+      /** Format: uuid */
+      infantOfId: string | null;
+    };
+    /** @enum {string} */
+    SegmentStatus: 'CONFIRMED' | 'CHECKED_IN' | 'BOARDED' | 'FLOWN' | 'DISRUPTED' | 'CANCELLED';
+    BookingSegmentDto: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      passengerId: string;
+      /** Format: uuid */
+      legId: string;
+      /** @example SKO100 */
+      flightNo: string;
+      /** @example LOS */
+      origin: string;
+      /** @example ABV */
+      destination: string;
+      /** Format: date */
+      serviceDate: string;
+      /** Format: date-time */
+      departureUtc: string;
+      /** Format: date-time */
+      arrivalUtc: string;
+      /** @example 07:00 */
+      departureLocal: string;
+      /** @example 08:15 */
+      arrivalLocal: string;
+      legStatus: components['schemas']['LegStatus'];
+      status: components['schemas']['SegmentStatus'];
+      fareClass: components['schemas']['FareClass'];
+      fareMinor: number;
+      /** @example 12A */
+      seatNo: string | null;
+      /** @example 9991234567890 */
+      ticketNumber: string | null;
+    };
+    LegFareRulesDto: {
+      fareClass: components['schemas']['FareClass'];
+      refundable: boolean;
+      /** @example 2500000 */
+      changeFeeMinor: number;
+      /** @example 23 */
+      baggageKg: number;
+      /** Format: uuid */
+      legId: string;
+    };
+    BookingViewDto: {
+      /** @example K7XQ2M */
+      locator: string;
+      status: components['schemas']['BookingStatus'];
+      contactEmail: string;
+      contactLastName: string;
+      totalMinor: number;
+      /** @example NGN */
+      currency: string;
+      /** Format: date-time */
+      createdAt: string;
+      /**
+       * Format: date-time
+       * @description Pay by this time while HELD
+       */
+      expiresAt: string | null;
+      passengers: components['schemas']['BookingPassengerDto'][];
+      segments: components['schemas']['BookingSegmentDto'][];
+      rules: components['schemas']['LegFareRulesDto'][];
     };
   };
   responses: never;
@@ -833,6 +1042,96 @@ export interface operations {
         content: {
           'application/json': components['schemas']['SeatReleaseDto'];
         };
+      };
+    };
+  };
+  BookingsController_quote: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BookingQuoteRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BookingQuoteDto'];
+        };
+      };
+      /** @description Sold out, or sales closed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  BookingsController_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateBookingRequestDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BookingViewDto'];
+        };
+      };
+      /** @description Seat hold expired, sold out, fare changed or sales closed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  BookingsController_lookup: {
+    parameters: {
+      query: {
+        lastName: unknown;
+      };
+      header?: never;
+      path: {
+        locator: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BookingViewDto'];
+        };
+      };
+      /** @description No booking with that reference and last name */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

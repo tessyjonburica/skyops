@@ -8,6 +8,8 @@ import { cityOf } from '@/lib/airports';
 import { API_URL } from '@/lib/api';
 import type { SeatHold, SeatMap } from '@/lib/api/types';
 import {
+  checkoutHref,
+  holdKey,
   partyProblem,
   readSeatSelection,
   seatsNeeded,
@@ -89,8 +91,6 @@ function useApiClock() {
   );
   return secondsUntil;
 }
-
-const holdKey = (legs: string[]) => `skyops.hold.${legs.join(',')}`;
 
 export function SeatSelection() {
   const params = useSearchParams();
@@ -200,6 +200,10 @@ function SeatSelectionFor({ input }: { input: SeatSelectionInput }) {
   };
 
   const heldHere = !!hold && sameSeats(hold.seats, picked);
+  // Every leg has a live hold: this one per the server, the others from this visit.
+  const allHeld = legs.every((id) =>
+    id === legId ? !!hold : !!holds[id] && (secondsUntil(holds[id].heldUntil) ?? 1) > 0,
+  );
   const problem = partyProblem(party);
 
   return (
@@ -324,14 +328,23 @@ function SeatSelectionFor({ input }: { input: SeatSelectionInput }) {
         >
           <ArrowLeft aria-hidden className="size-4" /> Back to results
         </Link>
-        <button
-          type="button"
-          disabled
-          title="Passenger details and booking arrive in the next release"
-          className="rounded-xl bg-brand-navy px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Continue to passenger details
-        </button>
+        {allHeld ? (
+          <Link
+            href={checkoutHref(input)}
+            className="rounded-xl bg-brand-navy px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-navy/90"
+          >
+            Continue to passenger details
+          </Link>
+        ) : (
+          <button
+            type="button"
+            disabled
+            title={`Hold seats on ${legs.length === 1 ? 'the flight' : 'every flight'} first`}
+            className="rounded-xl bg-brand-navy px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Continue to passenger details
+          </button>
+        )}
       </div>
     </div>
   );
