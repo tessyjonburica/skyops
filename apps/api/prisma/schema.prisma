@@ -337,6 +337,8 @@ model Booking {
   totalMinor      Int
   currency        String        @db.Char(3)
   createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+  /// A HELD booking must be paid by this time (sim clock), or it expires and frees its seats.
+  expiresAt       DateTime?     @db.Timestamptz(3)
   version         Int           @default(0)
 
   user          User?           @relation(fields: [userId], references: [id])
@@ -346,6 +348,7 @@ model Booking {
   compensations Compensation[]
 
   @@index([contactLastName, locator])
+  @@index([status, expiresAt])
   @@map("res_bookings")
 }
 
@@ -376,6 +379,8 @@ model Segment {
   passengerId    String        @db.Uuid
   legId          String        @db.Uuid
   fareBucketId   String        @db.Uuid
+  /// What this passenger paid for this leg (minor units), for refunds and changes.
+  fareMinor      Int           @default(0)
   status         SegmentStatus @default(CONFIRMED)
   /// The onward segment this one connects to, if any (used for rebooking priority).
   connectsToId   String?       @unique @db.Uuid
