@@ -76,3 +76,14 @@ export type SeatStatus = z.infer<typeof SeatStatus>;
 
 export const DisruptionType = z.enum(['DELAY', 'CANCEL', 'DIVERT']);
 export type DisruptionType = z.infer<typeof DisruptionType>;
+
+/** Ops sets a delay on a leg: minutes late against schedule, and why. */
+export const LegDelayRequest = z.object({
+  minutes: z
+    .number()
+    .int()
+    .min(1)
+    .max(24 * 60),
+  cause: z.string().trim().min(3).max(120),
+});
+export type LegDelayRequest = z.infer<typeof LegDelayRequest>;

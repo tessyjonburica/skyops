@@ -6,7 +6,7 @@
  * generates 30 days of flight legs with Y/M/K/Q fare buckets, seats and a believable load, and
  * one demo login per role.
  *
- * TODO(Phase 2): ~60 crew, pairings and rosters. TODO(Phase 4): the "bad day" scenario.
+ * Phase 2 adds ~70 crew, pairings and two weeks of rosters. TODO(Phase 4): the "bad day" scenario.
  */
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -33,7 +33,8 @@ async function main() {
   const s = await seedDemo(prisma, seedClockNow());
   console.log(
     `Seeded legs ${s.firstDate} to ${s.lastDate}: ${s.legsCreated} new (${s.legs} total), ` +
-      `${s.fareBucketsLoaded} fare buckets loaded, ${s.seatsSold} seats sold, ${s.demoUsers} demo users.`,
+      `${s.fareBucketsLoaded} fare buckets loaded, ${s.seatsSold} seats sold, ${s.demoUsers} demo users, ` +
+      `${s.crew} crew, ${s.pairings} pairings, ${s.rosterAssignments} roster assignments.`,
   );
 }
 

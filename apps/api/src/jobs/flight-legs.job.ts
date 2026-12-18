@@ -12,6 +12,7 @@ import {
   SeatInventoryService,
   SeatMapService,
 } from '../modules/reservations/index.js';
+import { RosterService } from '../modules/crew/index.js';
 import {
   FlightLegsService,
   LEG_HORIZON_DAYS,
@@ -51,6 +52,7 @@ export class FlightLegsJob
     private readonly seatInventory: SeatInventoryService,
     @Inject(SeatMapService) private readonly seatMaps: SeatMapService,
     @Inject(BookingsService) private readonly bookings: BookingsService,
+    @Inject(RosterService) private readonly roster: RosterService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -77,6 +79,7 @@ export class FlightLegsJob
     seatsCreated: number;
     holdsReleased: number;
     bookingsExpired: number;
+    pairingsCreated: number;
   }> {
     const generated = await this.legs.generate();
     const horizon = await this.legs.find({
@@ -85,6 +88,7 @@ export class FlightLegsJob
     });
     const opened = await this.fares.open(horizon);
     const seats = await this.seatInventory.open(horizon);
+    const pairingsCreated = await this.roster.buildPairings(horizon);
     const holdsReleased = await this.seatMaps.releaseExpired();
     const bookingsExpired = await this.bookings.expireDue();
     return {
@@ -93,6 +97,7 @@ export class FlightLegsJob
       seatsCreated: seats.seats,
       holdsReleased,
       bookingsExpired,
+      pairingsCreated,
     };
   }
 
@@ -110,7 +115,7 @@ export class FlightLegsJob
       const r = await this.run();
       this.logger.log(
         `Flight legs: ${r.legsCreated} new legs, ${r.bucketsCreated} new fare buckets, ` +
-          `${r.seatsCreated} new seats, ${r.holdsReleased} expired holds released, ${r.bookingsExpired} unpaid bookings expired`,
+          `${r.seatsCreated} new seats, ${r.holdsReleased} expired holds released, ${r.bookingsExpired} unpaid bookings expired, ${r.pairingsCreated} new crew pairings`,
       );
     } catch (error) {
       this.logger.error(
