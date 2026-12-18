@@ -1,14 +1,21 @@
 import { Module } from '@nestjs/common';
-import { LegalityController } from './legality.controller.js';
+import { ScheduleModule } from '../schedule/index.js';
+import { CrewController } from './http/crew.controller.js';
+import { LegalityController } from './http/legality.controller.js';
+import { RosterService } from './roster/roster.service.js';
+import { SwapsService } from './swaps/swaps.service.js';
 
 /**
- * Crew: crew members, pairings, rosters, rule sets and the legality engine (Phase 2).
+ * Crew: crew members, pairings, rosters, swaps, rule sets and live legality (Phase 2).
  * The engine itself lives in @skyops/legality and has no framework code.
  *
- * Boundary rule: this module owns its own tables and never reads another module's tables.
- * Talk to other modules through their exported services or outbox events.
+ * Boundary rule: this module owns the crew_* tables and never reads another module's tables.
+ * Leg times come from the schedule module's FlightLegsService.
  */
 @Module({
-  controllers: [LegalityController],
+  imports: [ScheduleModule],
+  controllers: [CrewController, LegalityController],
+  providers: [RosterService, SwapsService],
+  exports: [RosterService],
 })
 export class CrewModule {}

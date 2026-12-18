@@ -25,6 +25,10 @@ export interface LegSummary {
   sta: Date;
   /** Estimated departure, when ops has set one. */
   etd: Date | null;
+  /** Estimated arrival, and actual off-block and on-block times, when known. */
+  eta: Date | null;
+  atd: Date | null;
+  ata: Date | null;
   status: LegStatus;
   /** Departure gate code, or null until one is assigned. */
   gate: string | null;
@@ -190,6 +194,9 @@ async function toSummaries(
       std: l.std,
       sta: l.sta,
       etd: l.etd,
+      eta: l.eta,
+      atd: l.atd,
+      ata: l.ata,
       status: l.status,
       gate: l.gate?.code ?? null,
       aircraftType,

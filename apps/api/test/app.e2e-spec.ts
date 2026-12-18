@@ -35,9 +35,9 @@ describe('SkyOps API (e2e, no database needed)', () => {
     expect(res.body.now.startsWith('2027-01-15T05:00')).toBe(true);
   });
 
-  it('POST /api/v1/legality/check explains an illegal duty', async () => {
+  it('POST /api/v1/legality/check-duty explains an illegal duty', async () => {
     const res = await request(app.getHttpServer())
-      .post('/api/v1/legality/check')
+      .post('/api/v1/legality/check-duty')
       .send({
         proposed: {
           reportAt: '2027-01-15T06:30:00+01:00',
@@ -46,7 +46,7 @@ describe('SkyOps API (e2e, no database needed)', () => {
           segments: 4,
         },
       })
-      .expect(201);
+      .expect(200);
     expect(res.body.verdict).toBe('ILLEGAL');
     expect(res.body.problems[0].message).toContain(
       'limit for a 06:30 report with 4 legs is 12h00m',
@@ -55,10 +55,23 @@ describe('SkyOps API (e2e, no database needed)', () => {
 
   it('rejects a malformed legality request', async () => {
     await request(app.getHttpServer())
-      .post('/api/v1/legality/check')
+      .post('/api/v1/legality/check-duty')
       .send({})
       .expect(400);
   });
+
+  it.each([
+    ['get', '/api/v1/roster?from=2027-01-15&to=2027-01-21'],
+    ['get', '/api/v1/crew'],
+    ['post', '/api/v1/roster/assignments'],
+    ['post', '/api/v1/legality/check'],
+    ['post', '/api/v1/ops/legs/00000000-0000-4000-8000-000000000000/delay'],
+  ] as const)(
+    '%s %s needs a signed-in scheduler or controller',
+    async (method, path) => {
+      await request(app.getHttpServer())[method](path).send({}).expect(401);
+    },
+  );
 
   describe('GET /api/v1/flights/search validation (before any database call)', () => {
     it.each([

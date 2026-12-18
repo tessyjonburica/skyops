@@ -982,28 +982,631 @@
         "tags": ["reservations"]
       }
     },
+    "/api/v1/crew": {
+      "get": {
+        "operationId": "CrewController_crew",
+        "parameters": [
+          {
+            "name": "base",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "LOS"
+            }
+          },
+          {
+            "name": "rank",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": ["CAPTAIN", "FIRST_OFFICER", "PURSER", "CABIN_CREW"],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CrewMemberDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs CREW_SCHEDULER or OPS_CONTROLLER or ADMIN"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Crew members, by rank and staff number",
+        "tags": ["crew"]
+      }
+    },
+    "/api/v1/crew/{id}/roster": {
+      "get": {
+        "description": "Every duty is checked live against current leg times, so delays show at once.",
+        "operationId": "CrewController_crewRoster",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2027-01-21"
+            }
+          },
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2027-01-15"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewRosterDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs CREW_SCHEDULER or OPS_CONTROLLER or ADMIN"
+          },
+          "404": {
+            "description": "No such crew member"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One crew member's roster with legality",
+        "tags": ["crew"]
+      }
+    },
+    "/api/v1/roster": {
+      "get": {
+        "operationId": "CrewController_grid",
+        "parameters": [
+          {
+            "name": "rank",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": ["CAPTAIN", "FIRST_OFFICER", "PURSER", "CABIN_CREW"],
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2027-01-21"
+            }
+          },
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2027-01-15"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterGridDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs CREW_SCHEDULER or OPS_CONTROLLER or ADMIN"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Roster grid: every crew member by day, with legality",
+        "tags": ["crew"]
+      }
+    },
+    "/api/v1/pairings": {
+      "get": {
+        "operationId": "CrewController_pairings",
+        "parameters": [
+          {
+            "name": "open",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": ["true", "false"],
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2027-01-15"
+            }
+          },
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2027-01-15"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PairingDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs CREW_SCHEDULER or OPS_CONTROLLER or ADMIN"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Pairings starting on these dates, with crew and open positions",
+        "tags": ["crew"]
+      }
+    },
+    "/api/v1/roster/assignments": {
+      "post": {
+        "description": "Runs the legality engine first. An assignment that would be illegal, or would make a later duty illegal, is refused with 409 and the reasons in `findings`. Warnings are allowed and returned.",
+        "operationId": "CrewController_assign",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs CREW_SCHEDULER or ADMIN"
+          },
+          "404": {
+            "description": "No such crew member or pairing"
+          },
+          "409": {
+            "description": "Not legal (with `findings`), no open position, different base or rank, already decided"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Assign a pairing, standby or a day off",
+        "tags": ["crew"]
+      }
+    },
+    "/api/v1/roster/assignments/{id}": {
+      "delete": {
+        "operationId": "CrewController_unassign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs CREW_SCHEDULER or ADMIN"
+          },
+          "404": {
+            "description": "No such assignment"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Take an assignment off a roster",
+        "tags": ["crew"]
+      }
+    },
+    "/api/v1/roster/swaps": {
+      "get": {
+        "operationId": "CrewController_listSwaps",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": ["PENDING", "APPROVED", "REJECTED"],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SwapDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs CREW_SCHEDULER or OPS_CONTROLLER or ADMIN"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Crew swap requests, newest first; pending ones re-checked live",
+        "tags": ["crew"]
+      },
+      "post": {
+        "description": "Returns the legality for the receiving crew member; a scheduler then approves or rejects.",
+        "operationId": "CrewController_requestSwap",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwapRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwapDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs CREW_SCHEDULER or ADMIN"
+          },
+          "409": {
+            "description": "Not legal (with `findings`), no open position, different base or rank, already decided"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Request a swap: hand a duty to another crew member of the same rank",
+        "tags": ["crew"]
+      }
+    },
+    "/api/v1/roster/swaps/{id}/approve": {
+      "post": {
+        "operationId": "CrewController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwapDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs CREW_SCHEDULER or ADMIN"
+          },
+          "409": {
+            "description": "Not legal (with `findings`), no open position, different base or rank, already decided"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approve a swap (legality is checked again first)",
+        "tags": ["crew"]
+      }
+    },
+    "/api/v1/roster/swaps/{id}/reject": {
+      "post": {
+        "operationId": "CrewController_reject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwapDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs CREW_SCHEDULER or ADMIN"
+          },
+          "409": {
+            "description": "Not legal (with `findings`), no open position, different base or rank, already decided"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reject a swap",
+        "tags": ["crew"]
+      }
+    },
     "/api/v1/legality/rule-sets": {
       "get": {
         "operationId": "LegalityController_ruleSets",
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RuleSetDto"
+                  }
+                }
+              }
+            }
           }
         },
+        "summary": "Rule sets and which one is active for each crew type",
         "tags": ["crew"]
       }
     },
     "/api/v1/legality/check": {
       "post": {
+        "description": "Checks a crew member's roster with a proposed pairing, standby or day off, and optional what-if leg delays. Nothing is saved. `changed` lists duties whose verdict would change.",
         "operationId": "LegalityController_check",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RosterCheckRequestDto"
+              }
+            }
+          }
+        },
         "responses": {
-          "201": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterCheckResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs CREW_SCHEDULER or OPS_CONTROLLER or ADMIN"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Dry-run a roster change",
+        "tags": ["crew"]
+      }
+    },
+    "/api/v1/legality/check-duty": {
+      "post": {
+        "description": "A playground for the legality engine: LEGAL, WARNING or ILLEGAL with reasons.",
+        "operationId": "LegalityController_checkDuty",
+        "parameters": [],
+        "responses": {
+          "200": {
             "description": ""
           }
         },
+        "summary": "Check one duty against earlier duties (no database)",
         "tags": ["crew"]
+      }
+    },
+    "/api/v1/ops/legs/{id}/delay": {
+      "post": {
+        "description": "Sets ETD/ETA `minutes` after schedule, marks the leg DELAYED and records a disruption. Crew legality is re-checked straight after.",
+        "operationId": "LegDelayController_delay",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LegDelayRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegDelayResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs OPS_CONTROLLER or ADMIN"
+          },
+          "404": {
+            "description": "No such flight"
+          },
+          "409": {
+            "description": "Already departed, cancelled, or changed by someone else"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delay a flight",
+        "tags": ["ops"]
       }
     },
     "/api/v1/admin/demo/reset": {
@@ -2659,6 +3262,774 @@
           }
         },
         "required": ["booking", "quote"]
+      },
+      "CrewRank": {
+        "type": "string",
+        "enum": ["CAPTAIN", "FIRST_OFFICER", "PURSER", "CABIN_CREW"]
+      },
+      "CrewMemberDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "staffNo": {
+            "type": "string",
+            "example": "SK1001"
+          },
+          "name": {
+            "type": "string",
+            "example": "Adaeze Okafor"
+          },
+          "rank": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewRank"
+              }
+            ]
+          },
+          "base": {
+            "type": "string",
+            "example": "LOS"
+          },
+          "qualifications": {
+            "example": ["B735", "B738"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "licenceExpiry": {
+            "type": "string",
+            "format": "date"
+          },
+          "ruleSet": {
+            "type": "string",
+            "example": "FAA Part 117 (simplified)"
+          }
+        },
+        "required": [
+          "id",
+          "staffNo",
+          "name",
+          "rank",
+          "base",
+          "qualifications",
+          "licenceExpiry",
+          "ruleSet"
+        ]
+      },
+      "LegalityVerdict": {
+        "type": "string",
+        "enum": ["LEGAL", "WARNING", "ILLEGAL"]
+      },
+      "RosterDutyType": {
+        "type": "string",
+        "enum": ["FLIGHT", "STANDBY", "DEADHEAD", "OFF"]
+      },
+      "DutyLegDto": {
+        "type": "object",
+        "properties": {
+          "legId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flightNo": {
+            "type": "string",
+            "example": "SKO100"
+          },
+          "origin": {
+            "type": "string",
+            "example": "LOS"
+          },
+          "destination": {
+            "type": "string",
+            "example": "ABV"
+          },
+          "originTimeZone": {
+            "type": "string",
+            "example": "Africa/Lagos"
+          },
+          "destinationTimeZone": {
+            "type": "string",
+            "example": "Africa/Lagos"
+          },
+          "aircraftType": {
+            "type": "string",
+            "example": "B735"
+          },
+          "std": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sta": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "etd": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "eta": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "example": "SCHEDULED"
+          },
+          "delayMinutes": {
+            "type": "number",
+            "example": 0
+          }
+        },
+        "required": [
+          "legId",
+          "flightNo",
+          "origin",
+          "destination",
+          "originTimeZone",
+          "destinationTimeZone",
+          "aircraftType",
+          "std",
+          "sta",
+          "etd",
+          "eta",
+          "status",
+          "delayMinutes"
+        ]
+      },
+      "LegalityFindingDto": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string",
+            "example": "FDP",
+            "description": "FLIGHT_TIME, FDP, REST, WEEKLY_REST, CUMULATIVE_FDP, CUMULATIVE_FLIGHT_TIME, QUALIFICATION, LICENCE, OVERLAP, DAY_OFF"
+          },
+          "verdict": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LegalityVerdict"
+              }
+            ]
+          },
+          "actualMinutes": {
+            "type": "number",
+            "example": 820
+          },
+          "limitMinutes": {
+            "type": "number",
+            "example": 720
+          },
+          "message": {
+            "type": "string",
+            "example": "FDP would be 13h40m; limit for a 06:30 report with 4 legs is 12h00m."
+          }
+        },
+        "required": ["rule", "verdict", "actualMinutes", "limitMinutes", "message"]
+      },
+      "RosterDutyDto": {
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RosterDutyType"
+              }
+            ]
+          },
+          "pairingId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "pairingCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "SKO100-20270115"
+          },
+          "label": {
+            "type": "string",
+            "example": "LOS–ABV–LOS–ABV–LOS"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Report time (UTC)"
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Release time (UTC), live with delays"
+          },
+          "legs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DutyLegDto"
+            }
+          },
+          "flightMinutes": {
+            "type": "number"
+          },
+          "verdict": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LegalityVerdict"
+              }
+            ]
+          },
+          "findings": {
+            "description": "Problems only, worst first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LegalityFindingDto"
+            }
+          },
+          "acknowledged": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "assignmentId",
+          "type",
+          "pairingId",
+          "pairingCode",
+          "label",
+          "startAt",
+          "endAt",
+          "legs",
+          "flightMinutes",
+          "verdict",
+          "findings",
+          "acknowledged"
+        ]
+      },
+      "CrewRosterDto": {
+        "type": "object",
+        "properties": {
+          "crew": {
+            "$ref": "#/components/schemas/CrewMemberDto"
+          },
+          "verdict": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LegalityVerdict"
+              }
+            ]
+          },
+          "duties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RosterDutyDto"
+            }
+          },
+          "flightMinutes28d": {
+            "type": "number"
+          }
+        },
+        "required": ["crew", "verdict", "duties", "flightMinutes28d"]
+      },
+      "RosterSummaryDto": {
+        "type": "object",
+        "properties": {
+          "legal": {
+            "type": "number"
+          },
+          "warning": {
+            "type": "number"
+          },
+          "illegal": {
+            "type": "number"
+          },
+          "openPositions": {
+            "type": "number"
+          }
+        },
+        "required": ["legal", "warning", "illegal", "openPositions"]
+      },
+      "RosterGridDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "timeZone": {
+            "type": "string",
+            "example": "Africa/Lagos"
+          },
+          "crew": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewRosterDto"
+            }
+          },
+          "summary": {
+            "$ref": "#/components/schemas/RosterSummaryDto"
+          }
+        },
+        "required": ["from", "to", "timeZone", "crew", "summary"]
+      },
+      "RankCountDto": {
+        "type": "object",
+        "properties": {
+          "CAPTAIN": {
+            "type": "number"
+          },
+          "FIRST_OFFICER": {
+            "type": "number"
+          },
+          "PURSER": {
+            "type": "number"
+          },
+          "CABIN_CREW": {
+            "type": "number"
+          }
+        },
+        "required": ["CAPTAIN", "FIRST_OFFICER", "PURSER", "CABIN_CREW"]
+      },
+      "PairingCrewDto": {
+        "type": "object",
+        "properties": {
+          "crewId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rank": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewRank"
+              }
+            ]
+          },
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": ["crewId", "name", "rank", "assignmentId"]
+      },
+      "PairingDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "SKO100-20270115"
+          },
+          "base": {
+            "type": "string",
+            "example": "LOS"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "aircraftTypes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "legs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DutyLegDto"
+            }
+          },
+          "complement": {
+            "$ref": "#/components/schemas/RankCountDto"
+          },
+          "assigned": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PairingCrewDto"
+            }
+          },
+          "open": {
+            "$ref": "#/components/schemas/RankCountDto"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "base",
+          "startAt",
+          "endAt",
+          "date",
+          "aircraftTypes",
+          "legs",
+          "complement",
+          "assigned",
+          "open"
+        ]
+      },
+      "AssignRequestDto": {
+        "type": "object",
+        "properties": {
+          "crewId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pairingId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Assign this pairing…"
+          },
+          "dutyType": {
+            "type": "string",
+            "enum": ["STANDBY", "OFF"],
+            "description": "…or standby or a day off"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Local date for standby or a day off"
+          }
+        },
+        "required": ["crewId"]
+      },
+      "AssignmentResultDto": {
+        "type": "object",
+        "properties": {
+          "duty": {
+            "$ref": "#/components/schemas/RosterDutyDto"
+          },
+          "affected": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RosterDutyDto"
+            }
+          }
+        },
+        "required": ["duty", "affected"]
+      },
+      "SwapStatus": {
+        "type": "string",
+        "enum": ["PENDING", "APPROVED", "REJECTED"]
+      },
+      "SwapPersonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rank": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewRank"
+              }
+            ]
+          }
+        },
+        "required": ["id", "name", "rank"]
+      },
+      "SwapDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SwapStatus"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pairingCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "label": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "from": {
+            "$ref": "#/components/schemas/SwapPersonDto"
+          },
+          "to": {
+            "$ref": "#/components/schemas/SwapPersonDto"
+          },
+          "verdict": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LegalityVerdict"
+              }
+            ]
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LegalityFindingDto"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "reason",
+          "assignmentId",
+          "pairingCode",
+          "label",
+          "startAt",
+          "endAt",
+          "from",
+          "to",
+          "verdict",
+          "findings",
+          "createdAt",
+          "decidedAt"
+        ]
+      },
+      "SwapRequestDto": {
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "toCrewId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Family event; agreed with colleague"
+          }
+        },
+        "required": ["assignmentId", "toCrewId", "reason"]
+      },
+      "RuleSetDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "faa-117-simplified"
+          },
+          "version": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "appliesTo": {
+            "type": "string",
+            "enum": ["FLIGHT_CREW", "CABIN_CREW"]
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "required": ["key", "version", "name", "source", "appliesTo", "isActive"]
+      },
+      "WhatIfDelayDto": {
+        "type": "object",
+        "properties": {
+          "legId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "minutes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1440,
+            "example": 180
+          }
+        },
+        "required": ["legId", "minutes"]
+      },
+      "RosterCheckRequestDto": {
+        "type": "object",
+        "properties": {
+          "crewId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pairingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dutyType": {
+            "type": "string",
+            "enum": ["STANDBY", "OFF"]
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "delays": {
+            "description": "What-if delays, from schedule",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WhatIfDelayDto"
+            }
+          }
+        },
+        "required": ["crewId"]
+      },
+      "VerdictChangeDto": {
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "from": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LegalityVerdict"
+              }
+            ]
+          },
+          "to": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LegalityVerdict"
+              }
+            ]
+          }
+        },
+        "required": ["assignmentId", "label", "from", "to"]
+      },
+      "RosterCheckResultDto": {
+        "type": "object",
+        "properties": {
+          "crewId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "verdict": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LegalityVerdict"
+              }
+            ]
+          },
+          "proposed": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RosterDutyDto"
+              }
+            ]
+          },
+          "duties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RosterDutyDto"
+            }
+          },
+          "changed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VerdictChangeDto"
+            }
+          }
+        },
+        "required": ["crewId", "verdict", "proposed", "duties", "changed"]
+      },
+      "LegDelayRequestDto": {
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1440,
+            "example": 180
+          },
+          "cause": {
+            "type": "string",
+            "example": "Late inbound aircraft"
+          }
+        },
+        "required": ["minutes", "cause"]
+      },
+      "LegDelayResultDto": {
+        "type": "object",
+        "properties": {
+          "legId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "disruptionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "etd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "eta": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": ["legId", "disruptionId", "etd", "eta", "version"]
       },
       "DemoResetResultDto": {
         "type": "object",

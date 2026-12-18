@@ -40,3 +40,28 @@ export function overlapMinutes(start: Date, end: Date, windowStart: Date, window
   const e = Math.min(end.getTime(), windowEnd.getTime());
   return e > s ? (e - s) / MINUTE : 0;
 }
+
+/** Local calendar date ("2027-01-15") of `instant` in `timeZone`. */
+export function localDateOf(instant: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(instant);
+}
+
+/** Whole days from date `a` to date `b` (both "YYYY-MM-DD"). */
+export function daysBetweenDates(a: string, b: string): number {
+  return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+}
+
+/** "15 Jan 06:00–15:45" in local time, for overlap messages. */
+export function formatWindow(start: Date, end: Date, timeZone: string): string {
+  const day = new Intl.DateTimeFormat('en-GB', { timeZone, day: 'numeric', month: 'short' });
+  const clock = (d: Date) => formatClock(localMinuteOfDay(d, timeZone));
+  if (minutesBetween(start, end) === 24 * 60 && localMinuteOfDay(start, timeZone) === 0) {
+    return `${day.format(start)}, all day`;
+  }
+  return `${day.format(start)} ${clock(start)}–${clock(end)}`;
+}

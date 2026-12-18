@@ -12,3 +12,4 @@ export * from './payment.js';
 export * from './checkin.js';
 export * from './fare-rules.js';
 export * from './manage-booking.js';
+export * from './crew.js';

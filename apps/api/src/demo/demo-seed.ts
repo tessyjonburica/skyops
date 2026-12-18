@@ -1,5 +1,6 @@
 import { addDays } from '@skyops/domain';
 import type { PrismaClient } from '../generated/prisma/client.js';
+import { seedCrew, wipeCrew } from '../modules/crew/index.js';
 import { seedDemoUsers, wipePlatform } from '../modules/platform/index.js';
 import {
   loadFareBuckets,
@@ -25,6 +26,9 @@ export interface SeedSummary {
   fareBucketsLoaded: number;
   seatsSold: number;
   demoUsers: number;
+  crew: number;
+  pairings: number;
+  rosterAssignments: number;
 }
 
 /**
@@ -60,6 +64,8 @@ export async function seedDemo(
   );
   const seatsSold = await loadSeats(prisma, generated.firstDate, lastDate);
   const demoUsers = await seedDemoUsers(prisma);
+  const timeZones = new Map(legs.map((l) => [l.origin, l.originTimeZone]));
+  const crew = await seedCrew(prisma, legs, generated.firstDate, timeZones);
   return {
     firstDate: generated.firstDate,
     lastDate,
@@ -68,6 +74,9 @@ export async function seedDemo(
     fareBucketsLoaded,
     seatsSold,
     demoUsers,
+    crew: crew.crew,
+    pairings: crew.pairings,
+    rosterAssignments: crew.assignments,
   };
 }
 
@@ -85,6 +94,7 @@ export async function resetDemo(
   now: Date,
   days = LEG_HORIZON_DAYS,
 ): Promise<ResetSummary> {
+  await wipeCrew(prisma);
   const { bookings } = await wipeReservations(prisma);
   const { users } = await wipePlatform(prisma);
   await resetFlightLegs(prisma);
