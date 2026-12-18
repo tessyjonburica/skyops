@@ -123,6 +123,12 @@ enum LegalityVerdict {
   ILLEGAL
 }
 
+enum SwapStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum TurnaroundTaskType {
   DEBOARD
   CLEAN
@@ -161,8 +167,8 @@ enum OfferChoice {
 // ─────────────────────────── Schedule ───────────────────────────
 
 model Airport {
-  iata      String  @id @db.Char(3)
-  icao      String  @unique @db.Char(4)
+  iata      String @id @db.Char(3)
+  icao      String @unique @db.Char(4)
   name      String
   city      String
   country   String
@@ -170,11 +176,11 @@ model Airport {
   latitude  Float
   longitude Float
 
-  gates       Gate[]
-  departures  Route[]       @relation("RouteOrigin")
-  arrivals    Route[]       @relation("RouteDestination")
-  crewBased   CrewMember[]
-  pairings    Pairing[]
+  gates      Gate[]
+  departures Route[]      @relation("RouteOrigin")
+  arrivals   Route[]      @relation("RouteDestination")
+  crewBased  CrewMember[]
+  pairings   Pairing[]
 
   @@map("schedule_airports")
 }
@@ -235,15 +241,15 @@ model Route {
 }
 
 model ScheduleEntry {
-  id        String   @id @default(uuid()) @db.Uuid
-  flightNo  String // SKO123
-  routeId   String   @db.Uuid
+  id             String   @id @default(uuid()) @db.Uuid
+  flightNo       String // SKO123
+  routeId        String   @db.Uuid
   /// ISO weekdays the flight operates, 1 = Monday … 7 = Sunday.
-  daysOfWeek Int[]
+  daysOfWeek     Int[]
   /// Local departure time at the origin, "HH:MM".
   departureLocal String
-  validFrom DateTime @db.Date
-  validTo   DateTime @db.Date
+  validFrom      DateTime @db.Date
+  validTo        DateTime @db.Date
 
   route Route @relation(fields: [routeId], references: [id])
 
@@ -341,7 +347,7 @@ model Booking {
   expiresAt       DateTime?     @db.Timestamptz(3)
   version         Int           @default(0)
 
-  user          User?           @relation(fields: [userId], references: [id])
+  user          User?          @relation(fields: [userId], references: [id])
   passengers    Passenger[]
   segments      Segment[]
   payments      Payment[]
@@ -374,29 +380,29 @@ model Passenger {
 }
 
 model Segment {
-  id             String        @id @default(uuid()) @db.Uuid
-  bookingId      String        @db.Uuid
-  passengerId    String        @db.Uuid
-  legId          String        @db.Uuid
-  fareBucketId   String        @db.Uuid
+  id           String        @id @default(uuid()) @db.Uuid
+  bookingId    String        @db.Uuid
+  passengerId  String        @db.Uuid
+  legId        String        @db.Uuid
+  fareBucketId String        @db.Uuid
   /// What this passenger paid for this leg (minor units), for refunds and changes.
-  fareMinor      Int           @default(0)
-  status         SegmentStatus @default(CONFIRMED)
+  fareMinor    Int           @default(0)
+  status       SegmentStatus @default(CONFIRMED)
   /// The onward segment this one connects to, if any (used for rebooking priority).
-  connectsToId   String?       @unique @db.Uuid
+  connectsToId String?       @unique @db.Uuid
   /// When the passenger checked in for this leg (sim clock), and their check-in sequence number on it.
-  checkedInAt    DateTime?     @db.Timestamptz(3)
-  boardingSeq    Int?
+  checkedInAt  DateTime?     @db.Timestamptz(3)
+  boardingSeq  Int?
 
-  booking    Booking          @relation(fields: [bookingId], references: [id])
-  passenger  Passenger        @relation(fields: [passengerId], references: [id])
-  leg        FlightLeg        @relation(fields: [legId], references: [id])
-  fareBucket FareBucket       @relation(fields: [fareBucketId], references: [id])
-  connectsTo Segment?         @relation("Connection", fields: [connectsToId], references: [id])
-  connectsFrom Segment?       @relation("Connection")
-  seat       SeatInventory?
-  ticket     Ticket?
-  offers     RebookingOffer[]
+  booking      Booking          @relation(fields: [bookingId], references: [id])
+  passenger    Passenger        @relation(fields: [passengerId], references: [id])
+  leg          FlightLeg        @relation(fields: [legId], references: [id])
+  fareBucket   FareBucket       @relation(fields: [fareBucketId], references: [id])
+  connectsTo   Segment?         @relation("Connection", fields: [connectsToId], references: [id])
+  connectsFrom Segment?         @relation("Connection")
+  seat         SeatInventory?
+  ticket       Ticket?
+  offers       RebookingOffer[]
 
   @@unique([legId, boardingSeq])
   @@index([legId, status])
@@ -489,12 +495,17 @@ model CrewMember {
   base        Airport            @relation(fields: [baseIata], references: [iata])
   user        User?              @relation(fields: [userId], references: [id])
   assignments RosterAssignment[]
+  swapsOut    CrewSwap[]         @relation("SwapFrom")
+  swapsIn     CrewSwap[]         @relation("SwapTo")
 
+  @@index([rank, baseIata])
   @@map("crew_members")
 }
 
 model Pairing {
   id       String   @id @default(uuid()) @db.Uuid
+  /// Readable id: first flight and local start date, for example SKO100-20270115.
+  code     String   @unique
   baseIata String   @db.Char(3)
   startAt  DateTime @db.Timestamptz(3)
   endAt    DateTime @db.Timestamptz(3)
@@ -503,6 +514,7 @@ model Pairing {
   legs        PairingLeg[]
   assignments RosterAssignment[]
 
+  @@index([startAt])
   @@map("crew_pairings")
 }
 
@@ -526,14 +538,46 @@ model RosterAssignment {
   startAt        DateTime        @db.Timestamptz(3)
   endAt          DateTime        @db.Timestamptz(3)
   legality       LegalityVerdict @default(LEGAL)
+  /// Why: the engine's findings that need attention (rule, verdict, numbers, plain message).
+  findings       Json            @default("[]")
+  /// When legality was last worked out (sim clock), for example after a delay.
+  checkedAt      DateTime?       @db.Timestamptz(3)
   /// Crew must acknowledge roster changes (from the product review).
   acknowledgedAt DateTime?       @db.Timestamptz(3)
 
   crew    CrewMember @relation(fields: [crewId], references: [id])
   pairing Pairing?   @relation(fields: [pairingId], references: [id])
+  swaps   CrewSwap[]
 
   @@index([crewId, startAt])
+  @@index([pairingId])
+  @@index([startAt])
   @@map("crew_roster_assignments")
+}
+
+/// A request to hand one assignment to another crew member of the same rank; a scheduler approves it.
+model CrewSwap {
+  id           String          @id @default(uuid()) @db.Uuid
+  assignmentId String          @db.Uuid
+  fromCrewId   String          @db.Uuid
+  toCrewId     String          @db.Uuid
+  reason       String
+  status       SwapStatus      @default(PENDING)
+  /// Legality for the receiving crew member when requested, re-checked on approval.
+  legality     LegalityVerdict
+  findings     Json            @default("[]")
+  /// platform user ids (no foreign key: crew never joins platform tables).
+  requestedBy  String?         @db.Uuid
+  decidedBy    String?         @db.Uuid
+  createdAt    DateTime        @db.Timestamptz(3)
+  decidedAt    DateTime?       @db.Timestamptz(3)
+
+  assignment RosterAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  fromCrew   CrewMember       @relation("SwapFrom", fields: [fromCrewId], references: [id])
+  toCrew     CrewMember       @relation("SwapTo", fields: [toCrewId], references: [id])
+
+  @@index([status, createdAt])
+  @@map("crew_swap_requests")
 }
 
 model RuleSet {
