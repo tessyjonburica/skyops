@@ -1,6 +1,19 @@
+/**
+ * What kind of duty a block of work is. FLIGHT counts toward every limit; DEADHEAD (positioning
+ * as a passenger) counts as duty but not flight time; STANDBY (reserve at the airport or at home)
+ * needs rest before it but is not a flight duty period.
+ */
+export type DutyKind = 'FLIGHT' | 'DEADHEAD' | 'STANDBY';
+
 /** A block of work: from report time to release time. */
 export interface Duty {
   id?: string;
+  /** Default FLIGHT. */
+  kind?: DutyKind;
+  /** Short label for messages, for example "SKO100–103" or "Standby". */
+  label?: string;
+  /** Aircraft types flown as operating crew; each needs a qualification. */
+  aircraftTypes?: string[];
   reportAt: Date;
   releaseAt: Date;
   /** Minutes actually flown (block time) during this duty. 0 for reserve or deadhead. */
@@ -51,6 +64,23 @@ export interface RuleSet {
   cumulativeFlightTime: RollingLimit[];
   /** A result within this many minutes of a limit is reported as a warning. */
   warningMarginMinutes: number;
+  /** Warn when the licence or medical runs out within this many days after a duty. Default 7. */
+  licenceWarningDays?: number;
+}
+
+/** What the engine needs to know about the person, beyond their duties. */
+export interface CrewProfile {
+  /** Aircraft type codes they hold a valid qualification on, for example ["B738", "B735"]. */
+  qualifications: string[];
+  /** Last day (UTC date) the licence or medical is valid. */
+  licenceExpiry: Date;
+}
+
+/** A blocked period, such as a rostered day off, that no duty may overlap. */
+export interface BlockedPeriod {
+  startAt: Date;
+  endAt: Date;
+  label: string;
 }
 
 export interface CrewContext {
@@ -59,6 +89,10 @@ export interface CrewContext {
   acclimated?: boolean;
   /** Earlier duties, any order. Only those before the proposed duty are used. */
   history: Duty[];
+  /** Qualifications and licence. Omit to skip those checks. */
+  profile?: CrewProfile;
+  /** Days off and other periods no duty may overlap. */
+  blocked?: BlockedPeriod[];
 }
 
 export type Verdict = 'LEGAL' | 'WARNING' | 'ILLEGAL';
@@ -71,6 +105,10 @@ export interface Finding {
     | 'WEEKLY_REST'
     | 'CUMULATIVE_FDP'
     | 'CUMULATIVE_FLIGHT_TIME'
+    | 'QUALIFICATION'
+    | 'LICENCE'
+    | 'OVERLAP'
+    | 'DAY_OFF'
     | 'INVALID_DUTY';
   verdict: Verdict;
   /** Actual value in minutes (or hours where noted in the message). */
@@ -82,5 +120,18 @@ export interface Finding {
 export interface LegalityResult {
   verdict: Verdict;
   findings: Finding[];
+  ruleSet: { id: string; version: number };
+}
+
+/** The verdict for one duty of a roster. */
+export interface DutyResult extends LegalityResult {
+  dutyId?: string;
+  label?: string;
+}
+
+/** The verdict for a whole roster: the worst duty decides. */
+export interface RosterResult {
+  verdict: Verdict;
+  duties: DutyResult[];
   ruleSet: { id: string; version: number };
 }
