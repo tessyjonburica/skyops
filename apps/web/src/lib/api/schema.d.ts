@@ -433,6 +433,169 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/crew': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Crew members, by rank and staff number */
+    get: operations['CrewController_crew'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/crew/{id}/roster': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One crew member's roster with legality
+     * @description Every duty is checked live against current leg times, so delays show at once.
+     */
+    get: operations['CrewController_crewRoster'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/roster': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Roster grid: every crew member by day, with legality */
+    get: operations['CrewController_grid'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/pairings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Pairings starting on these dates, with crew and open positions */
+    get: operations['CrewController_pairings'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/roster/assignments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Assign a pairing, standby or a day off
+     * @description Runs the legality engine first. An assignment that would be illegal, or would make a later duty illegal, is refused with 409 and the reasons in `findings`. Warnings are allowed and returned.
+     */
+    post: operations['CrewController_assign'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/roster/assignments/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Take an assignment off a roster */
+    delete: operations['CrewController_unassign'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/roster/swaps': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Crew swap requests, newest first; pending ones re-checked live */
+    get: operations['CrewController_listSwaps'];
+    put?: never;
+    /**
+     * Request a swap: hand a duty to another crew member of the same rank
+     * @description Returns the legality for the receiving crew member; a scheduler then approves or rejects.
+     */
+    post: operations['CrewController_requestSwap'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/roster/swaps/{id}/approve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Approve a swap (legality is checked again first) */
+    post: operations['CrewController_approve'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/roster/swaps/{id}/reject': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Reject a swap */
+    post: operations['CrewController_reject'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/legality/rule-sets': {
     parameters: {
       query?: never;
@@ -440,6 +603,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
+    /** Rule sets and which one is active for each crew type */
     get: operations['LegalityController_ruleSets'];
     put?: never;
     post?: never;
@@ -458,7 +622,51 @@ export interface paths {
     };
     get?: never;
     put?: never;
+    /**
+     * Dry-run a roster change
+     * @description Checks a crew member's roster with a proposed pairing, standby or day off, and optional what-if leg delays. Nothing is saved. `changed` lists duties whose verdict would change.
+     */
     post: operations['LegalityController_check'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/legality/check-duty': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Check one duty against earlier duties (no database)
+     * @description A playground for the legality engine: LEGAL, WARNING or ILLEGAL with reasons.
+     */
+    post: operations['LegalityController_checkDuty'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/ops/legs/{id}/delay': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Delay a flight
+     * @description Sets ETD/ETA `minutes` after schedule, marks the leg DELAYED and records a disruption. Crew legality is re-checked straight after.
+     */
+    post: operations['LegDelayController_delay'];
     delete?: never;
     options?: never;
     head?: never;
@@ -1125,6 +1333,279 @@ export interface components {
     ChangeResultDto: {
       booking: components['schemas']['BookingViewDto'];
       quote: components['schemas']['ChangeQuoteDto'];
+    };
+    /** @enum {string} */
+    CrewRank: 'CAPTAIN' | 'FIRST_OFFICER' | 'PURSER' | 'CABIN_CREW';
+    CrewMemberDto: {
+      /** Format: uuid */
+      id: string;
+      /** @example SK1001 */
+      staffNo: string;
+      /** @example Adaeze Okafor */
+      name: string;
+      rank: components['schemas']['CrewRank'];
+      /** @example LOS */
+      base: string;
+      /**
+       * @example [
+       *       "B735",
+       *       "B738"
+       *     ]
+       */
+      qualifications: string[];
+      /** Format: date */
+      licenceExpiry: string;
+      /** @example FAA Part 117 (simplified) */
+      ruleSet: string;
+    };
+    /** @enum {string} */
+    LegalityVerdict: 'LEGAL' | 'WARNING' | 'ILLEGAL';
+    /** @enum {string} */
+    RosterDutyType: 'FLIGHT' | 'STANDBY' | 'DEADHEAD' | 'OFF';
+    DutyLegDto: {
+      /** Format: uuid */
+      legId: string;
+      /** @example SKO100 */
+      flightNo: string;
+      /** @example LOS */
+      origin: string;
+      /** @example ABV */
+      destination: string;
+      /** @example Africa/Lagos */
+      originTimeZone: string;
+      /** @example Africa/Lagos */
+      destinationTimeZone: string;
+      /** @example B735 */
+      aircraftType: string;
+      /** Format: date-time */
+      std: string;
+      /** Format: date-time */
+      sta: string;
+      /** Format: date-time */
+      etd: string | null;
+      /** Format: date-time */
+      eta: string | null;
+      /** @example SCHEDULED */
+      status: string;
+      /** @example 0 */
+      delayMinutes: number;
+    };
+    LegalityFindingDto: {
+      /**
+       * @description FLIGHT_TIME, FDP, REST, WEEKLY_REST, CUMULATIVE_FDP, CUMULATIVE_FLIGHT_TIME, QUALIFICATION, LICENCE, OVERLAP, DAY_OFF
+       * @example FDP
+       */
+      rule: string;
+      verdict: components['schemas']['LegalityVerdict'];
+      /** @example 820 */
+      actualMinutes: number;
+      /** @example 720 */
+      limitMinutes: number;
+      /** @example FDP would be 13h40m; limit for a 06:30 report with 4 legs is 12h00m. */
+      message: string;
+    };
+    RosterDutyDto: {
+      /** Format: uuid */
+      assignmentId: string;
+      type: components['schemas']['RosterDutyType'];
+      /** Format: uuid */
+      pairingId: string | null;
+      /** @example SKO100-20270115 */
+      pairingCode: string | null;
+      /** @example LOS–ABV–LOS–ABV–LOS */
+      label: string;
+      /**
+       * Format: date-time
+       * @description Report time (UTC)
+       */
+      startAt: string;
+      /**
+       * Format: date-time
+       * @description Release time (UTC), live with delays
+       */
+      endAt: string;
+      legs: components['schemas']['DutyLegDto'][];
+      flightMinutes: number;
+      verdict: components['schemas']['LegalityVerdict'];
+      /** @description Problems only, worst first */
+      findings: components['schemas']['LegalityFindingDto'][];
+      acknowledged: boolean;
+    };
+    CrewRosterDto: {
+      crew: components['schemas']['CrewMemberDto'];
+      verdict: components['schemas']['LegalityVerdict'];
+      duties: components['schemas']['RosterDutyDto'][];
+      flightMinutes28d: number;
+    };
+    RosterSummaryDto: {
+      legal: number;
+      warning: number;
+      illegal: number;
+      openPositions: number;
+    };
+    RosterGridDto: {
+      /** Format: date */
+      from: string;
+      /** Format: date */
+      to: string;
+      /** @example Africa/Lagos */
+      timeZone: string;
+      crew: components['schemas']['CrewRosterDto'][];
+      summary: components['schemas']['RosterSummaryDto'];
+    };
+    RankCountDto: {
+      CAPTAIN: number;
+      FIRST_OFFICER: number;
+      PURSER: number;
+      CABIN_CREW: number;
+    };
+    PairingCrewDto: {
+      /** Format: uuid */
+      crewId: string;
+      name: string;
+      rank: components['schemas']['CrewRank'];
+      /** Format: uuid */
+      assignmentId: string;
+    };
+    PairingDto: {
+      /** Format: uuid */
+      id: string;
+      /** @example SKO100-20270115 */
+      code: string;
+      /** @example LOS */
+      base: string;
+      /** Format: date-time */
+      startAt: string;
+      /** Format: date-time */
+      endAt: string;
+      /** Format: date */
+      date: string;
+      aircraftTypes: string[];
+      legs: components['schemas']['DutyLegDto'][];
+      complement: components['schemas']['RankCountDto'];
+      assigned: components['schemas']['PairingCrewDto'][];
+      open: components['schemas']['RankCountDto'];
+    };
+    AssignRequestDto: {
+      /** Format: uuid */
+      crewId: string;
+      /**
+       * Format: uuid
+       * @description Assign this pairing…
+       */
+      pairingId?: string;
+      /**
+       * @description …or standby or a day off
+       * @enum {string}
+       */
+      dutyType?: 'STANDBY' | 'OFF';
+      /**
+       * Format: date
+       * @description Local date for standby or a day off
+       */
+      date?: string;
+    };
+    AssignmentResultDto: {
+      duty: components['schemas']['RosterDutyDto'];
+      affected: components['schemas']['RosterDutyDto'][];
+    };
+    /** @enum {string} */
+    SwapStatus: 'PENDING' | 'APPROVED' | 'REJECTED';
+    SwapPersonDto: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      rank: components['schemas']['CrewRank'];
+    };
+    SwapDto: {
+      /** Format: uuid */
+      id: string;
+      status: components['schemas']['SwapStatus'];
+      reason: string;
+      /** Format: uuid */
+      assignmentId: string;
+      pairingCode: string | null;
+      label: string;
+      /** Format: date-time */
+      startAt: string;
+      /** Format: date-time */
+      endAt: string;
+      from: components['schemas']['SwapPersonDto'];
+      to: components['schemas']['SwapPersonDto'];
+      verdict: components['schemas']['LegalityVerdict'];
+      findings: components['schemas']['LegalityFindingDto'][];
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      decidedAt: string | null;
+    };
+    SwapRequestDto: {
+      /** Format: uuid */
+      assignmentId: string;
+      /** Format: uuid */
+      toCrewId: string;
+      /** @example Family event; agreed with colleague */
+      reason: string;
+    };
+    RuleSetDto: {
+      /** @example faa-117-simplified */
+      key: string;
+      version: number;
+      name: string;
+      source: string;
+      /** @enum {string} */
+      appliesTo: 'FLIGHT_CREW' | 'CABIN_CREW';
+      isActive: boolean;
+    };
+    WhatIfDelayDto: {
+      /** Format: uuid */
+      legId: string;
+      /** @example 180 */
+      minutes: number;
+    };
+    RosterCheckRequestDto: {
+      /** Format: uuid */
+      crewId: string;
+      /** Format: uuid */
+      pairingId?: string;
+      /** @enum {string} */
+      dutyType?: 'STANDBY' | 'OFF';
+      /** Format: date */
+      date?: string;
+      /** @description What-if delays, from schedule */
+      delays?: components['schemas']['WhatIfDelayDto'][];
+    };
+    VerdictChangeDto: {
+      /** Format: uuid */
+      assignmentId: string;
+      label: string;
+      from: components['schemas']['LegalityVerdict'];
+      to: components['schemas']['LegalityVerdict'];
+    };
+    RosterCheckResultDto: {
+      /** Format: uuid */
+      crewId: string;
+      verdict: components['schemas']['LegalityVerdict'];
+      proposed: components['schemas']['RosterDutyDto'] | null;
+      duties: components['schemas']['RosterDutyDto'][];
+      changed: components['schemas']['VerdictChangeDto'][];
+    };
+    LegDelayRequestDto: {
+      /** @example 180 */
+      minutes: number;
+      /** @example Late inbound aircraft */
+      cause: string;
+    };
+    LegDelayResultDto: {
+      /** Format: uuid */
+      legId: string;
+      /** Format: uuid */
+      disruptionId: string;
+      /** Format: date-time */
+      etd: string;
+      /** Format: date-time */
+      eta: string;
+      version: number;
     };
     DemoResetResultDto: {
       /** Format: date */
@@ -1927,7 +2408,473 @@ export interface operations {
       };
     };
   };
+  CrewController_crew: {
+    parameters: {
+      query?: {
+        base?: unknown;
+        rank?: 'CAPTAIN' | 'FIRST_OFFICER' | 'PURSER' | 'CABIN_CREW';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CrewMemberDto'][];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs CREW_SCHEDULER or OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CrewController_crewRoster: {
+    parameters: {
+      query: {
+        to: unknown;
+        from: unknown;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CrewRosterDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs CREW_SCHEDULER or OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such crew member */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CrewController_grid: {
+    parameters: {
+      query: {
+        rank?: 'CAPTAIN' | 'FIRST_OFFICER' | 'PURSER' | 'CABIN_CREW';
+        to: unknown;
+        from: unknown;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RosterGridDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs CREW_SCHEDULER or OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CrewController_pairings: {
+    parameters: {
+      query: {
+        open?: 'true' | 'false';
+        to: unknown;
+        from: unknown;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PairingDto'][];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs CREW_SCHEDULER or OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CrewController_assign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AssignRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AssignmentResultDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs CREW_SCHEDULER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such crew member or pairing */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not legal (with `findings`), no open position, different base or rank, already decided */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CrewController_unassign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Removed */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs CREW_SCHEDULER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such assignment */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CrewController_listSwaps: {
+    parameters: {
+      query?: {
+        status?: 'PENDING' | 'APPROVED' | 'REJECTED';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SwapDto'][];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs CREW_SCHEDULER or OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CrewController_requestSwap: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SwapRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SwapDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs CREW_SCHEDULER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not legal (with `findings`), no open position, different base or rank, already decided */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CrewController_approve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SwapDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs CREW_SCHEDULER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not legal (with `findings`), no open position, different base or rank, already decided */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CrewController_reject: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SwapDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs CREW_SCHEDULER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not legal (with `findings`), no open position, different base or rank, already decided */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   LegalityController_ruleSets: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RuleSetDto'][];
+        };
+      };
+    };
+  };
+  LegalityController_check: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RosterCheckRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RosterCheckResultDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs CREW_SCHEDULER or OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  LegalityController_checkDuty: {
     parameters: {
       query?: never;
       header?: never;
@@ -1944,16 +2891,52 @@ export interface operations {
       };
     };
   };
-  LegalityController_check: {
+  LegDelayController_delay: {
     parameters: {
       query?: never;
       header?: never;
-      path?: never;
+      path: {
+        id: string;
+      };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LegDelayRequestDto'];
+      };
+    };
     responses: {
-      201: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LegDelayResultDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such flight */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Already departed, cancelled, or changed by someone else */
+      409: {
         headers: {
           [name: string]: unknown;
         };

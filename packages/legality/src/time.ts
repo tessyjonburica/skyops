@@ -60,5 +60,8 @@ export function daysBetweenDates(a: string, b: string): number {
 export function formatWindow(start: Date, end: Date, timeZone: string): string {
   const day = new Intl.DateTimeFormat('en-GB', { timeZone, day: 'numeric', month: 'short' });
   const clock = (d: Date) => formatClock(localMinuteOfDay(d, timeZone));
+  if (minutesBetween(start, end) === 24 * 60 && localMinuteOfDay(start, timeZone) === 0) {
+    return `${day.format(start)}, all day`;
+  }
   return `${day.format(start)} ${clock(start)}–${clock(end)}`;
 }

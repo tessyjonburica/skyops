@@ -380,7 +380,7 @@ describe('OVERLAP and DAY_OFF', () => {
       }),
     );
     expect(f.verdict).toBe('ILLEGAL');
-    expect(f.message).toBe('Falls on a rostered day off (15 Jan 00:00–00:00).');
+    expect(f.message).toBe('Falls on a rostered day off (15 Jan, all day).');
   });
 });
 
