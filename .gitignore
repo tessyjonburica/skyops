@@ -29,3 +29,7 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 apps/web/public/maplibre/
+
+# playwright
+apps/web/test-results/
+apps/web/playwright-report/
