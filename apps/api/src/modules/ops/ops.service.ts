@@ -24,6 +24,7 @@ import {
 import { CLOCK } from '../../clock/clock.token.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import { RosterService } from '../crew/index.js';
+import { OutboxRelay } from '../platform/index.js';
 import { SeatInventoryService } from '../reservations/index.js';
 import {
   FlightLegsService,
@@ -45,6 +46,12 @@ import {
   type StoredActuals,
 } from './turnarounds/turnaround-board.js';
 import { propagateDelays } from './turnarounds/turnaround-plan.js';
+import {
+  findDisruptions,
+  recordDisruptions,
+  type DisruptionRow,
+  type NewDisruption,
+} from './disruptions/disruption-store.js';
 
 const HUB_TZ = 'Africa/Lagos';
 const HOUR = 3_600_000;
@@ -72,6 +79,7 @@ export class OpsService {
     @Inject(FlightLegsService) private readonly legs: FlightLegsService,
     @Inject(SeatInventoryService) private readonly seats: SeatInventoryService,
     @Inject(RosterService) private readonly roster: RosterService,
+    @Inject(OutboxRelay) private readonly relay: OutboxRelay,
   ) {}
 
   /** Today's service date at the hub, on the business clock. */
@@ -159,21 +167,20 @@ export class OpsService {
     minutes: number,
     cause: string,
     actorId: string | null,
+    opts: { raise?: boolean } = {},
   ) {
     const result = await this.legs.delay({ legId, minutes, cause, actorId });
-    const disruption = await this.prisma.disruption.create({
-      data: {
-        legId,
-        type: 'DELAY',
-        minutes,
-        cause,
-        source: 'MANUAL',
-        createdAt: this.clock.now(),
-      },
-    });
     const leg = await this.legs.opsLeg(legId);
+    // Knock-ons first, so the plan built from `disruption.raised` sees the whole rotation.
     const knockOns = leg.tail ? await this.propagate([leg.tail]) : 0;
-    return { ...result, disruptionId: disruption.id, knockOns };
+    // The bad-day scenario raises its disruptions itself, as one incident.
+    const [disruptionId] =
+      opts.raise === false
+        ? ['']
+        : await this.raise([
+            { legId, type: 'DELAY', minutes, cause, source: 'MANUAL' },
+          ]);
+    return { ...result, disruptionId: disruptionId ?? '', knockOns };
   }
 
   /** A controller moves a flight along, cancels or diverts it. */
@@ -181,6 +188,7 @@ export class OpsService {
     legId: string,
     req: LegStatusChange,
     actorId: string | null,
+    opts: { raise?: boolean } = {},
   ) {
     if (req.divertTo) {
       const leg = await this.legs.opsLeg(legId);
@@ -201,17 +209,19 @@ export class OpsService {
       ...(req.cause && { cause: req.cause }),
       ...(req.divertTo && { divertTo: req.divertTo }),
     });
-    if (req.status === 'CANCELLED' || req.status === 'DIVERTED') {
-      await this.prisma.disruption.create({
-        data: {
+    if (
+      opts.raise !== false &&
+      (req.status === 'CANCELLED' || req.status === 'DIVERTED')
+    ) {
+      await this.raise([
+        {
           legId,
           type: req.status === 'CANCELLED' ? 'CANCEL' : 'DIVERT',
           cause: req.cause ?? '',
           divertTo: req.divertTo ?? null,
           source: 'MANUAL',
-          createdAt: this.clock.now(),
         },
-      });
+      ]);
     }
     return (await this.views([leg]))[0];
   }
@@ -261,6 +271,129 @@ export class OpsService {
       'Changed by controller',
     );
     return (await this.views([await this.legs.opsLeg(legId)]))[0];
+  }
+
+  // ─── Disruptions (read by the disruption engine) ────────────────────
+
+  /**
+   * Records root-cause disruptions and raises them (`disruption.raised`), so the disruption
+   * engine builds a recovery plan. Disruptions raised together share an incident and one plan.
+   */
+  async raise(rows: NewDisruption[], incidentId?: string): Promise<string[]> {
+    const ids = await recordDisruptions(this.prisma, rows, {
+      at: this.clock.now(),
+      raise: true,
+      ...(incidentId && { incidentId }),
+    });
+    // Crew re-checks (leg.delayed) and recovery planning (disruption.raised) start now.
+    this.relay.nudge();
+    return ids;
+  }
+
+  /** Disruptions by id, or every disruption of an incident, oldest first. */
+  disruptions(where: {
+    ids?: string[];
+    incidentId?: string;
+    since?: Date;
+  }): Promise<DisruptionRow[]> {
+    return findDisruptions(this.prisma, where);
+  }
+
+  /**
+   * Gate changes the given legs now need: a cancelled leg gives its gate back, and a departure
+   * whose new times clash at its gate (or that has none) gets the gate auto-assignment would
+   * give it. Nothing is written; the recovery plan applies the changes.
+   */
+  async gateProposals(legIds: string[]): Promise<
+    Array<{
+      legId: string;
+      flightNo: string;
+      airport: string;
+      fromGate: string | null;
+      toGate: string | null;
+      toGateId: string | null;
+      reason: string;
+    }>
+  > {
+    if (legIds.length === 0) return [];
+    const legs = await this.legs.opsLegs({ ids: legIds });
+    const out: Awaited<ReturnType<OpsService['gateProposals']>> = [];
+    for (const leg of legs.filter(
+      (l) => l.status === 'CANCELLED' && l.gateId,
+    )) {
+      out.push({
+        legId: leg.id,
+        flightNo: leg.flightNo,
+        airport: leg.origin,
+        fromGate: leg.gate,
+        toGate: null,
+        toGateId: null,
+        reason: 'Flight cancelled: gate released',
+      });
+    }
+    const live = legs.filter(
+      (l) =>
+        l.status !== 'CANCELLED' &&
+        !LEFT.has(l.status) &&
+        l.status !== 'BOARDING',
+    );
+    const days = new Map<string, OpsLegRow[]>();
+    for (const l of live) {
+      const key = `${l.origin}|${l.serviceDate}`;
+      days.set(key, [...(days.get(key) ?? []), l]);
+    }
+    for (const [key, mine] of days) {
+      const [airport, date] = key.split('|') as [string, string];
+      const gates = await this.legs.gates(airport);
+      if (gates.length === 0) continue;
+      const rows = await this.legs.opsLegs({
+        fromDate: addDays(date, -1),
+        toDate: date,
+      });
+      const { slots } = this.slotsAt(airport, date, rows);
+      const ids = new Set(mine.map((l) => l.id));
+      const issues = gateIssues(gates, slots).filter(
+        (i) => ids.has(i.legId) || (i.otherLegId && ids.has(i.otherLegId)),
+      );
+      const needy = new Set(
+        mine
+          .filter(
+            (l) =>
+              !l.gateId ||
+              issues.some((i) => i.legId === l.id || i.otherLegId === l.id),
+          )
+          .map((l) => l.id),
+      );
+      if (needy.size === 0) continue;
+      // Re-allocate with the needy legs taken off their gates, everything else kept.
+      const plan = allocateGates(
+        gates,
+        slots.map((s) => (needy.has(s.legId) ? { ...s, gateId: null } : s)),
+      );
+      for (const l of mine.filter((m) => needy.has(m.id))) {
+        const toId = plan.changes.get(l.id) ?? null;
+        if (toId === l.gateId) continue;
+        const to = gates.find((g) => g.id === toId) ?? null;
+        if (!to && !l.gateId) continue;
+        const issue = issues.find(
+          (i) => i.legId === l.id || i.otherLegId === l.id,
+        );
+        out.push({
+          legId: l.id,
+          flightNo: l.flightNo,
+          airport,
+          fromGate: l.gate,
+          toGate: to?.code ?? null,
+          toGateId: to?.id ?? null,
+          reason: to
+            ? issue
+              ? `New times clash at ${l.gate ?? 'the gate'}: ${issue.message}`
+              : 'Needs a gate for its new departure time'
+            : 'No gate free for the new time: remote stand',
+        });
+      }
+    }
+    return out;
   }
 
   // ─── Gates ──────────────────────────────────────────────────────────
@@ -439,19 +572,19 @@ export class OpsService {
         null,
       );
       const byId = new Map(knockOns.map((k) => [k.legId, k]));
-      if (changed.length > 0) {
-        await this.prisma.disruption.createMany({
-          data: changed.map((legId) => ({
-            legId,
-            type: 'DELAY' as const,
-            minutes: byId.get(legId)?.minutes ?? 0,
-            cause:
-              `Late inbound ${byId.get(legId)?.inboundFlightNo ?? ''}`.trim(),
-            source: 'DETECTED' as const,
-            createdAt: this.clock.now(),
-          })),
-        });
-      }
+      // Logged, not raised: the root disruption's plan covers its knock-ons.
+      await recordDisruptions(
+        this.prisma,
+        changed.map((legId) => ({
+          legId,
+          type: 'DELAY' as const,
+          minutes: byId.get(legId)?.minutes ?? 0,
+          cause:
+            `Late inbound ${byId.get(legId)?.inboundFlightNo ?? ''}`.trim(),
+          source: 'DETECTED' as const,
+        })),
+        { at: this.clock.now(), raise: false },
+      );
       total += changed.length;
     }
     return total;
@@ -502,18 +635,11 @@ export class OpsService {
       const minutes = Math.round((eta.getTime() - leg.sta.getTime()) / 60_000);
       const cause = `Live position: arrival estimated ${minutes} min late`;
       if (!(await this.legs.setArrivalEstimate(leg.id, eta, cause))) continue;
-      await this.prisma.disruption.create({
-        data: {
-          legId: leg.id,
-          type: 'DELAY',
-          minutes,
-          cause,
-          source: 'DETECTED',
-          createdAt: now,
-        },
-      });
       detected += 1;
       if (leg.tail) await this.propagate([leg.tail]);
+      await this.raise([
+        { legId: leg.id, type: 'DELAY', minutes, cause, source: 'DETECTED' },
+      ]);
     }
     return detected;
   }

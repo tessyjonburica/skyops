@@ -16,6 +16,10 @@ export const OPS_EVENTS = [
   'leg.delayed',
   'gate.changed',
   'crew.legality_changed',
+  'disruption.raised',
+  'recovery.proposed',
+  'recovery.applied',
+  'recovery.rolled_back',
 ] as const;
 
 const Handshake = z.object({ token: z.string().min(1) });

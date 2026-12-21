@@ -12,13 +12,17 @@ export const OPS_CHANGE_EVENTS = [
   'leg.delayed',
   'gate.changed',
   'crew.legality_changed',
+  'disruption.raised',
+  'recovery.proposed',
+  'recovery.applied',
+  'recovery.rolled_back',
 ] as const;
 
 export type SocketState = 'connecting' | 'live' | 'offline';
 
 /**
  * Joins the ops room over Socket.IO (which starts the API's feed: poll only when watched).
- * `onChange` runs when a flight, gate or crew verdict changes, so pages can refetch.
+ * `onChange` runs when a flight, gate, crew verdict or recovery plan changes, so pages can refetch.
  */
 export function useOpsSocket(onChange?: (event: string) => void): {
   positions: PositionsUpdate | null;

@@ -12,8 +12,8 @@ import { OpsService } from './ops.service.js';
  * clock, KPIs and alerts, gate assignment with conflict detection, turnarounds and knock-on
  * delays, and the live map feed (OpenSky when watched, replay otherwise) over Socket.IO.
  *
- * Boundary rule: this module owns its own tables (disruptions, turnaround tasks, positions,
- * recovery plans) and never reads another module's tables. Legs and gates come from schedule's
+ * Boundary rule: this module owns its own tables (disruptions, turnaround tasks, positions)
+ * and never reads another module's tables. Recovery plans belong to the disruption module. Legs and gates come from schedule's
  * FlightLegsService, loads from reservations, crew legality from crew.
  */
 @Module({

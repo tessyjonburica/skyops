@@ -457,47 +457,58 @@ export async function setLegGates(
   reason: string,
 ): Promise<number> {
   if (assignments.length === 0) return 0;
-  return prisma.$transaction(async (tx) => {
-    const gates = new Map((await listGates(tx)).map((g) => [g.id, g]));
-    let changed = 0;
-    for (const a of assignments) {
-      const leg = await getOpsLeg(tx, a.legId);
-      if (a.version !== undefined && a.version !== leg.version)
-        throw stale(leg.flightNo);
-      if (leg.gateId === a.gateId) continue;
-      const gate = a.gateId ? gates.get(a.gateId) : null;
-      if (a.gateId && (!gate || gate.airport !== leg.origin)) {
-        throw new ConflictException({
-          status: 409,
-          title: 'Wrong airport',
-          detail: `That gate is not at ${leg.origin}.`,
-        });
-      }
-      const { count } = await tx.flightLeg.updateMany({
-        where: { id: leg.id, version: leg.version },
-        data: { gateId: a.gateId, version: { increment: 1 } },
+  return prisma.$transaction((tx) =>
+    setLegGatesIn(tx, assignments, actorId, at, reason),
+  );
+}
+
+/** setLegGates inside the caller's transaction (recovery plans apply in one transaction). */
+export async function setLegGatesIn(
+  tx: Tx,
+  assignments: GateAssignment[],
+  actorId: string | null,
+  at: Date,
+  reason: string,
+): Promise<number> {
+  const gates = new Map((await listGates(tx)).map((g) => [g.id, g]));
+  let changed = 0;
+  for (const a of assignments) {
+    const leg = await getOpsLeg(tx, a.legId);
+    if (a.version !== undefined && a.version !== leg.version)
+      throw stale(leg.flightNo);
+    if (leg.gateId === a.gateId) continue;
+    const gate = a.gateId ? gates.get(a.gateId) : null;
+    if (a.gateId && (!gate || gate.airport !== leg.origin)) {
+      throw new ConflictException({
+        status: 409,
+        title: 'Wrong airport',
+        detail: `That gate is not at ${leg.origin}.`,
       });
-      if (count === 0) throw stale(leg.flightNo);
-      const payload = {
-        legId: leg.id,
-        flightNo: leg.flightNo,
-        airport: leg.origin,
-        from: leg.gate,
-        to: gate?.code ?? null,
-        reason,
-      };
-      await recordAudit(tx, {
-        actorId,
-        action: 'leg.gate_changed',
-        entity: 'flight_leg',
-        entityId: leg.id,
-        before: { gate: leg.gate },
-        after: payload,
-        at,
-      });
-      await enqueueEvent(tx, { type: 'gate.changed', payload, at });
-      changed += 1;
     }
-    return changed;
-  });
+    const { count } = await tx.flightLeg.updateMany({
+      where: { id: leg.id, version: leg.version },
+      data: { gateId: a.gateId, version: { increment: 1 } },
+    });
+    if (count === 0) throw stale(leg.flightNo);
+    const payload = {
+      legId: leg.id,
+      flightNo: leg.flightNo,
+      airport: leg.origin,
+      from: leg.gate,
+      to: gate?.code ?? null,
+      reason,
+    };
+    await recordAudit(tx, {
+      actorId,
+      action: 'leg.gate_changed',
+      entity: 'flight_leg',
+      entityId: leg.id,
+      before: { gate: leg.gate },
+      after: payload,
+      at,
+    });
+    await enqueueEvent(tx, { type: 'gate.changed', payload, at });
+    changed += 1;
+  }
+  return changed;
 }

@@ -14,6 +14,8 @@ import { SeatMapController } from './seats/seat-map.controller.js';
 import { SeatMapService } from './seats/seat-map.service.js';
 import { FlightSearchController } from './search/flight-search.controller.js';
 import { FlightSearchService } from './search/flight-search.service.js';
+import { OffersController } from './recovery/offers.controller.js';
+import { RecoveryBookingsService } from './recovery/recovery-bookings.service.js';
 
 /**
  * Reservations: search, fare buckets and fare rules, seat holds, bookings (PNRs), payments, tickets, check-in, manage booking (Phase 1).
@@ -30,6 +32,7 @@ import { FlightSearchService } from './search/flight-search.service.js';
     PaymentsController,
     CheckInController,
     ManageBookingController,
+    OffersController,
   ],
   providers: [
     FlightSearchService,
@@ -40,12 +43,14 @@ import { FlightSearchService } from './search/flight-search.service.js';
     PaymentsService,
     CheckInService,
     ManageBookingService,
+    RecoveryBookingsService,
   ],
   exports: [
     FareBucketsService,
     SeatInventoryService,
     SeatMapService,
     BookingsService,
+    RecoveryBookingsService,
   ],
 })
 export class ReservationsModule {}

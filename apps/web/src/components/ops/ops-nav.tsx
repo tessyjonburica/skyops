@@ -7,6 +7,7 @@ const TABS = [
   { href: '/ops', label: 'Control centre' },
   { href: '/ops/gates', label: 'Gates' },
   { href: '/ops/turnarounds', label: 'Turnarounds' },
+  { href: '/ops/recovery', label: 'Recovery' },
 ];
 
 /** Ops sections; the day in the URL comes along. */
@@ -19,7 +20,11 @@ export function OpsNav() {
         <Link
           key={t.href}
           href={date ? `${t.href}?date=${date}` : t.href}
-          aria-current={pathname === t.href ? 'page' : undefined}
+          aria-current={
+            pathname === t.href || (t.href !== '/ops' && pathname.startsWith(`${t.href}/`))
+              ? 'page'
+              : undefined
+          }
           className="rounded-lg px-3 py-1.5 text-ops-muted hover:bg-white/10 aria-[current=page]:bg-white/10 aria-[current=page]:text-ops-text"
         >
           {t.label}

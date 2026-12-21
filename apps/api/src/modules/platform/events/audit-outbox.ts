@@ -43,3 +43,13 @@ export async function auditHistory(
     select: { action: true, actorId: true, at: true, after: true },
   });
 }
+
+/** Adds an in-app notification for a user inside the caller's transaction. */
+export async function notify(
+  tx: Tx,
+  n: { userId: string; type: string; body: string; at: Date },
+): Promise<void> {
+  await tx.notification.create({
+    data: { userId: n.userId, type: n.type, body: n.body, createdAt: n.at },
+  });
+}

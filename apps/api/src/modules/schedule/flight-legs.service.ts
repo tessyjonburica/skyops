@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Clock } from '@skyops/domain';
 import { CLOCK } from '../../clock/clock.token.js';
+import type { Tx } from '../platform/index.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import {
   findAircraftCabins,
@@ -21,6 +22,7 @@ import {
   setArrivalEstimate,
   setLegEstimates,
   setLegGates,
+  setLegGatesIn,
   type EstimateChange,
   type GateAssignment,
   type OpsLegFilter,
@@ -110,6 +112,16 @@ export class FlightLegsService {
       this.clock.now(),
       reason,
     );
+  }
+
+  /** setGates inside the caller's transaction (a recovery plan applies in one transaction). */
+  setGatesIn(
+    tx: Tx,
+    assignments: GateAssignment[],
+    actorId: string | null,
+    reason: string,
+  ) {
+    return setLegGatesIn(tx, assignments, actorId, this.clock.now(), reason);
   }
 
   /** IANA time zone of each airport, for local times (crew bases, for example). */

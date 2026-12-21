@@ -6,8 +6,8 @@ full recovery plan (crew swaps, passenger rebooking, gate changes) that a contro
 
 SkyOps Air is a fictional airline based in Lagos (LOS), with a schedule modelled on real Nigerian routes.
 
-> **Status:** Phases 1 to 3 built: booking, crew rostering with legality, and the operations control
-> centre (`/ops`). Next: the disruption recovery engine.
+> **Status:** Phases 1 to 4 built: booking, crew rostering with legality, the operations control
+> centre (`/ops`) and the disruption recovery engine (`/ops/recovery`). Next: polish.
 
 ## Stack
 
@@ -101,6 +101,26 @@ The map polls OpenSky only while the page is open, through the API (see ADR 7). 
 down or `OPS_FEED=replay`, the map plays `apps/api/replay/lagos-sample.json` (a synthetic sample;
 record real traffic with `pnpm --filter api opensky:record`). SkyOps flights are simulated from the
 schedule and labelled SIM. Updates reach the browser over Socket.IO (`/ops` namespace).
+
+## Disruption recovery
+
+Sign in as ops and open **Recovery** (`/ops/recovery`), then press **Run the bad day**. SkyOps
+cancels a morning Lagos–Abuja flight (technical fault) and delays an inbound flight by up to six
+hours (air traffic flow), with passengers who need care on board: an unaccompanied minor, a
+wheelchair passenger, Gold and Silver members, a family and two connections to Dubai.
+
+In under a second the engine checks crew, passengers and gates in parallel and proposes one plan:
+
+- **Crew** who would break their rest limits, each with a legal replacement from standby or a day off.
+- **Passengers** in rebooking order (connections, special needs, tier, fare), moved to the earliest
+  flight with seats, with alternatives; a refund or voucher when nothing arrives within 24 hours.
+- **Gates** released or re-allocated.
+
+Untick a line or pick another option, then **Approve and apply**: everything commits in one
+transaction. **Roll back** undoes it exactly until a passenger answers. The first controller to open
+a plan holds it; a plan built on data that has since changed is marked out of date and can be
+rebuilt. Passengers see their offer on their booking page (`/booking/<ref>`) and can keep the new
+flight, pick another, or take a refund or voucher. See ADR 9.
 
 ## Deploy
 
