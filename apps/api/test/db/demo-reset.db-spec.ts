@@ -52,93 +52,103 @@ describe('demo reset (database)', () => {
 
   afterAll(() => prisma.$disconnect());
 
-  it('returns the demo to the same seed after visitors book, register and ops change things', async () => {
-    const first = await resetDemo(prisma, clock.now(), DAYS);
-    expect(first).toMatchObject({
-      firstDate: '2027-02-10',
-      lastDate: '2027-02-11',
-    });
-    expect(first.legs).toBeGreaterThan(20);
-    const seeded = await snapshot();
-    expect(seeded).toMatchObject({
-      bookings: 0,
-      users: 0,
-      demoUsers: 5,
-      delayed: 0,
-    });
-    expect(seeded.sold).toBeGreaterThan(0);
-    expect(seeded.seatsSold).toBe(seeded.sold);
+  // Two full resets (seed, tail rotation, ops wipe) take ~5s on CI runners, over Vitest's default.
+  const RESET_TEST_TIMEOUT_MS = 30_000;
 
-    // A visitor books and pays, another holds a seat, someone registers, ops delays a flight.
-    const [leg] = await legs.find({
-      pairs: [{ origin: 'LOS', destination: 'ABV' }],
-      fromDate: '2027-02-11',
-      toDate: '2027-02-11',
-    });
-    if (!leg) throw new Error('no LOS-ABV leg seeded');
-    const map = await seats.seatMap(leg.id);
-    const open = map.rows
-      .flatMap((r) => r.seats)
-      .filter((s) => s?.status === 'OPEN')
-      .map((s) => s!.seatNo);
-    const hold = await seats.hold(leg.id, {
-      party: { adults: 1, children: 0, infants: 0 },
-      seats: [open[0]!],
-    });
-    const { locator } = await bookings.create(
-      {
-        legIds: [leg.id],
-        holdId: hold.holdId,
-        contact: { email: 'visitor@example.com' },
-        passengers: [{ type: 'ADT', firstName: 'Ada', lastName: 'Obi' }],
-      },
-      null,
-    );
-    await payments.pay(
-      locator,
-      randomUUID(),
-      {
-        lastName: 'Obi',
-        card: {
-          number: TEST_CARDS.approve,
-          expiry: '12/30',
-          holder: 'Ada Obi',
+  it(
+    'returns the demo to the same seed after visitors book, register and ops change things',
+    async () => {
+      const first = await resetDemo(prisma, clock.now(), DAYS);
+      expect(first).toMatchObject({
+        firstDate: '2027-02-10',
+        lastDate: '2027-02-11',
+      });
+      expect(first.legs).toBeGreaterThan(20);
+      const seeded = await snapshot();
+      expect(seeded).toMatchObject({
+        bookings: 0,
+        users: 0,
+        demoUsers: 5,
+        delayed: 0,
+      });
+      expect(seeded.sold).toBeGreaterThan(0);
+      expect(seeded.seatsSold).toBe(seeded.sold);
+
+      // A visitor books and pays, another holds a seat, someone registers, ops delays a flight.
+      const [leg] = await legs.find({
+        pairs: [{ origin: 'LOS', destination: 'ABV' }],
+        fromDate: '2027-02-11',
+        toDate: '2027-02-11',
+      });
+      if (!leg) throw new Error('no LOS-ABV leg seeded');
+      const map = await seats.seatMap(leg.id);
+      const open = map.rows
+        .flatMap((r) => r.seats)
+        .filter((s) => s?.status === 'OPEN')
+        .map((s) => s!.seatNo);
+      const hold = await seats.hold(leg.id, {
+        party: { adults: 1, children: 0, infants: 0 },
+        seats: [open[0]!],
+      });
+      const { locator } = await bookings.create(
+        {
+          legIds: [leg.id],
+          holdId: hold.holdId,
+          contact: { email: 'visitor@example.com' },
+          passengers: [{ type: 'ADT', firstName: 'Ada', lastName: 'Obi' }],
         },
-      },
-      null,
-    );
-    await seats.hold(leg.id, {
-      party: { adults: 1, children: 0, infants: 0 },
-      seats: [open[1]!],
-    });
-    await prisma.user.create({
-      data: {
-        email: 'visitor@example.com',
-        displayName: 'Visitor',
-        role: 'PASSENGER',
-        passwordHash: 'x',
-      },
-    });
-    await prisma.flightLeg.update({
-      where: { id: leg.id },
-      data: { etd: new Date(leg.std.getTime() + 3_600_000), status: 'DELAYED' },
-    });
-    const dirty = await snapshot();
-    expect(dirty).toMatchObject({
-      bookings: 1,
-      sold: seeded.sold + 1,
-      users: 1,
-      seatsHeld: 1,
-      delayed: 1,
-    });
+        null,
+      );
+      await payments.pay(
+        locator,
+        randomUUID(),
+        {
+          lastName: 'Obi',
+          card: {
+            number: TEST_CARDS.approve,
+            expiry: '12/30',
+            holder: 'Ada Obi',
+          },
+        },
+        null,
+      );
+      await seats.hold(leg.id, {
+        party: { adults: 1, children: 0, infants: 0 },
+        seats: [open[1]!],
+      });
+      await prisma.user.create({
+        data: {
+          email: 'visitor@example.com',
+          displayName: 'Visitor',
+          role: 'PASSENGER',
+          passwordHash: 'x',
+        },
+      });
+      await prisma.flightLeg.update({
+        where: { id: leg.id },
+        data: {
+          etd: new Date(leg.std.getTime() + 3_600_000),
+          status: 'DELAYED',
+        },
+      });
+      const dirty = await snapshot();
+      expect(dirty).toMatchObject({
+        bookings: 1,
+        sold: seeded.sold + 1,
+        users: 1,
+        seatsHeld: 1,
+        delayed: 1,
+      });
 
-    const again = await resetDemo(prisma, clock.now(), DAYS);
-    expect(again).toMatchObject({
-      bookingsRemoved: 1,
-      usersRemoved: 1,
-      legs: first.legs,
-      legsCreated: 0,
-    });
-    expect(await snapshot()).toEqual(seeded);
-  });
+      const again = await resetDemo(prisma, clock.now(), DAYS);
+      expect(again).toMatchObject({
+        bookingsRemoved: 1,
+        usersRemoved: 1,
+        legs: first.legs,
+        legsCreated: 0,
+      });
+      expect(await snapshot()).toEqual(seeded);
+    },
+    RESET_TEST_TIMEOUT_MS,
+  );
 });

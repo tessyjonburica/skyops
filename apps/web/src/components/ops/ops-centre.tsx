@@ -1,0 +1,377 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  CircleAlert,
+  Info,
+  Loader2,
+  OctagonAlert,
+  Radio,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react';
+import { addDays, localDate, type LegStatus } from '@skyops/domain';
+import type { OpsAlert, OpsKpis, OpsLeg } from '@/lib/api/types';
+import { useBusinessNow } from '@/lib/business-clock';
+import { useCrewData as useStaffData } from '@/lib/crew-api';
+import { formatDay } from '@/lib/format';
+import { HUB_TZ, pct } from '@/lib/ops-format';
+import { useOpsSocket } from '@/lib/ops-socket';
+import { useSession } from '@/lib/session';
+import { FlightBoard } from './flight-board';
+import { LegDrawer } from './leg-drawer';
+import { OpsMapLazy } from './ops-map-lazy';
+
+const REFRESH_MS = 30_000;
+
+/**
+ * The ops control centre: alert rail on top, KPI strip, live map on the left, flight board on
+ * the right, and a drawer for the selected flight. Filters and selection live in the URL.
+ * Socket.IO pushes positions and tells the page when flights, gates or crew change.
+ */
+export function OpsCentre() {
+  const session = useSession();
+  const role = session?.user.role;
+  const allowed = role === 'OPS_CONTROLLER' || role === 'ADMIN';
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const now = useBusinessNow(15_000);
+  const today = now ? localDate(now, HUB_TZ) : null;
+  const date = params.get('date') ?? today;
+  const statuses = (params.get('status')?.split(',').filter(Boolean) ?? []) as LegStatus[];
+  const query = params.get('q') ?? '';
+  const selectedId = params.get('leg');
+
+  const setParams = useCallback(
+    (changes: Record<string, string | null>) => {
+      const next = new URLSearchParams(params.toString());
+      for (const [k, v] of Object.entries(changes)) {
+        if (v === null || v === '') next.delete(k);
+        else next.set(k, v);
+      }
+      router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+    },
+    [params, pathname, router],
+  );
+
+  const base = allowed && date ? `?date=${date}` : null;
+  const [board, reloadBoard] = useStaffData<OpsLeg[]>(base && `/api/v1/ops/legs${base}`);
+  const [kpis, reloadKpis] = useStaffData<OpsKpis>(base && `/api/v1/ops/kpis${base}`);
+  const [alerts, reloadAlerts] = useStaffData<OpsAlert[]>(base && `/api/v1/ops/alerts${base}`);
+  const reloadAll = useCallback(() => {
+    reloadBoard();
+    reloadKpis();
+    reloadAlerts();
+  }, [reloadBoard, reloadKpis, reloadAlerts]);
+
+  // Changes pushed over the socket arrive in bursts (a delay knocks on); refetch once.
+  const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onChange = useCallback(() => {
+    if (pending.current) clearTimeout(pending.current);
+    pending.current = setTimeout(reloadAll, 600);
+  }, [reloadAll]);
+  const { positions, state } = useOpsSocket(allowed ? onChange : undefined);
+
+  useEffect(() => {
+    const t = setInterval(reloadAll, REFRESH_MS);
+    return () => clearInterval(t);
+  }, [reloadAll]);
+
+  const [toast, setToast] = useState<string | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 6000);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const legs = useMemo(() => (board.kind === 'ready' ? board.data : []), [board]);
+  const selected = legs.find((l) => l.id === selectedId) ?? null;
+
+  if (!session) {
+    return <Notice>Sign in as the ops controller to open the control centre.</Notice>;
+  }
+  if (!allowed) {
+    return <Notice>The ops control centre is for ops controllers and admins.</Notice>;
+  }
+  if (!date || board.kind === 'loading') {
+    return (
+      <div
+        className="flex flex-1 flex-col items-center justify-center gap-3 p-10 text-ops-muted"
+        role="status"
+      >
+        <Loader2 aria-hidden className="size-6 animate-spin" />
+        <p>Ops centre starting up…</p>
+        <p className="max-w-sm text-center text-xs">
+          The free servers sleep when nobody uses them; the first load can take about a minute.
+        </p>
+      </div>
+    );
+  }
+  if (board.kind === 'error') {
+    return (
+      <Notice>
+        {board.message}{' '}
+        <button type="button" className="underline" onClick={reloadAll}>
+          Try again
+        </button>
+      </Notice>
+    );
+  }
+
+  const feed = positions?.feed;
+  return (
+    <main className="flex min-h-0 flex-1 flex-col gap-3 p-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-1" role="group" aria-label="Day of operations">
+          <button
+            type="button"
+            aria-label="Previous day"
+            className="rounded p-1 ring-1 ring-ops-border hover:bg-white/10"
+            onClick={() => setParams({ date: addDays(date, -1), leg: null })}
+          >
+            <ChevronLeft aria-hidden className="size-4" />
+          </button>
+          <span className="tabular inline-flex items-center gap-1.5 px-2 text-sm">
+            <CalendarDays aria-hidden className="size-4 text-ops-muted" />
+            {formatDay(date)}{' '}
+            {date === today && <span className="text-xs text-ops-muted">(today)</span>}
+          </span>
+          <button
+            type="button"
+            aria-label="Next day"
+            className="rounded p-1 ring-1 ring-ops-border hover:bg-white/10"
+            onClick={() => setParams({ date: addDays(date, 1), leg: null })}
+          >
+            <ChevronRight aria-hidden className="size-4" />
+          </button>
+          {date !== today && today && (
+            <button
+              type="button"
+              className="ml-1 text-xs text-brand-sky hover:underline"
+              onClick={() => setParams({ date: null, leg: null })}
+            >
+              Today
+            </button>
+          )}
+        </div>
+        <FeedLine state={state} feed={feed} />
+      </div>
+
+      <AlertRail
+        alerts={alerts.kind === 'ready' ? alerts.data : []}
+        onSelect={(legId) => setParams({ leg: legId })}
+      />
+      {kpis.kind === 'ready' && <KpiStrip k={kpis.data} />}
+
+      <div
+        className={`grid h-[72vh] min-h-[32rem] gap-3 ${selected ? 'xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)_22rem]' : 'xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]'}`}
+      >
+        <section
+          aria-label="Live map"
+          className="relative h-full min-h-80 overflow-hidden rounded-xl border border-ops-border bg-ops-surface"
+        >
+          <OpsMapLazy
+            positions={positions?.positions ?? []}
+            selectedLegId={selectedId}
+            onSelectLeg={(legId) => setParams({ leg: legId })}
+          />
+          <MapLegend />
+        </section>
+        <section
+          aria-label="Flight board"
+          className="h-full min-h-80 overflow-hidden rounded-xl border border-ops-border bg-ops-surface"
+        >
+          <FlightBoard
+            legs={legs}
+            selectedId={selectedId}
+            onSelect={(id) => setParams({ leg: id })}
+            statuses={statuses}
+            onStatuses={(s) => setParams({ status: s.join(',') || null })}
+            query={query}
+            onQuery={(q) => setParams({ q })}
+          />
+        </section>
+        {selected && (
+          <div className="h-full min-h-80 overflow-hidden rounded-xl border border-ops-border">
+            <LegDrawer
+              key={selected.id}
+              leg={selected}
+              onClose={() => setParams({ leg: null })}
+              onChanged={(message) => {
+                setToast(message);
+                reloadAll();
+              }}
+            />
+          </div>
+        )}
+      </div>
+      {toast && (
+        <p
+          role="status"
+          className="fixed bottom-4 right-4 z-30 max-w-sm rounded-lg border border-ops-border bg-ops-surface px-4 py-3 text-sm shadow-xl"
+        >
+          {toast}
+        </p>
+      )}
+    </main>
+  );
+}
+
+function Notice({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="m-6 rounded-xl border border-ops-border bg-ops-surface p-6 text-ops-muted">
+      {children}
+    </p>
+  );
+}
+
+function FeedLine({ state, feed }: { state: string; feed: OpsMapFeed | undefined }) {
+  if (state !== 'live') {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs text-ops-muted">
+        <Loader2 aria-hidden className="size-3.5 animate-spin" /> Connecting to the live feed…
+      </span>
+    );
+  }
+  if (!feed) return null;
+  const replay = feed.source === 'replay';
+  const fellBack = feed.mode === 'live' && replay;
+  return (
+    <span
+      role={fellBack ? 'alert' : undefined}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs ring-1 ${
+        fellBack ? 'text-status-delayed ring-status-delayed/40' : 'text-ops-muted ring-ops-border'
+      }`}
+    >
+      <Radio aria-hidden className="size-3.5" />
+      {feed.source === 'opensky'
+        ? `Live OpenSky · ${feed.aircraft} aircraft around Lagos`
+        : `Replay${feed.replaySynthetic ? ' (synthetic sample)' : ''}`}
+      {fellBack && ` · ${feed.lastError ?? 'OpenSky unavailable'}`}
+    </span>
+  );
+}
+
+type OpsMapFeed = NonNullable<ReturnType<typeof useOpsSocket>['positions']>['feed'];
+
+function MapLegend() {
+  return (
+    <ul className="pointer-events-none absolute bottom-2 left-2 z-10 space-y-0.5 rounded-lg bg-ops-bg/80 px-2 py-1.5 text-[11px] text-ops-muted">
+      <li>
+        <span aria-hidden className="mr-1 inline-block size-2 rounded-full bg-brand-sunrise" />
+        SkyOps flight (SIM = simulated from schedule)
+      </li>
+      <li>
+        <span aria-hidden className="mr-1 inline-block size-2 rounded-full bg-status-airborne" />
+        Live OpenSky traffic
+      </li>
+      <li>
+        <span aria-hidden className="mr-1 inline-block size-2 rounded-full bg-ops-muted" />
+        Replay traffic
+      </li>
+    </ul>
+  );
+}
+
+function KpiStrip({ k }: { k: OpsKpis }) {
+  const items: Array<{ label: string; value: string; tone?: string; hint?: string }> = [
+    {
+      label: 'On-time performance',
+      value: pct(k.onTimePct),
+      hint: `${k.departed} of ${k.flights} departed (D15)`,
+    },
+    {
+      label: 'Delayed today',
+      value: String(k.delayed),
+      tone: k.delayed ? 'text-status-delayed' : undefined,
+    },
+    {
+      label: 'Cancelled today',
+      value: String(k.cancelled),
+      tone: k.cancelled ? 'text-status-cancelled' : undefined,
+    },
+    { label: 'Average delay', value: k.delayed ? `${k.avgDelayMin} min` : '—' },
+    { label: 'Load factor', value: pct(k.loadFactorPct) },
+    {
+      label: 'Passengers affected',
+      value: String(k.passengersAffected),
+      tone: k.passengersAffected ? 'text-status-delayed' : undefined,
+    },
+  ];
+  return (
+    <section
+      aria-label="Key figures"
+      className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6"
+    >
+      {items.map((i) => (
+        <div
+          key={i.label}
+          className="rounded-xl border border-ops-border bg-ops-surface px-4 py-3"
+          title={i.hint}
+        >
+          <p className="text-xs text-ops-muted">{i.label}</p>
+          <p className={`tabular mt-1 text-2xl ${i.tone ?? ''}`}>{i.value}</p>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+const SEVERITY: Record<string, { icon: LucideIcon; className: string; label: string }> = {
+  critical: {
+    icon: OctagonAlert,
+    className: 'border-status-cancelled/50 text-status-cancelled',
+    label: 'Critical',
+  },
+  warning: {
+    icon: TriangleAlert,
+    className: 'border-status-delayed/50 text-status-delayed',
+    label: 'Warning',
+  },
+  info: { icon: Info, className: 'border-ops-border text-ops-muted', label: 'Info' },
+};
+
+function AlertRail({
+  alerts,
+  onSelect,
+}: {
+  alerts: OpsAlert[];
+  onSelect: (legId: string) => void;
+}) {
+  if (alerts.length === 0) {
+    return (
+      <p className="flex items-center gap-2 rounded-xl border border-ops-border bg-ops-surface px-4 py-2 text-sm text-ops-muted">
+        <CircleAlert aria-hidden className="size-4" /> No alerts. Every flight has an aircraft, a
+        gate, legal crew and its turnaround.
+      </p>
+    );
+  }
+  return (
+    <section aria-label={`Alerts (${alerts.length})`} className="flex gap-2 overflow-x-auto pb-1">
+      {alerts.map((a) => {
+        const s = SEVERITY[a.severity] ?? SEVERITY.info!;
+        const Icon = s.icon;
+        return (
+          <button
+            key={a.id}
+            type="button"
+            onClick={() => onSelect(a.legId)}
+            className={`w-64 shrink-0 rounded-xl border bg-ops-surface px-3 py-2 text-left hover:bg-white/5 ${s.className}`}
+          >
+            <span className="flex items-center gap-1.5 text-sm font-semibold">
+              <Icon aria-hidden className="size-4" />
+              <span className="sr-only">{s.label}: </span>
+              <span className="tabular">{a.title}</span>
+            </span>
+            <span className="mt-0.5 line-clamp-2 block text-xs text-ops-muted">{a.detail}</span>
+          </button>
+        );
+      })}
+    </section>
+  );
+}

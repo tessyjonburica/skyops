@@ -29,6 +29,12 @@ const EnvSchema = z.object({
   OPENSKY_CLIENT_ID: z.string().default(''),
   OPENSKY_CLIENT_SECRET: z.string().default(''),
   OPENSKY_BBOX: z.string().default('5.5,2.0,8.5,5.5'),
+  /** Seconds between OpenSky polls while someone watches the ops centre (spec: 10–15). */
+  OPENSKY_POLL_SECONDS: z.coerce.number().int().min(5).max(300).default(15),
+  /** What the ops map starts on: OpenSky (falls back to replay on errors) or recorded replay. */
+  OPS_FEED: z.enum(['live', 'replay']).default('live'),
+  /** Replay file; defaults to the bundled synthetic sample (replay/lagos-sample.json). */
+  OPENSKY_REPLAY_FILE: z.string().default(''),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

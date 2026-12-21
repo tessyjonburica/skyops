@@ -6,18 +6,18 @@ full recovery plan (crew swaps, passenger rebooking, gate changes) that a contro
 
 SkyOps Air is a fictional airline based in Lagos (LOS), with a schedule modelled on real Nigerian routes.
 
-> **Status:** Phase 1 (schedule and reservations) in progress. The crew legality engine already works:
-> see `packages/legality` and `POST /api/v1/legality/check`.
+> **Status:** Phases 1 to 3 built: booking, crew rostering with legality, and the operations control
+> centre (`/ops`). Next: the disruption recovery engine.
 
 ## Stack
 
-| Layer     | Choice                                                             | Hosting (free)    |
-| --------- | ------------------------------------------------------------------ | ----------------- |
-| Web       | Next.js 16 (App Router), React 19, Tailwind 4, MapLibre (Phase 3)  | Vercel            |
-| API       | NestJS 12 modular monolith, Socket.IO (Phase 3), pg-boss (Phase 3) | Render            |
-| Database  | PostgreSQL via Prisma 7                                            | Neon              |
-| Live data | OpenSky Network API                                                | —                 |
-| Monorepo  | pnpm workspaces + Turborepo                                        | GitHub Actions CI |
+| Layer     | Choice                                                  | Hosting (free)    |
+| --------- | ------------------------------------------------------- | ----------------- |
+| Web       | Next.js 16 (App Router), React 19, Tailwind 4, MapLibre | Vercel            |
+| API       | NestJS 12 modular monolith, Socket.IO, pg-boss          | Render            |
+| Database  | PostgreSQL via Prisma 7                                 | Neon              |
+| Live data | OpenSky Network API                                     | —                 |
+| Monorepo  | pnpm workspaces + Turborepo                             | GitHub Actions CI |
 
 ## Repo layout
 
@@ -86,6 +86,21 @@ reads one injected clock, never `new Date()`; the `skyops/no-wall-clock` lint ru
 otherwise. The header shows it as `14:35 LT · 13:35Z`. Signed in as ops or admin, you can run
 it live, at 10x or 60x, or jump to a time (`POST /api/v1/clock`). It starts as `CLOCK_MODE`
 says and goes back to that on restart.
+
+## Ops control centre
+
+Sign in as ops (`/ops`). The control centre shows alerts, a KPI strip (D15 on-time, delays,
+cancellations, average delay, load factor, passengers affected), a map of the Lagos region and the
+day's board. Click a flight for its turnaround and actions: delay (`D`), gate (`G`), move to the
+next status, divert or cancel. A delay knocks on down the aircraft's day. **Gates** shows each
+airport's gates over the day with conflicts and an auto-assign button; **Turnarounds** is a Gantt
+per aircraft with each ground task.
+
+The map polls OpenSky only while the page is open, through the API (see ADR 7). Set
+`OPENSKY_CLIENT_ID`/`OPENSKY_CLIENT_SECRET` for 4,000 credits a day instead of 400. When OpenSky is
+down or `OPS_FEED=replay`, the map plays `apps/api/replay/lagos-sample.json` (a synthetic sample;
+record real traffic with `pnpm --filter api opensky:record`). SkyOps flights are simulated from the
+schedule and labelled SIM. Updates reach the browser over Socket.IO (`/ops` namespace).
 
 ## Deploy
 

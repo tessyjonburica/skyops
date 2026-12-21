@@ -1,0 +1,30 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname, useSearchParams } from 'next/navigation';
+
+const TABS = [
+  { href: '/ops', label: 'Control centre' },
+  { href: '/ops/gates', label: 'Gates' },
+  { href: '/ops/turnarounds', label: 'Turnarounds' },
+];
+
+/** Ops sections; the day in the URL comes along. */
+export function OpsNav() {
+  const pathname = usePathname();
+  const date = useSearchParams().get('date');
+  return (
+    <nav aria-label="Ops sections" className="flex gap-1 text-sm">
+      {TABS.map((t) => (
+        <Link
+          key={t.href}
+          href={date ? `${t.href}?date=${date}` : t.href}
+          aria-current={pathname === t.href ? 'page' : undefined}
+          className="rounded-lg px-3 py-1.5 text-ops-muted hover:bg-white/10 aria-[current=page]:bg-white/10 aria-[current=page]:text-ops-text"
+        >
+          {t.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}

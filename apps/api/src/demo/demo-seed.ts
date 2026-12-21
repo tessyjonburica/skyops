@@ -1,6 +1,7 @@
 import { addDays } from '@skyops/domain';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { seedCrew, wipeCrew } from '../modules/crew/index.js';
+import { wipeOps } from '../modules/ops/index.js';
 import { seedDemoUsers, wipePlatform } from '../modules/platform/index.js';
 import {
   loadFareBuckets,
@@ -10,6 +11,7 @@ import {
   wipeReservations,
 } from '../modules/reservations/index.js';
 import {
+  assignHorizonTails,
   findAircraftCabins,
   findFlightLegs,
   generateFlightLegs,
@@ -44,6 +46,7 @@ export async function seedDemo(
   await seedNetwork(prisma);
   const generated = await generateFlightLegs(prisma, now, days);
   const lastDate = addDays(generated.firstDate, days - 1);
+  await assignHorizonTails(prisma, generated.firstDate, lastDate);
   const legs = await findFlightLegs(prisma, {
     fromDate: generated.firstDate,
     toDate: lastDate,
@@ -87,7 +90,8 @@ export interface ResetSummary extends SeedSummary {
 
 /**
  * Returns the shared demo to the seed without touching the schema: wipe what visitors did
- * (bookings, registered accounts, audit trail), put legs back to plan, then seed again.
+ * (bookings, ops disruptions, registered accounts, audit trail), put legs back to plan, then seed
+ * again.
  */
 export async function resetDemo(
   prisma: PrismaClient,
@@ -96,6 +100,7 @@ export async function resetDemo(
 ): Promise<ResetSummary> {
   await wipeCrew(prisma);
   const { bookings } = await wipeReservations(prisma);
+  await wipeOps(prisma);
   const { users } = await wipePlatform(prisma);
   await resetFlightLegs(prisma);
   const seeded = await seedDemo(prisma, now, days);

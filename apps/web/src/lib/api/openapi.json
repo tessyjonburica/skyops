@@ -1551,10 +1551,169 @@
         "tags": ["crew"]
       }
     },
+    "/api/v1/ops/legs": {
+      "get": {
+        "description": "Flights by service date, with tail, gate, load and crew legality.",
+        "operationId": "OpsController_board",
+        "parameters": [
+          {
+            "name": "airport",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "LOS"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "DELAYED,CANCELLED"
+            }
+          },
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2027-01-15"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OpsLegDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs OPS_CONTROLLER or ADMIN"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Day of operations board",
+        "tags": ["ops"]
+      }
+    },
+    "/api/v1/ops/kpis": {
+      "get": {
+        "operationId": "OpsController_kpis",
+        "parameters": [
+          {
+            "name": "airport",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "LOS"
+            }
+          },
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2027-01-15"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsKpisDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs OPS_CONTROLLER or ADMIN"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Headline numbers for the KPI strip",
+        "tags": ["ops"]
+      }
+    },
+    "/api/v1/ops/alerts": {
+      "get": {
+        "operationId": "OpsController_alerts",
+        "parameters": [
+          {
+            "name": "airport",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "LOS"
+            }
+          },
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2027-01-15"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OpsAlertDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs OPS_CONTROLLER or ADMIN"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Alert rail: delays, cancellations, crew, gates, short turns",
+        "tags": ["ops"]
+      }
+    },
     "/api/v1/ops/legs/{id}/delay": {
       "post": {
-        "description": "Sets ETD/ETA `minutes` after schedule, marks the leg DELAYED and records a disruption. Crew legality is re-checked straight after.",
-        "operationId": "LegDelayController_delay",
+        "description": "Sets ETD/ETA `minutes` after schedule, marks the leg DELAYED and records a disruption. Later flights on the same aircraft are pushed back if their turnaround no longer fits, and crew legality is re-checked.",
+        "operationId": "OpsController_delay",
         "parameters": [
           {
             "name": "id",
@@ -1606,6 +1765,413 @@
           }
         ],
         "summary": "Delay a flight",
+        "tags": ["ops"]
+      }
+    },
+    "/api/v1/ops/legs/{id}/status": {
+      "patch": {
+        "description": "Follows the flight status lifecycle. Cancelling or diverting records a disruption (recovery is Phase 4).",
+        "operationId": "OpsController_status",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LegStatusChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsLegDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid change"
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs OPS_CONTROLLER or ADMIN"
+          },
+          "409": {
+            "description": "Not allowed from the current status, or changed by someone else"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Move a flight along, cancel or divert it",
+        "tags": ["ops"]
+      }
+    },
+    "/api/v1/ops/legs/{id}/gate": {
+      "patch": {
+        "description": "Refused if the gate is too small or busy (15-minute buffer).",
+        "operationId": "OpsController_gate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LegGateChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsLegDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs OPS_CONTROLLER or ADMIN"
+          },
+          "409": {
+            "description": "Gate not free, or flight changed by someone else"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a flight’s departure gate",
+        "tags": ["ops"]
+      }
+    },
+    "/api/v1/ops/legs/{id}/turnaround": {
+      "get": {
+        "operationId": "OpsController_turnaround",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TurnaroundDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs OPS_CONTROLLER or ADMIN"
+          },
+          "404": {
+            "description": "No such flight, or no aircraft assigned"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Turnaround tasks before this departure, for the Gantt view",
+        "tags": ["ops"]
+      }
+    },
+    "/api/v1/ops/gates": {
+      "get": {
+        "operationId": "OpsController_gates",
+        "parameters": [
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2027-01-15"
+            }
+          },
+          {
+            "name": "airport",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "LOS"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatePlanDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs OPS_CONTROLLER or ADMIN"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Gate plan at an airport for a day, with conflicts",
+        "tags": ["ops"]
+      }
+    },
+    "/api/v1/ops/gates/auto-assign": {
+      "post": {
+        "description": "Keeps working gates, never moves flights that are boarding or gone, and fills the rest smallest-fitting-gate first.",
+        "operationId": "OpsController_autoAssign",
+        "parameters": [
+          {
+            "name": "airport",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "LOS"
+            }
+          },
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2027-01-15"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GateAutoAssignResultDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs OPS_CONTROLLER or ADMIN"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Run gate assignment for a day",
+        "tags": ["ops"]
+      }
+    },
+    "/api/v1/ops/turnarounds": {
+      "get": {
+        "operationId": "OpsController_turnarounds",
+        "parameters": [
+          {
+            "name": "airport",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "LOS"
+            }
+          },
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2027-01-15"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TurnaroundBoardDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs OPS_CONTROLLER or ADMIN"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Turnaround Gantt: one row per aircraft for a day",
+        "tags": ["ops"]
+      }
+    },
+    "/api/v1/ops/feed": {
+      "get": {
+        "operationId": "OpsController_feedStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs OPS_CONTROLLER or ADMIN"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Live feed status: OpenSky or replay, last poll, credits",
+        "tags": ["ops"]
+      },
+      "post": {
+        "operationId": "OpsController_setFeed",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs OPS_CONTROLLER or ADMIN"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Switch the map between Live (OpenSky) and Replay",
+        "tags": ["ops"]
+      }
+    },
+    "/api/v1/ops/positions": {
+      "get": {
+        "description": "The latest feed cycle (runs one if nobody is watching). The ops centre normally gets these over Socket.IO.",
+        "operationId": "OpsController_positions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionsUpdateDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs OPS_CONTROLLER or ADMIN"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Positions on the map now",
         "tags": ["ops"]
       }
     },
@@ -3990,6 +4556,240 @@
         },
         "required": ["crewId", "verdict", "proposed", "duties", "changed"]
       },
+      "OpsLegDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flightNo": {
+            "type": "string",
+            "example": "SKO100"
+          },
+          "serviceDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "origin": {
+            "type": "string",
+            "example": "LOS"
+          },
+          "destination": {
+            "type": "string",
+            "example": "ABV"
+          },
+          "originTimeZone": {
+            "type": "string",
+            "example": "Africa/Lagos"
+          },
+          "destinationTimeZone": {
+            "type": "string",
+            "example": "Africa/Lagos"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LegStatus"
+              }
+            ]
+          },
+          "std": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sta": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "etd": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "eta": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "atd": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "ata": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "delayMin": {
+            "type": "number",
+            "example": 35,
+            "description": "Departure delay against schedule, minutes"
+          },
+          "tail": {
+            "type": "string",
+            "nullable": true,
+            "example": "5N-SKC"
+          },
+          "aircraftType": {
+            "type": "string",
+            "example": "B735"
+          },
+          "gate": {
+            "type": "string",
+            "nullable": true,
+            "example": "D2"
+          },
+          "seatsTotal": {
+            "type": "number",
+            "example": 120
+          },
+          "booked": {
+            "type": "number",
+            "example": 96
+          },
+          "crewLegality": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LegalityVerdict"
+              }
+            ]
+          },
+          "crewCount": {
+            "type": "number",
+            "example": 6
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "flightNo",
+          "serviceDate",
+          "origin",
+          "destination",
+          "originTimeZone",
+          "destinationTimeZone",
+          "status",
+          "std",
+          "sta",
+          "etd",
+          "eta",
+          "atd",
+          "ata",
+          "delayMin",
+          "tail",
+          "aircraftType",
+          "gate",
+          "seatsTotal",
+          "booked",
+          "crewLegality",
+          "crewCount",
+          "version"
+        ]
+      },
+      "OpsKpisDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "flights": {
+            "type": "number"
+          },
+          "onTimePct": {
+            "type": "number",
+            "nullable": true,
+            "example": 82.5
+          },
+          "departed": {
+            "type": "number"
+          },
+          "delayed": {
+            "type": "number"
+          },
+          "cancelled": {
+            "type": "number"
+          },
+          "diverted": {
+            "type": "number"
+          },
+          "avgDelayMin": {
+            "type": "number",
+            "example": 34
+          },
+          "loadFactorPct": {
+            "type": "number",
+            "nullable": true,
+            "example": 74.2
+          },
+          "passengersAffected": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "flights",
+          "onTimePct",
+          "departed",
+          "delayed",
+          "cancelled",
+          "diverted",
+          "avgDelayMin",
+          "loadFactorPct",
+          "passengersAffected"
+        ]
+      },
+      "AlertKind": {
+        "type": "string",
+        "enum": [
+          "DELAY",
+          "CANCELLED",
+          "DIVERTED",
+          "GATE_CONFLICT",
+          "NO_GATE",
+          "CREW_ILLEGAL",
+          "TURNAROUND_SHORT",
+          "NO_AIRCRAFT"
+        ]
+      },
+      "OpsAlertDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlertKind"
+              }
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["critical", "warning", "info"]
+          },
+          "legId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flightNo": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "kind", "severity", "legId", "flightNo", "title", "detail"]
+      },
       "LegDelayRequestDto": {
         "type": "object",
         "properties": {
@@ -4027,9 +4827,637 @@
           },
           "version": {
             "type": "number"
+          },
+          "knockOns": {
+            "type": "number",
+            "description": "Later flights on the same aircraft delayed by the knock-on"
           }
         },
-        "required": ["legId", "disruptionId", "etd", "eta", "version"]
+        "required": ["legId", "disruptionId", "etd", "eta", "version", "knockOns"]
+      },
+      "ManualLegStatus": {
+        "type": "string",
+        "enum": ["BOARDING", "DEPARTED", "AIRBORNE", "LANDED", "ARRIVED", "CANCELLED", "DIVERTED"]
+      },
+      "LegStatusChangeDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ManualLegStatus"
+              }
+            ]
+          },
+          "cause": {
+            "type": "string",
+            "example": "Technical fault",
+            "description": "Required to cancel or divert"
+          },
+          "divertTo": {
+            "type": "string",
+            "example": "ABV",
+            "description": "Alternate airport, for DIVERTED"
+          },
+          "version": {
+            "type": "number",
+            "description": "The version you saw (optimistic locking)"
+          }
+        },
+        "required": ["status"]
+      },
+      "LegGateChangeDto": {
+        "type": "object",
+        "properties": {
+          "gate": {
+            "type": "string",
+            "nullable": true,
+            "example": "D3"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": ["gate"]
+      },
+      "TurnInboundDto": {
+        "type": "object",
+        "properties": {
+          "legId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flightNo": {
+            "type": "string"
+          },
+          "arrival": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scheduledArrival": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": ["legId", "flightNo", "arrival", "scheduledArrival"]
+      },
+      "TurnOutboundDto": {
+        "type": "object",
+        "properties": {
+          "legId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flightNo": {
+            "type": "string"
+          },
+          "departure": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scheduledDeparture": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LegStatus"
+              }
+            ]
+          }
+        },
+        "required": ["legId", "flightNo", "departure", "scheduledDeparture", "status"]
+      },
+      "TurnaroundTask": {
+        "type": "string",
+        "enum": ["DEBOARD", "CLEAN", "CATER", "FUEL", "BOARD"]
+      },
+      "TurnaroundTaskDto": {
+        "type": "object",
+        "properties": {
+          "task": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TurnaroundTask"
+              }
+            ]
+          },
+          "plannedStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "plannedEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "estStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "estEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actualStart": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "actualEnd": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "overrun": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "task",
+          "plannedStart",
+          "plannedEnd",
+          "estStart",
+          "estEnd",
+          "actualStart",
+          "actualEnd",
+          "overrun"
+        ]
+      },
+      "TurnaroundDto": {
+        "type": "object",
+        "properties": {
+          "airport": {
+            "type": "string"
+          },
+          "inbound": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TurnInboundDto"
+              }
+            ]
+          },
+          "outbound": {
+            "$ref": "#/components/schemas/TurnOutboundDto"
+          },
+          "minTurnaroundMin": {
+            "type": "number"
+          },
+          "groundMin": {
+            "type": "number"
+          },
+          "short": {
+            "type": "boolean"
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TurnaroundTaskDto"
+            }
+          }
+        },
+        "required": [
+          "airport",
+          "inbound",
+          "outbound",
+          "minTurnaroundMin",
+          "groundMin",
+          "short",
+          "tasks"
+        ]
+      },
+      "GateSize": {
+        "type": "string",
+        "enum": ["NARROW_BODY", "WIDE_BODY"]
+      },
+      "GateSlotDto": {
+        "type": "object",
+        "properties": {
+          "legId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flightNo": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "tail": {
+            "type": "string",
+            "nullable": true
+          },
+          "aircraftType": {
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LegStatus"
+              }
+            ]
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "legId",
+          "flightNo",
+          "destination",
+          "tail",
+          "aircraftType",
+          "status",
+          "from",
+          "to"
+        ]
+      },
+      "GateDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "D1"
+          },
+          "size": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GateSize"
+              }
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GateSlotDto"
+            }
+          }
+        },
+        "required": ["code", "size", "isActive", "slots"]
+      },
+      "GateIssueKind": {
+        "type": "string",
+        "enum": ["OVERLAP", "SIZE", "INACTIVE"]
+      },
+      "GateIssueDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GateIssueKind"
+              }
+            ]
+          },
+          "legId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "otherLegId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": ["kind", "legId", "message"]
+      },
+      "GatePlanDto": {
+        "type": "object",
+        "properties": {
+          "airport": {
+            "type": "string",
+            "example": "LOS"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "timeZone": {
+            "type": "string",
+            "example": "Africa/Lagos"
+          },
+          "gates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GateDto"
+            }
+          },
+          "unassigned": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GateSlotDto"
+            }
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GateIssueDto"
+            }
+          }
+        },
+        "required": ["airport", "date", "timeZone", "gates", "unassigned", "issues"]
+      },
+      "GateAutoAssignResultDto": {
+        "type": "object",
+        "properties": {
+          "airport": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "changed": {
+            "type": "number"
+          },
+          "unassigned": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["airport", "date", "changed", "unassigned"]
+      },
+      "AircraftLegDto": {
+        "type": "object",
+        "properties": {
+          "legId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flightNo": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LegStatus"
+              }
+            ]
+          },
+          "std": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sta": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dep": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "arr": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "delayMin": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "legId",
+          "flightNo",
+          "origin",
+          "destination",
+          "status",
+          "std",
+          "sta",
+          "dep",
+          "arr",
+          "delayMin"
+        ]
+      },
+      "AircraftDayDto": {
+        "type": "object",
+        "properties": {
+          "tail": {
+            "type": "string",
+            "example": "5N-SKC"
+          },
+          "aircraftType": {
+            "type": "string",
+            "example": "B735"
+          },
+          "legs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AircraftLegDto"
+            }
+          },
+          "turnarounds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TurnaroundDto"
+            }
+          }
+        },
+        "required": ["tail", "aircraftType", "legs", "turnarounds"]
+      },
+      "TurnaroundBoardDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "aircraft": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AircraftDayDto"
+            }
+          }
+        },
+        "required": ["date", "from", "to", "aircraft"]
+      },
+      "FeedMode": {
+        "type": "string",
+        "enum": ["live", "replay"]
+      },
+      "FeedStatusDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FeedMode"
+              }
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": ["opensky", "replay", "idle"]
+          },
+          "authenticated": {
+            "type": "boolean"
+          },
+          "watchers": {
+            "type": "number"
+          },
+          "lastPollAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastError": {
+            "type": "string",
+            "nullable": true
+          },
+          "creditsRemaining": {
+            "type": "number",
+            "nullable": true
+          },
+          "creditsUsed": {
+            "type": "number"
+          },
+          "backoffUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "aircraft": {
+            "type": "number"
+          },
+          "replaySynthetic": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mode",
+          "source",
+          "authenticated",
+          "watchers",
+          "lastPollAt",
+          "lastError",
+          "creditsRemaining",
+          "creditsUsed",
+          "backoffUntil",
+          "aircraft",
+          "replaySynthetic"
+        ]
+      },
+      "FeedChangeDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FeedMode"
+              }
+            ]
+          }
+        },
+        "required": ["mode"]
+      },
+      "PositionDto": {
+        "type": "object",
+        "properties": {
+          "icao24": {
+            "type": "string"
+          },
+          "callsign": {
+            "type": "string",
+            "nullable": true
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lon": {
+            "type": "number"
+          },
+          "altitudeM": {
+            "type": "number",
+            "nullable": true
+          },
+          "speedMs": {
+            "type": "number",
+            "nullable": true
+          },
+          "heading": {
+            "type": "number",
+            "nullable": true
+          },
+          "onGround": {
+            "type": "boolean"
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source": {
+            "type": "string",
+            "enum": ["opensky", "replay", "simulated"]
+          },
+          "legId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "flightNo": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "icao24",
+          "callsign",
+          "lat",
+          "lon",
+          "altitudeM",
+          "speedMs",
+          "heading",
+          "onGround",
+          "observedAt",
+          "source",
+          "legId",
+          "flightNo"
+        ]
+      },
+      "PositionsUpdateDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "feed": {
+            "$ref": "#/components/schemas/FeedStatusDto"
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PositionDto"
+            }
+          }
+        },
+        "required": ["at", "feed", "positions"]
       },
       "DemoResetResultDto": {
         "type": "object",
