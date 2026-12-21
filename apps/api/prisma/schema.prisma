@@ -475,6 +475,9 @@ model RebookingOffer {
   segment      Segment      @relation(fields: [segmentId], references: [id])
   recoveryPlan RecoveryPlan @relation(fields: [recoveryPlanId], references: [id])
 
+  @@index([segmentId])
+  @@index([recoveryPlanId])
+  @@index([choice, deadline])
   @@map("res_rebooking_offers")
 }
 
@@ -629,20 +632,25 @@ model TurnaroundTask {
 }
 
 model Disruption {
-  id        String           @id @default(uuid()) @db.Uuid
-  legId     String           @db.Uuid
-  type      DisruptionType
+  id         String           @id @default(uuid()) @db.Uuid
+  legId      String           @db.Uuid
+  type       DisruptionType
   /// Delay in minutes, for DELAY.
-  minutes   Int?
+  minutes    Int?
   /// Alternate airport, for DIVERT.
-  divertTo  String?          @db.Char(3)
-  cause     String
-  source    DisruptionSource
-  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+  divertTo   String?          @db.Char(3)
+  cause      String
+  source     DisruptionSource
+  /// Disruptions raised together (the bad-day scenario) share one and get one recovery plan.
+  incidentId String?          @db.Uuid
+  createdAt  DateTime         @default(now()) @db.Timestamptz(3)
 
   leg   FlightLeg      @relation(fields: [legId], references: [id])
   plans RecoveryPlan[]
 
+  @@index([legId])
+  @@index([incidentId])
+  @@index([createdAt])
   @@map("ops_disruptions")
 }
 
@@ -657,9 +665,13 @@ model RecoveryPlan {
   /// Data version the plan was built on; Apply re-validates against it.
   basedOnVersion Int
   lockedById     String?            @db.Uuid
+  /// When the lock was taken or last renewed; it lapses after PLAN_LOCK_MINUTES.
+  lockedAt       DateTime?          @db.Timestamptz(3)
   approvedById   String?            @db.Uuid
   createdAt      DateTime           @default(now()) @db.Timestamptz(3)
   appliedAt      DateTime?          @db.Timestamptz(3)
+  rolledBackAt   DateTime?          @db.Timestamptz(3)
+  rolledBackById String?            @db.Uuid
 
   disruption    Disruption       @relation(fields: [disruptionId], references: [id])
   lockedBy      User?            @relation("PlanLockedBy", fields: [lockedById], references: [id])
@@ -667,6 +679,8 @@ model RecoveryPlan {
   compensations Compensation[]
   offers        RebookingOffer[]
 
+  @@index([disruptionId])
+  @@index([status, createdAt])
   @@map("ops_recovery_plans")
 }
 
