@@ -21,11 +21,11 @@ export function PassengerShell({
           <div className="flex items-center justify-between gap-4">
             <Link
               href="/"
-              className="tabular text-sm tracking-widest text-brand-sunrise hover:underline"
+              className="tabular text-sm tracking-widest whitespace-nowrap text-brand-sunrise hover:underline"
             >
               SKYOPS AIR
             </Link>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center justify-end gap-3">
               <ClockControl />
               <AccountChip />
             </div>

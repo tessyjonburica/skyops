@@ -19,7 +19,7 @@ export default function OpsLayout({ children }: LayoutProps<'/'>) {
             <OpsNav />
           </Suspense>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <FeedToggle />
           <ClockControl />
           <ApiStatus />

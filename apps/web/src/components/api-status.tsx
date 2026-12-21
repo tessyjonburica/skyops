@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react';
 import { API_URL } from '@/lib/api';
 
-type State = { kind: 'waking' } | { kind: 'up'; time: string } | { kind: 'down' };
+type State = { kind: 'waking' } | { kind: 'up' } | { kind: 'down' };
 
 /**
  * Free hosting sleeps when idle. Instead of a blank page, show that the ops centre is starting up,
- * then the API's (simulation) clock once it answers.
+ * then that the API is online once it answers. (The clock sits next to it in the header.)
  */
 export function ApiStatus() {
   const [state, setState] = useState<State>({ kind: 'waking' });
@@ -20,8 +20,7 @@ export function ApiStatus() {
       try {
         const res = await fetch(`${API_URL}/health`, { cache: 'no-store' });
         if (!res.ok) throw new Error(String(res.status));
-        const body = (await res.json()) as { time: string };
-        if (!cancelled) setState({ kind: 'up', time: body.time });
+        if (!cancelled) setState({ kind: 'up' });
         if (!cancelled) setTimeout(poll, 15_000);
       } catch {
         attempts += 1;
@@ -38,12 +37,9 @@ export function ApiStatus() {
   }, []);
 
   if (state.kind === 'up') {
-    const t = new Date(state.time);
-    const utc = t.toISOString().slice(11, 16);
     return (
-      <span className="tabular inline-flex items-center gap-2 text-sm text-ops-text">
+      <span className="inline-flex items-center gap-2 text-sm text-ops-text">
         <span className="size-2 rounded-full bg-status-ontime" aria-hidden />
-        <span>{utc}Z</span>
         <span className="text-ops-muted">API online</span>
       </span>
     );

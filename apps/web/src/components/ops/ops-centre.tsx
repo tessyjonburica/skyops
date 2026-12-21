@@ -203,6 +203,7 @@ export function OpsCentre() {
           <MapLegend />
         </section>
         <section
+          data-tour="flight-board"
           aria-label="Flight board"
           className="h-full min-h-80 overflow-hidden rounded-xl border border-ops-border bg-ops-surface"
         >

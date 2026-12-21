@@ -308,6 +308,7 @@ function SeatSelectionFor({ input }: { input: SeatSelectionInput }) {
           <SeatLegend />
           <button
             type="button"
+            data-tour="hold-seat"
             onClick={() => void holdSeats()}
             disabled={busy || picked.length !== needed || heldHere || !!problem}
             className="rounded-xl bg-brand-sky px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"

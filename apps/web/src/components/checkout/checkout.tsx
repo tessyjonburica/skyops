@@ -226,6 +226,7 @@ function CheckoutFor({ legs, party, back }: { legs: string[]; party: Party; back
           {error && <Problem title="Not booked">{error}</Problem>}
           <button
             type="submit"
+            data-tour="book"
             disabled={busy || quote.kind !== 'done' || !holdId}
             className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-sky px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
           >

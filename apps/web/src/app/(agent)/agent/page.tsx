@@ -1,15 +1,18 @@
 import type { Metadata } from 'next';
-import { ComingSoon } from '@/components/coming-soon';
+import { ManageLookup } from '@/components/booking/manage-lookup';
+import { PassengerShell } from '@/components/passenger-shell';
 
 export const metadata: Metadata = { title: 'Reservations agent' };
 
+/** Agents work on a booking with the same tools and fare rules as its passenger. */
 export default function AgentPage() {
   return (
-    <ComingSoon title="Reservations agent" phase={1}>
-      <p>
-        Look up any booking by reference and last name, change or cancel it, and issue refunds or
-        vouchers.
-      </p>
-    </ComingSoon>
+    <PassengerShell
+      title="Reservations agent"
+      intro="Find a booking by reference and last name, then change it, cancel it or check it in."
+      width="max-w-3xl"
+    >
+      <ManageLookup />
+    </PassengerShell>
   );
 }
