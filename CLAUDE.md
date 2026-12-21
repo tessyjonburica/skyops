@@ -12,7 +12,8 @@ the "SkyOps product and technical spec" doc; this file is the short version ever
 - `packages/domain`: shared enums, status machines, Zod schemas, the `Clock`.
 - `packages/legality`: framework-free crew legality engine with tests. Keep it pure.
 - `packages/ui`: design tokens (`tokens.css` for Tailwind, `tokens.ts` for JS).
-- `docs/adr`: architecture decision records.
+- `apps/web/e2e`: browser tests of the main journeys. Guided tour steps: `apps/web/src/components/tour/steps.ts`; they point at `data-tour` attributes.
+- `docs/adr`: architecture decision records. `docs/operating.md`, `docs/deploy.md`: how the demo runs.
 
 ## Commands
 
@@ -24,6 +25,7 @@ pnpm db:migrate          # prisma migrate dev (uses DIRECT_URL)
 pnpm db:seed
 pnpm --filter api test:e2e
 pnpm --filter api test:db   # needs a migrated Postgres in DATABASE_URL (CI runs a postgres:18 service)
+pnpm --filter web test:e2e  # Playwright; resets a local seeded DB (E2E_DATABASE_URL), starts its own servers
 ```
 
 ## Build rules (from the spec)

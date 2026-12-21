@@ -1,157 +1,172 @@
 # SkyOps
 
-A working mini airline platform. Passengers book flights, crew are rostered within duty and rest limits,
-an operations control centre watches the network live, and when a disruption hits, SkyOps proposes a
-full recovery plan (crew swaps, passenger rebooking, gate changes) that a controller approves in one click.
+A working mini airline platform. Passengers book flights, crew are rostered within duty and rest
+limits, an operations control centre watches the network live, and when a flight is cancelled or badly
+delayed, SkyOps proposes one recovery plan (crew swaps, passenger rebooking, gate changes) that a
+controller approves in one click.
 
-SkyOps Air is a fictional airline based in Lagos (LOS), with a schedule modelled on real Nigerian routes.
+**[Live demo](https://skyops-liart.vercel.app)** · **[Watch the 90-second video](docs/demo/skyops-demo.mp4)** ·
+[Architecture decisions](docs/adr)
 
-> **Status:** Phases 1 to 4 built: booking, crew rostering with legality, the operations control
-> centre (`/ops`) and the disruption recovery engine (`/ops/recovery`). Next: polish.
+On the demo, press **Take the 5-step tour**: it signs you in as each role in turn and points at what to
+press. The free API sleeps when idle, so the first visit can take about a minute.
 
-## Stack
+![A recovery plan: crew who would break their rest limits, each with a legal replacement](docs/images/recovery-plan.webp)
 
-| Layer     | Choice                                                  | Hosting (free)    |
-| --------- | ------------------------------------------------------- | ----------------- |
-| Web       | Next.js 16 (App Router), React 19, Tailwind 4, MapLibre | Vercel            |
-| API       | NestJS 12 modular monolith, Socket.IO, pg-boss          | Render            |
-| Database  | PostgreSQL via Prisma 7                                 | Neon              |
-| Live data | OpenSky Network API                                     | —                 |
-| Monorepo  | pnpm workspaces + Turborepo                             | GitHub Actions CI |
+SkyOps Air is a fictional airline based in Lagos (LOS), with a schedule modelled on real routes. It is
+not affiliated with any airline, and its legality rules are a labelled simplification.
 
-## Repo layout
+## What it does
+
+|                                                                                                                                                                      |                                                                                                                                                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Ops control centre](docs/images/ops-centre.webp) **Operations control.** Live map, flight board, gates and turnarounds. A delay knocks on down the aircraft's day. | ![Rebooking order](docs/images/recovery-passengers.webp) **Rebooking in order.** Tight connections first, then special assistance, loyalty tier, fare and booking time. |
+| ![Crew roster](docs/images/crew-roster.webp) **Crew legality.** Every duty is checked against FAA Part 117 (simplified), with the rule and the numbers.              | ![Passenger offer](docs/images/passenger-offer.webp) **The passenger chooses.** Keep the new flight, pick another, or take a refund or voucher.                         |
+
+Booking works end to end too: search with connections, a seat map with 10-minute holds, fare rules,
+simulated payment, changes and cancellations, check-in and a
+[boarding pass](docs/images/boarding-pass.webp).
+
+## Demo logins
+
+One click on the [landing page](https://skyops-liart.vercel.app) signs you in as any role. The accounts
+are shared and the data resets every night. Booking a flight needs no account.
+
+| Role               | Email                        | Start at  |
+| ------------------ | ---------------------------- | --------- |
+| Passenger          | `passenger@demo.skyops.test` | `/search` |
+| Ops controller     | `ops@demo.skyops.test`       | `/ops`    |
+| Crew scheduler     | `scheduler@demo.skyops.test` | `/crew`   |
+| Reservations agent | `agent@demo.skyops.test`     | `/agent`  |
+| Admin              | `admin@demo.skyops.test`     | `/admin`  |
+
+Password for all of them: `skyops-demo-2027`.
+
+## Architecture
+
+A modular monolith. Each module owns its tables and is reached only through its exported service or an
+outbox event; a lint rule fails CI when a module imports another's internals.
+
+```mermaid
+flowchart LR
+  web["Web app<br/>Next.js on Vercel"]
+  subgraph api["API: NestJS on Render"]
+    direction TB
+    disruption["Disruption<br/>recovery plans"]
+    ops["Ops<br/>board, gates, turnarounds"]
+    crew["Crew<br/>rosters, swaps"]
+    res["Reservations<br/>fares, seats, bookings"]
+    schedule["Schedule<br/>flights, aircraft"]
+    platform["Platform<br/>sign-in, audit, outbox"]
+    disruption --> ops & crew & res
+    ops --> crew & res & schedule
+    crew --> schedule
+    res --> schedule
+  end
+  legality["Legality engine<br/>pure TypeScript"]
+  db[("Postgres on Neon")]
+  sky["OpenSky Network"]
+  web -- "REST, types from OpenAPI" --> api
+  api -- "Socket.IO: positions, changes" --> web
+  crew --> legality
+  api --> db
+  sky -- "positions, only while watched" --> ops
+```
+
+### How a disruption is recovered
+
+```mermaid
+sequenceDiagram
+  actor C as Controller
+  participant O as Ops
+  participant D as Disruption
+  participant M as Crew, reservations, gates
+  actor P as Passenger
+  C->>O: Cancel or delay a flight
+  O->>D: disruption.raised (outbox)
+  par in parallel
+    D->>M: Who becomes illegal, and who can replace them?
+    D->>M: Who needs a new flight, and in what order?
+    D->>M: Which gates change?
+  end
+  D-->>C: One plan to review
+  C->>D: Approve
+  D->>D: Has anything changed since? If so, stop and rebuild
+  D->>M: Apply everything in one transaction
+  M-->>P: New flight, with a choice
+  Note over C,P: Roll back is exact until a passenger answers
+```
+
+### The parts worth reading
+
+| Problem                                           | How it is solved                                                                           | Where                                                                                                                                      |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Two people want the last seat                     | Row locks and a database check. A test fires 50 bookings at once and expects one sale      | [`seat-inventory.ts`](apps/api/src/modules/reservations/seats/seat-inventory.ts), [test](apps/api/test/db/bookings.db-spec.ts)             |
+| Is this crew legal, and why not?                  | A pure engine with rules as data, which returns the rule and the numbers                   | [`packages/legality`](packages/legality/src), [ADR 4](docs/adr/0004-rule-sets-as-data.md)                                                  |
+| Three modules must change together, or not at all | One transaction, with a stored before-state for rollback and a fingerprint for stale plans | [`recovery.service.ts`](apps/api/src/modules/disruption/recovery.service.ts), [ADR 9](docs/adr/0009-disruption-recovery-engine.md)         |
+| A demo of a day that is always moving             | Every rule reads one injected clock that can run live, at 60x, or jump                     | [ADR 5](docs/adr/0005-simulation-clock.md), [ADR 8](docs/adr/0008-ops-clock-and-knock-on-delays.md)                                        |
+| Free hosting that sleeps                          | An outbox so no event is lost, and OpenSky polled only while someone watches               | [ADR 3](docs/adr/0003-outbox-pattern.md), [ADR 6](docs/adr/0006-free-tier-hosting.md), [ADR 7](docs/adr/0007-opensky-poll-when-watched.md) |
+
+### Stack
+
+Next.js 16, React 19, Tailwind 4 and MapLibre; NestJS 12, Socket.IO, Zod and Prisma 7; PostgreSQL. A
+pnpm and Turborepo monorepo in strict TypeScript, tested with Vitest and Playwright on GitHub Actions.
 
 ```
-apps/
-  web/          Next.js: (passenger) (agent) (crew) (ops) (admin)
-  api/          NestJS: schedule, reservations, crew, ops, disruption, platform
-    prisma/     schema, migrations, seed
-packages/
-  domain/       shared enums, status machines, Zod schemas, simulation clock
-  legality/     pure TypeScript crew legality engine + tests
-  ui/           design tokens
-docs/adr/       architecture decision records
+apps/web            Next.js: (passenger) (agent) (crew) (ops) (admin), browser tests in e2e/
+apps/api            NestJS: schedule, reservations, crew, ops, disruption, platform
+packages/domain     shared enums, status machines, Zod schemas, the clock
+packages/legality   crew legality engine, no framework
+packages/ui         design tokens
+docs                decisions, deployment, operating notes, demo video
 ```
 
 ## Run it locally
 
-Prerequisites: Node 22, pnpm (`corepack enable`), a free [Neon](https://neon.com) database.
+You need Node 22, pnpm (`corepack enable`) and a Postgres database: a local one, or a free
+[Neon](https://neon.com) one. Copy `.env.example` to `apps/api/.env` and fill in the two database URLs,
+then:
 
 ```bash
 pnpm install
-cp .env.example apps/api/.env              # fill in DATABASE_URL and DIRECT_URL from Neon
-cp apps/web/.env.example apps/web/.env.local
-pnpm db:migrate                            # creates the tables
-pnpm db:seed                               # airports, fleet, routes
-pnpm dev                                   # web: http://localhost:3000  api: http://localhost:3001/docs
+pnpm db:migrate && pnpm db:seed
+pnpm dev                       # web on :3000, API docs on :3001/docs
 ```
 
-Useful checks:
+## Tests
 
 ```bash
-pnpm typecheck && pnpm test && pnpm build
+pnpm typecheck && pnpm lint && pnpm test && pnpm build
 pnpm --filter api test:e2e
-pnpm --filter api test:db                  # against a migrated Postgres in DATABASE_URL
-curl 'http://localhost:3001/api/v1/flights/search?from=PHC&to=ACC&date=YYYY-MM-DD&pax=2'
-# Seat map and a 10-minute hold (leg ids come from search results)
-curl 'http://localhost:3001/api/v1/legs/<legId>/seatmap'
-curl -X POST http://localhost:3001/api/v1/legs/<legId>/seats/hold -H 'Content-Type: application/json' \
-  -d '{"party":{"adults":1,"infants":1},"seats":["12A"]}'
-curl -X POST http://localhost:3001/api/v1/legality/check -H 'Content-Type: application/json' \
-  -d '{"proposed":{"reportAt":"2027-01-15T06:30:00+01:00","releaseAt":"2027-01-15T20:10:00+01:00","flightMinutes":420,"segments":4}}'
+pnpm --filter api test:db      # needs a migrated Postgres in DATABASE_URL
+pnpm --filter web test:e2e     # browser tests, see below
 ```
 
-After an API contract change, regenerate the web app's types from the OpenAPI document:
+Tests go deepest where bugs hurt: the legality engine, seat inventory under load, and recovery plans.
+The browser tests book a flight, cancel it as the controller, approve the plan and check that the
+passenger is rebooked; others cover check-in, changes and refunds, crew legality and the guided tour.
+
+They start their own web app (:3100) and API (:3101) and **wipe the demo data** in their database, so
+they only accept a local one. Set it up once:
+
+```bash
+createdb skyops_e2e            # then set E2E_DATABASE_URL if it isn't skyops:skyops@localhost
+pnpm --filter web exec playwright install chromium
+# With DATABASE_URL and DIRECT_URL pointing at it:
+pnpm --filter api db:deploy && pnpm db:seed
+```
+
+After an API contract change, regenerate the web app's types:
 
 ```bash
 pnpm --filter api build && pnpm --filter api openapi:export && pnpm --filter web api:types
 ```
 
-## Demo logins
+## More
 
-The seed creates one shared account per role (`passenger@`, `agent@`, `scheduler@`, `ops@`,
-`admin@demo.skyops.test`), all with the password `skyops-demo-2027`, also listed on `/login`.
-Booking needs no account. The API uses short-lived JWT access tokens (15 min) and refresh
-tokens (7 days); errors are RFC 9457 problem details (`application/problem+json`).
+- [Operating the demo](docs/operating.md): the clock, the nightly reset, the ops feed, the bad day.
+- [Deploying](docs/deploy.md) on Vercel, Render and Neon.
+- [Demo video and script](docs/demo/README.md).
 
-Demo accounts can't change their passwords. The shared demo returns to the seed every night at
-03:00 Lagos time (`DEMO_RESET=nightly`, needs `JOBS=on`), and the admin page has a **Reset demo**
-button (`POST /api/v1/admin/demo/reset`). A reset removes bookings and registered accounts, puts
-flights back to plan and seeds again; it never touches the schema.
-
-## Business clock
-
-Every rule that depends on time (seat holds, payment and check-in windows, flight generation)
-reads one injected clock, never `new Date()`; the `skyops/no-wall-clock` lint rule fails CI
-otherwise. The header shows it as `14:35 LT · 13:35Z`. Signed in as ops or admin, you can run
-it live, at 10x or 60x, or jump to a time (`POST /api/v1/clock`). It starts as `CLOCK_MODE`
-says and goes back to that on restart.
-
-## Ops control centre
-
-Sign in as ops (`/ops`). The control centre shows alerts, a KPI strip (D15 on-time, delays,
-cancellations, average delay, load factor, passengers affected), a map of the Lagos region and the
-day's board. Click a flight for its turnaround and actions: delay (`D`), gate (`G`), move to the
-next status, divert or cancel. A delay knocks on down the aircraft's day. **Gates** shows each
-airport's gates over the day with conflicts and an auto-assign button; **Turnarounds** is a Gantt
-per aircraft with each ground task.
-
-The map polls OpenSky only while the page is open, through the API (see ADR 7). Set
-`OPENSKY_CLIENT_ID`/`OPENSKY_CLIENT_SECRET` for 4,000 credits a day instead of 400. When OpenSky is
-down or `OPS_FEED=replay`, the map plays `apps/api/replay/lagos-sample.json` (a synthetic sample;
-record real traffic with `pnpm --filter api opensky:record`). SkyOps flights are simulated from the
-schedule and labelled SIM. Updates reach the browser over Socket.IO (`/ops` namespace).
-
-## Disruption recovery
-
-Sign in as ops and open **Recovery** (`/ops/recovery`), then press **Run the bad day**. SkyOps
-cancels a morning Lagos–Abuja flight (technical fault) and delays an inbound flight by up to six
-hours (air traffic flow), with passengers who need care on board: an unaccompanied minor, a
-wheelchair passenger, Gold and Silver members, a family and two connections to Dubai.
-
-In under a second the engine checks crew, passengers and gates in parallel and proposes one plan:
-
-- **Crew** who would break their rest limits, each with a legal replacement from standby or a day off.
-- **Passengers** in rebooking order (connections, special needs, tier, fare), moved to the earliest
-  flight with seats, with alternatives; a refund or voucher when nothing arrives within 24 hours.
-- **Gates** released or re-allocated.
-
-Untick a line or pick another option, then **Approve and apply**: everything commits in one
-transaction. **Roll back** undoes it exactly until a passenger answers. The first controller to open
-a plan holds it; a plan built on data that has since changed is marked out of date and can be
-rebuilt. Passengers see their offer on their booking page (`/booking/<ref>`) and can keep the new
-flight, pick another, or take a refund or voucher. See ADR 9.
-
-## Deploy
-
-**Web on Vercel.** Import the repo with root directory `apps/web`. `apps/web/vercel.json` sets the
-install and build commands (turbo builds `@skyops/domain` before Next.js). Env: `NEXT_PUBLIC_API_URL`
-= the Render URL.
-
-**API on Render.** New Web Service from this repo, runtime Node, root directory left empty.
-
-| Setting           | Value                                                                                                                         |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Build command     | `corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm --filter api... build && pnpm --filter api db:deploy` |
-| Start command     | `pnpm --filter api start`                                                                                                     |
-| Health check path | `/health`                                                                                                                     |
-
-Env: everything under API in `.env.example` with real secrets, plus `NODE_VERSION=22` and
-`SKIP_INSTALL_DEPS=true` (so Render doesn't run its own install before Corepack picks the pinned pnpm).
-Leave `PORT` unset: Render provides it. `--prod=false` keeps devDependencies (Nest CLI, Prisma) installed when `NODE_ENV=production`. `WEB_ORIGIN` = the Vercel URL (comma-separate several).
-
-Check: `GET /health` returns `{"status":"ok"}` and `GET /ready` returns `{"status":"ready"}` once Neon answers.
-
-## Roadmap
-
-1. **Foundations:** schedule, search, seat map, booking, payment (simulated), check-in.
-2. **Crew:** rosters and the legality engine in the UI.
-3. **Ops control centre:** live map, gates, turnarounds, delay detection, KPIs.
-4. **Disruption engine:** recovery plans, approval, rollback, passenger rebooking offers.
-5. **Polish:** end-to-end tests, demo video, guided tour.
-
-Deliberately out of scope for now: overbooking, ancillaries (bags, meals), loyalty earning, multi-currency payments.
-
-## Decisions
-
-See [`docs/adr`](docs/adr) for the reasoning behind the main choices.
+**Next steps, left out on purpose:** overbooking, selling bags and meals, earning loyalty points,
+multi-currency payments, and a Nigerian (NCAA) rule set.
