@@ -4,6 +4,7 @@ import { AuthGuard } from './auth/auth.guard.js';
 import { AuthService } from './auth/auth.service.js';
 import { TokenService } from './auth/tokens.js';
 import { OutboxRelay } from './events/outbox-relay.js';
+import { NotificationsController } from './notifications/notifications.controller.js';
 
 /**
  * Platform: users and auth (JWT + roles), audit log, outbox publisher, notifications, demo reset (Phase 1).
@@ -15,7 +16,7 @@ import { OutboxRelay } from './events/outbox-relay.js';
  */
 @Global()
 @Module({
-  controllers: [AuthController],
+  controllers: [AuthController, NotificationsController],
   providers: [TokenService, AuthService, AuthGuard, OutboxRelay],
   exports: [TokenService, AuthGuard, OutboxRelay],
 })

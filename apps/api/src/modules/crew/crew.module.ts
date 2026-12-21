@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ScheduleModule } from '../schedule/index.js';
 import { CrewController } from './http/crew.controller.js';
 import { LegalityController } from './http/legality.controller.js';
+import { CrewRecoveryService } from './recovery/crew-recovery.service.js';
 import { RosterService } from './roster/roster.service.js';
 import { SwapsService } from './swaps/swaps.service.js';
 
@@ -15,7 +16,7 @@ import { SwapsService } from './swaps/swaps.service.js';
 @Module({
   imports: [ScheduleModule],
   controllers: [CrewController, LegalityController],
-  providers: [RosterService, SwapsService],
-  exports: [RosterService],
+  providers: [RosterService, SwapsService, CrewRecoveryService],
+  exports: [RosterService, CrewRecoveryService],
 })
 export class CrewModule {}

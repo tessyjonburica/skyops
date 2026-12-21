@@ -6,7 +6,8 @@
  * generates 30 days of flight legs with Y/M/K/Q fare buckets, seats and a believable load, and
  * one demo login per role.
  *
- * Phase 2 adds ~70 crew, pairings and two weeks of rosters. TODO(Phase 4): the "bad day" scenario.
+ * Phase 2 adds ~70 crew, pairings and two weeks of rosters. The "bad day" disruption is staged on
+ * demand (POST /api/v1/disruptions/bad-day, or "Run the bad day" in /ops/recovery), not seeded.
  */
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';

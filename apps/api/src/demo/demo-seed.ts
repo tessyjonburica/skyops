@@ -1,6 +1,7 @@
 import { addDays } from '@skyops/domain';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { seedCrew, wipeCrew } from '../modules/crew/index.js';
+import { wipeRecoveryPlans } from '../modules/disruption/index.js';
 import { wipeOps } from '../modules/ops/index.js';
 import { seedDemoUsers, wipePlatform } from '../modules/platform/index.js';
 import {
@@ -100,6 +101,7 @@ export async function resetDemo(
 ): Promise<ResetSummary> {
   await wipeCrew(prisma);
   const { bookings } = await wipeReservations(prisma);
+  await wipeRecoveryPlans(prisma);
   await wipeOps(prisma);
   const { users } = await wipePlatform(prisma);
   await resetFlightLegs(prisma);

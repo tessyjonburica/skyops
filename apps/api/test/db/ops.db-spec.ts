@@ -2,6 +2,7 @@ import { FixedClock } from '@skyops/domain';
 import type { PrismaService } from '../../src/database/prisma.service.js';
 import { RosterService } from '../../src/modules/crew/index.js';
 import { OpsService } from '../../src/modules/ops/index.js';
+import type { OutboxRelay } from '../../src/modules/platform/index.js';
 import { SeatInventoryService } from '../../src/modules/reservations/index.js';
 import { FlightLegsService } from '../../src/modules/schedule/index.js';
 import {
@@ -23,7 +24,8 @@ describe('ops control (database)', () => {
   const legs = new FlightLegsService(prisma, clock);
   const seats = new SeatInventoryService(prisma, legs);
   const roster = new RosterService(prisma, clock, legs);
-  const ops = new OpsService(prisma, clock, legs, seats, roster);
+  const relay = { nudge: () => undefined } as unknown as OutboxRelay;
+  const ops = new OpsService(prisma, clock, legs, seats, roster, relay);
   const flights = ['SKO9901', 'SKO9902', 'SKO9903', 'SKO9904'];
   const ids: Record<string, string> = {};
   const z = (hhmm: string) => new Date(`2027-05-03T${hhmm}:00Z`);
