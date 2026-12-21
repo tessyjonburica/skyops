@@ -1,12 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
   CircleAlert,
+  ClipboardList,
   Info,
   Loader2,
   OctagonAlert,
@@ -15,7 +17,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { addDays, localDate, type LegStatus } from '@skyops/domain';
-import type { OpsAlert, OpsKpis, OpsLeg } from '@/lib/api/types';
+import type { OpsAlert, OpsKpis, OpsLeg, RecoveryPlanSummary } from '@/lib/api/types';
 import { useBusinessNow } from '@/lib/business-clock';
 import { useCrewData as useStaffData } from '@/lib/crew-api';
 import { formatDay } from '@/lib/format';
@@ -63,11 +65,15 @@ export function OpsCentre() {
   const [board, reloadBoard] = useStaffData<OpsLeg[]>(base && `/api/v1/ops/legs${base}`);
   const [kpis, reloadKpis] = useStaffData<OpsKpis>(base && `/api/v1/ops/kpis${base}`);
   const [alerts, reloadAlerts] = useStaffData<OpsAlert[]>(base && `/api/v1/ops/alerts${base}`);
+  const [waiting, reloadWaiting] = useStaffData<RecoveryPlanSummary[]>(
+    allowed ? '/api/v1/recovery-plans?status=PROPOSED' : null,
+  );
   const reloadAll = useCallback(() => {
     reloadBoard();
     reloadKpis();
     reloadAlerts();
-  }, [reloadBoard, reloadKpis, reloadAlerts]);
+    reloadWaiting();
+  }, [reloadBoard, reloadKpis, reloadAlerts, reloadWaiting]);
 
   // Changes pushed over the socket arrive in bursts (a delay knocks on); refetch once.
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -162,6 +168,20 @@ export function OpsCentre() {
         <FeedLine state={state} feed={feed} />
       </div>
 
+      {waiting.kind === 'ready' && waiting.data.length > 0 && (
+        <Link
+          href={
+            waiting.data.length === 1 ? `/ops/recovery/${waiting.data[0]!.id}` : '/ops/recovery'
+          }
+          className="flex items-center gap-2 rounded-xl border border-status-delayed/50 bg-status-delayed/10 px-4 py-2 text-sm font-medium text-status-delayed hover:bg-status-delayed/20"
+        >
+          <ClipboardList aria-hidden className="size-4" />
+          {waiting.data.length === 1
+            ? 'A recovery plan is waiting for review'
+            : `${waiting.data.length} recovery plans are waiting for review`}
+          <ChevronRight aria-hidden className="ml-auto size-4" />
+        </Link>
+      )}
       <AlertRail
         alerts={alerts.kind === 'ready' ? alerts.data : []}
         onSelect={(legId) => setParams({ leg: legId })}

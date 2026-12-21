@@ -20,6 +20,12 @@ const LABELS: Record<string, string> = {
   'booking.cancel_quote': 'Cancellation priced with the fare rules',
   'booking.expired': 'Not paid in time, seats released',
   'booking.disrupted': 'Disrupted by the airline',
+  'booking.rebooked': 'Moved to a new flight by the airline',
+  'booking.disrupted_no_flight': 'No flight in time: refund or voucher offered',
+  'booking.offer_answered': 'Rebooking choice made',
+  'booking.disruption_refund': 'Refund issued after a disruption',
+  'booking.voucher_issued': 'Travel voucher issued',
+  'booking.status_changed': 'Booking status updated by the airline',
   'payment.failed': 'Payment declined',
 };
 

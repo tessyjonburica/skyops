@@ -145,6 +145,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/notifications': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My notifications, newest first */
+    get: operations['NotificationsController_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/notifications/{id}/read': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mark a notification read */
+    post: operations['NotificationsController_read'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/flights/search': {
     parameters: {
       query?: never;
@@ -427,6 +461,43 @@ export interface paths {
      * @description Fees follow the fare rules; involuntary changes (disrupted bookings) are free. Seats are assigned together from the front.
      */
     post: operations['ManageBookingController_change'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/bookings/{locator}/offers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Rebooking offers on a booking */
+    get: operations['OffersController_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/bookings/{locator}/offers/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Answer a rebooking offer
+     * @description Keep the proposed flight, pick one of the alternatives, or take a refund or a voucher. Involuntary, so it is always free.
+     */
+    post: operations['OffersController_respond'];
     delete?: never;
     options?: never;
     head?: never;
@@ -876,6 +947,177 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/recovery-plans': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Recovery plans, newest first */
+    get: operations['DisruptionController_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/disruptions/{id}/plan': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Proposed recovery plan for a disruption
+     * @description Builds it if the disruption has none yet.
+     */
+    get: operations['DisruptionController_forDisruption'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/recovery-plans/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A recovery plan, read-only (does not lock it) */
+    get: operations['DisruptionController_view'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/recovery-plans/{id}/open': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Open a plan for review
+     * @description Locks a proposed plan to you, so two controllers can't apply it at once. The lock lapses after 15 minutes; opening again renews it.
+     */
+    post: operations['DisruptionController_open'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/recovery-plans/{id}/release': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Let go of a plan you opened */
+    post: operations['DisruptionController_release'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/recovery-plans/{id}/approve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve and apply a plan
+     * @description Applies every included line in one transaction: crew replacements, rebookings with offers to the passengers, and gate changes. Leave lines out with `exclude`, or pick another option with `choices`. Refused if someone else has the plan open; a plan whose data changed since it was built is marked STALE.
+     */
+    post: operations['DisruptionController_approve'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/recovery-plans/{id}/rollback': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Roll an applied plan back
+     * @description Restores the stored before-state in one transaction. Refused once a passenger has answered an offer or a flight in the plan has left.
+     */
+    post: operations['DisruptionController_rollback'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/recovery-plans/{id}/regenerate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Build a fresh plan from the current data
+     * @description For a stale plan, or to start over. The old plan is discarded.
+     */
+    post: operations['DisruptionController_regenerate'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/disruptions/bad-day': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Run the seeded bad-day scenario
+     * @description Cancels a departure a few hours ahead (with ticketed passengers on it) and delays another long enough to time a crew member out, as one incident with one recovery plan.
+     */
+    post: operations['DisruptionController_runBadDay'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/demo/reset': {
     parameters: {
       query?: never;
@@ -962,6 +1204,17 @@ export interface components {
     ChangePasswordRequestDto: {
       currentPassword: string;
       newPassword: string;
+    };
+    NotificationDto: {
+      /** Format: uuid */
+      id: string;
+      /** @example rebooking.offer */
+      type: string;
+      body: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      readAt: string | null;
     };
     /** @enum {string} */
     LegStatus:
@@ -1537,6 +1790,77 @@ export interface components {
       booking: components['schemas']['BookingViewDto'];
       quote: components['schemas']['ChangeQuoteDto'];
     };
+    JourneyFlightDto: {
+      /** Format: uuid */
+      legId: string;
+      /** @example SKO101 */
+      flightNo: string;
+      /** @example LOS */
+      origin: string;
+      /** @example ABV */
+      destination: string;
+      /** Format: date-time */
+      std: string;
+      /** Format: date-time */
+      sta: string;
+    };
+    RebookJourneyDto: {
+      legIds: string[];
+      flights: components['schemas']['JourneyFlightDto'][];
+      /** Format: date-time */
+      arrival: string;
+      /** @example LOS */
+      via: string | null;
+    };
+    /** @enum {string} */
+    OfferChoice: 'ACCEPT_PROPOSED' | 'ALTERNATIVE' | 'REFUND' | 'VOUCHER';
+    PaxPassengerDto: {
+      /** Format: uuid */
+      passengerId: string;
+      /** @example Chiamaka Obi */
+      name: string;
+      /** @enum {string} */
+      type: 'ADT' | 'CHD' | 'INF';
+    };
+    RebookingOfferDto: {
+      /** Format: uuid */
+      id: string;
+      /** @example K7XQ2M */
+      locator: string;
+      /** @example SKO104 LOS–ABV cancelled: aircraft technical fault */
+      reason: string;
+      from: components['schemas']['RebookJourneyDto'];
+      proposed: components['schemas']['RebookJourneyDto'] | null;
+      alternatives: components['schemas']['RebookJourneyDto'][];
+      /** @example 4550000 */
+      refundMinor: number;
+      /** @example 5460000 */
+      voucherMinor: number;
+      /** @example NGN */
+      currency: string;
+      /** Format: date-time */
+      deadline: string;
+      /** @enum {string} */
+      defaultChoice: 'ACCEPT_PROPOSED' | 'REFUND';
+      choice: components['schemas']['OfferChoice'] | null;
+      chosen: components['schemas']['RebookJourneyDto'] | null;
+      /** Format: date-time */
+      respondedAt: string | null;
+      passengers: components['schemas']['PaxPassengerDto'][];
+    };
+    OfferResponseDto: {
+      /**
+       * @description Last name on the booking (not needed for staff)
+       * @example Obi
+       */
+      lastName?: string;
+      choice: components['schemas']['OfferChoice'];
+      /**
+       * @description For ALTERNATIVE: index into alternatives
+       * @example 0
+       */
+      alternative?: number;
+    };
     /** @enum {string} */
     CrewRank: 'CAPTAIN' | 'FIRST_OFFICER' | 'PURSER' | 'CABIN_CREW';
     CrewMemberDto: {
@@ -2094,6 +2418,231 @@ export interface components {
       feed: components['schemas']['FeedStatusDto'];
       positions: components['schemas']['PositionDto'][];
     };
+    /** @enum {string} */
+    RecoveryPlanStatus: 'PROPOSED' | 'APPROVED' | 'APPLIED' | 'ROLLED_BACK' | 'STALE' | 'DISCARDED';
+    /** @enum {string} */
+    DisruptionType: 'DELAY' | 'CANCEL' | 'DIVERT';
+    DisruptionDto: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      legId: string;
+      /** @example SKO104 */
+      flightNo: string;
+      /** @example LOS–ABV */
+      route: string;
+      type: components['schemas']['DisruptionType'];
+      /** @example 240 */
+      minutes: number | null;
+      /** @example ACC */
+      divertTo: string | null;
+      /** @example Aircraft technical fault (AOG) */
+      cause: string;
+      /** @enum {string} */
+      source: 'MANUAL' | 'DETECTED';
+      /** Format: date-time */
+      createdAt: string;
+    };
+    PlanCountsDto: {
+      crew: number;
+      passengers: number;
+      gates: number;
+      unresolved: number;
+    };
+    RecoveryPlanSummaryDto: {
+      /** Format: uuid */
+      id: string;
+      status: components['schemas']['RecoveryPlanStatus'];
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      appliedAt: string | null;
+      disruptions: components['schemas']['DisruptionDto'][];
+      counts: components['schemas']['PlanCountsDto'];
+    };
+    CrewFromDto: {
+      /** Format: uuid */
+      crewId: string;
+      /** @example Amaka Nwosu */
+      name: string;
+      /** @example SK1004 */
+      staffNo: string;
+      rank: components['schemas']['CrewRank'];
+      verdict: components['schemas']['LegalityVerdict'];
+      reason: string;
+    };
+    CrewFindingDto: {
+      /** @example rest-before-duty */
+      rule: string;
+      message: string;
+    };
+    CrewOptionDto: {
+      /** Format: uuid */
+      crewId: string;
+      /** @example Amaka Nwosu */
+      name: string;
+      /** @example SK1004 */
+      staffNo: string;
+      rank: components['schemas']['CrewRank'];
+      /** @enum {string} */
+      source: 'STANDBY' | 'DAY_OFF';
+      /** Format: uuid */
+      freedAssignmentId: string;
+      /** @enum {string} */
+      verdict: 'LEGAL' | 'WARNING';
+      findings: components['schemas']['CrewFindingDto'][];
+    };
+    CrewLineDto: {
+      id: string;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: 'CREW';
+      /** @enum {string} */
+      status: 'PROPOSED' | 'UNRESOLVED';
+      /** Format: uuid */
+      assignmentId: string;
+      /** Format: uuid */
+      pairingId: string;
+      /** @example SKO100-20270115 */
+      pairingCode: string;
+      flightNos: string[];
+      from: components['schemas']['CrewFromDto'];
+      options: components['schemas']['CrewOptionDto'][];
+      unresolvedOptions: string[];
+    };
+    PaxLineDto: {
+      id: string;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: 'PAX';
+      /** @enum {string} */
+      status: 'PROPOSED' | 'UNRESOLVED';
+      /** Format: uuid */
+      bookingId: string;
+      /** @example K7XQ2M */
+      locator: string;
+      /** @example 1 */
+      priority: number;
+      /**
+       * @example [
+       *       "Tight connection",
+       *       "Gold"
+       *     ]
+       */
+      reasons: string[];
+      passengers: components['schemas']['PaxPassengerDto'][];
+      segmentIds: string[];
+      /** Format: uuid */
+      disruptedLegId: string;
+      from: components['schemas']['RebookJourneyDto'];
+      options: components['schemas']['RebookJourneyDto'][];
+      split: boolean;
+      refundMinor: number;
+      voucherMinor: number;
+      /** @example NGN */
+      currency: string;
+    };
+    GateLineDto: {
+      id: string;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: 'GATE';
+      /** @enum {string} */
+      status: 'PROPOSED';
+      /** Format: uuid */
+      legId: string;
+      /** @example SKO100 */
+      flightNo: string;
+      /** @example LOS */
+      airport: string;
+      /** @example D2 */
+      fromGate: string | null;
+      /** @example D4 */
+      toGate: string | null;
+      /** Format: uuid */
+      toGateId: string | null;
+      reason: string;
+    };
+    PlanTimingsDto: {
+      crewMs: number;
+      paxMs: number;
+      gateMs: number;
+      totalMs: number;
+    };
+    PlanUserDto: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+    };
+    RecoveryPlanDto: {
+      /** Format: uuid */
+      id: string;
+      status: components['schemas']['RecoveryPlanStatus'];
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      appliedAt: string | null;
+      disruptions: components['schemas']['DisruptionDto'][];
+      counts: components['schemas']['PlanCountsDto'];
+      /** @description Data version the plan was built on; send it back to approve. */
+      basedOnVersion: number;
+      lines: (
+        | components['schemas']['CrewLineDto']
+        | components['schemas']['PaxLineDto']
+        | components['schemas']['GateLineDto']
+      )[];
+      timings: components['schemas']['PlanTimingsDto'];
+      lockedBy: components['schemas']['PlanUserDto'] | null;
+      lockedByMe: boolean;
+      approvedBy: components['schemas']['PlanUserDto'] | null;
+      /** Format: date-time */
+      rolledBackAt: string | null;
+      rollbackBlockedReason: string | null;
+    };
+    ApprovePlanRequestDto: {
+      /** @description basedOnVersion of the plan you reviewed */
+      basedOnVersion: number;
+      /** @description Line ids to leave out */
+      exclude?: string[];
+      /**
+       * @description Line id → option index to use instead of the first
+       * @example {
+       *       "crew-1a2b3c4d": 1
+       *     }
+       */
+      choices?: {
+        [key: string]: number;
+      };
+    };
+    PlanIdDto: {
+      /** Format: uuid */
+      id: string;
+    };
+    FlightRefDto: {
+      /** Format: uuid */
+      legId: string;
+      flightNo: string;
+    };
+    DelayedRefDto: {
+      /** Format: uuid */
+      legId: string;
+      flightNo: string;
+      minutes: number;
+    };
+    BadDayResultDto: {
+      /** Format: uuid */
+      planId: string | null;
+      disruptionIds: string[];
+      cancelled: components['schemas']['FlightRefDto'];
+      delayed: components['schemas']['DelayedRefDto'];
+      bookingsCreated: number;
+    };
     DemoResetResultDto: {
       /** Format: date */
       firstDate: string;
@@ -2348,6 +2897,58 @@ export interface operations {
         content: {
           'application/json': components['schemas']['AuthUserDto'];
         };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  NotificationsController_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NotificationDto'][];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  NotificationsController_read: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Missing or invalid access token */
       401: {
@@ -2880,6 +3481,83 @@ export interface operations {
         content?: never;
       };
       /** @description Too late, checked in, connecting, sold out or the price changed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Too many lookups from this address */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OffersController_list: {
+    parameters: {
+      query?: {
+        lastName?: unknown;
+      };
+      header?: never;
+      path: {
+        locator: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RebookingOfferDto'][];
+        };
+      };
+      /** @description No booking with that reference and last name */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Too many lookups from this address */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OffersController_respond: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        locator: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['OfferResponseDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RebookingOfferDto'];
+        };
+      };
+      /** @description Already answered, deadline passed, or the flight filled up */
       409: {
         headers: {
           [name: string]: unknown;
@@ -3885,6 +4563,356 @@ export interface operations {
       };
       /** @description Needs OPS_CONTROLLER or ADMIN */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  DisruptionController_list: {
+    parameters: {
+      query?: {
+        status?: unknown;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RecoveryPlanSummaryDto'][];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  DisruptionController_forDisruption: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RecoveryPlanDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such disruption */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  DisruptionController_view: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RecoveryPlanDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such plan */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  DisruptionController_open: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RecoveryPlanDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  DisruptionController_release: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  DisruptionController_approve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ApprovePlanRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RecoveryPlanDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Locked by another controller, stale, already applied, or a line no longer works */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  DisruptionController_rollback: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RecoveryPlanDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not applied, or can no longer be undone */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  DisruptionController_regenerate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PlanIdDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  DisruptionController_runBadDay: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BadDayResultDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No suitable flights ahead on the clock */
+      409: {
         headers: {
           [name: string]: unknown;
         };

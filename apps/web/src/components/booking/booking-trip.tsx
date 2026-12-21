@@ -15,6 +15,7 @@ import { BookingStatusBadge } from './booking-status';
 import { BookingHistory } from './booking-history';
 import { CheckInPanel } from './checkin-panel';
 import { ManagePanel } from './manage-panel';
+import { OfferCards } from './offer-card';
 import { PayPanel } from './pay-panel';
 
 type State =
@@ -100,6 +101,7 @@ export function BookingTrip({
         {(booking.status === 'TICKETED' || booking.status === 'CHECKED_IN') && (
           <CheckInPanel booking={booking} />
         )}
+        <OfferCards booking={booking} onDone={reload} />
         <ManagePanel booking={booking} onDone={reload} />
         {actions?.(booking, reload)}
       </TripCard>

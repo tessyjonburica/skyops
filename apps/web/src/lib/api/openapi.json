@@ -247,6 +247,68 @@
         "tags": ["auth"]
       }
     },
+    "/api/v1/notifications": {
+      "get": {
+        "operationId": "NotificationsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My notifications, newest first",
+        "tags": ["notifications"]
+      }
+    },
+    "/api/v1/notifications/{id}/read": {
+      "post": {
+        "operationId": "NotificationsController_read",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark a notification read",
+        "tags": ["notifications"]
+      }
+    },
     "/api/v1/flights/search": {
       "get": {
         "description": "One-way or return. Direct flights plus one-stop connections through LOS. Prices are the cheapest fare with enough seats for the whole party.",
@@ -979,6 +1041,119 @@
           }
         ],
         "summary": "Move everyone on one flight to another flight on the same route",
+        "tags": ["reservations"]
+      }
+    },
+    "/api/v1/bookings/{locator}/offers": {
+      "get": {
+        "operationId": "OffersController_list",
+        "parameters": [
+          {
+            "name": "locator",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "K7XQ2M",
+              "type": "string"
+            }
+          },
+          {
+            "name": "lastName",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "Obi"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RebookingOfferDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No booking with that reference and last name"
+          },
+          "429": {
+            "description": "Too many lookups from this address"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rebooking offers on a booking",
+        "tags": ["reservations"]
+      }
+    },
+    "/api/v1/bookings/{locator}/offers/{id}": {
+      "post": {
+        "description": "Keep the proposed flight, pick one of the alternatives, or take a refund or a voucher. Involuntary, so it is always free.",
+        "operationId": "OffersController_respond",
+        "parameters": [
+          {
+            "name": "locator",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "K7XQ2M",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferResponseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RebookingOfferDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already answered, deadline passed, or the flight filled up"
+          },
+          "429": {
+            "description": "Too many lookups from this address"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Answer a rebooking offer",
         "tags": ["reservations"]
       }
     },
@@ -2175,6 +2350,391 @@
         "tags": ["ops"]
       }
     },
+    "/api/v1/recovery-plans": {
+      "get": {
+        "operationId": "DisruptionController_list",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "PROPOSED"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecoveryPlanSummaryDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs OPS_CONTROLLER or ADMIN"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Recovery plans, newest first",
+        "tags": ["disruption"]
+      }
+    },
+    "/api/v1/disruptions/{id}/plan": {
+      "get": {
+        "description": "Builds it if the disruption has none yet.",
+        "operationId": "DisruptionController_forDisruption",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryPlanDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs OPS_CONTROLLER or ADMIN"
+          },
+          "404": {
+            "description": "No such disruption"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Proposed recovery plan for a disruption",
+        "tags": ["disruption"]
+      }
+    },
+    "/api/v1/recovery-plans/{id}": {
+      "get": {
+        "operationId": "DisruptionController_view",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryPlanDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs OPS_CONTROLLER or ADMIN"
+          },
+          "404": {
+            "description": "No such plan"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A recovery plan, read-only (does not lock it)",
+        "tags": ["disruption"]
+      }
+    },
+    "/api/v1/recovery-plans/{id}/open": {
+      "post": {
+        "description": "Locks a proposed plan to you, so two controllers can't apply it at once. The lock lapses after 15 minutes; opening again renews it.",
+        "operationId": "DisruptionController_open",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryPlanDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs OPS_CONTROLLER or ADMIN"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Open a plan for review",
+        "tags": ["disruption"]
+      }
+    },
+    "/api/v1/recovery-plans/{id}/release": {
+      "post": {
+        "operationId": "DisruptionController_release",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs OPS_CONTROLLER or ADMIN"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Let go of a plan you opened",
+        "tags": ["disruption"]
+      }
+    },
+    "/api/v1/recovery-plans/{id}/approve": {
+      "post": {
+        "description": "Applies every included line in one transaction: crew replacements, rebookings with offers to the passengers, and gate changes. Leave lines out with `exclude`, or pick another option with `choices`. Refused if someone else has the plan open; a plan whose data changed since it was built is marked STALE.",
+        "operationId": "DisruptionController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovePlanRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryPlanDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs OPS_CONTROLLER or ADMIN"
+          },
+          "409": {
+            "description": "Locked by another controller, stale, already applied, or a line no longer works"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approve and apply a plan",
+        "tags": ["disruption"]
+      }
+    },
+    "/api/v1/recovery-plans/{id}/rollback": {
+      "post": {
+        "description": "Restores the stored before-state in one transaction. Refused once a passenger has answered an offer or a flight in the plan has left.",
+        "operationId": "DisruptionController_rollback",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryPlanDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs OPS_CONTROLLER or ADMIN"
+          },
+          "409": {
+            "description": "Not applied, or can no longer be undone"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Roll an applied plan back",
+        "tags": ["disruption"]
+      }
+    },
+    "/api/v1/recovery-plans/{id}/regenerate": {
+      "post": {
+        "description": "For a stale plan, or to start over. The old plan is discarded.",
+        "operationId": "DisruptionController_regenerate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanIdDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs OPS_CONTROLLER or ADMIN"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Build a fresh plan from the current data",
+        "tags": ["disruption"]
+      }
+    },
+    "/api/v1/disruptions/bad-day": {
+      "post": {
+        "description": "Cancels a departure a few hours ahead (with ticketed passengers on it) and delays another long enough to time a crew member out, as one incident with one recovery plan.",
+        "operationId": "DisruptionController_runBadDay",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadDayResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Needs OPS_CONTROLLER or ADMIN"
+          },
+          "409": {
+            "description": "No suitable flights ahead on the clock"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Run the seeded bad-day scenario",
+        "tags": ["disruption"]
+      }
+    },
     "/api/v1/admin/demo/reset": {
       "post": {
         "description": "Removes every booking and registered account, puts flights back to plan and seeds again. The schema is untouched. Also runs nightly.",
@@ -2376,6 +2936,32 @@
           }
         },
         "required": ["currentPassword", "newPassword"]
+      },
+      "NotificationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "example": "rebooking.offer"
+          },
+          "body": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": ["id", "type", "body", "createdAt", "readAt"]
       },
       "LegStatus": {
         "type": "string",
@@ -3828,6 +4414,208 @@
           }
         },
         "required": ["booking", "quote"]
+      },
+      "JourneyFlightDto": {
+        "type": "object",
+        "properties": {
+          "legId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flightNo": {
+            "type": "string",
+            "example": "SKO101"
+          },
+          "origin": {
+            "type": "string",
+            "example": "LOS"
+          },
+          "destination": {
+            "type": "string",
+            "example": "ABV"
+          },
+          "std": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sta": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": ["legId", "flightNo", "origin", "destination", "std", "sta"]
+      },
+      "RebookJourneyDto": {
+        "type": "object",
+        "properties": {
+          "legIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "flights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JourneyFlightDto"
+            }
+          },
+          "arrival": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "via": {
+            "type": "string",
+            "nullable": true,
+            "example": "LOS"
+          }
+        },
+        "required": ["legIds", "flights", "arrival", "via"]
+      },
+      "OfferChoice": {
+        "type": "string",
+        "enum": ["ACCEPT_PROPOSED", "ALTERNATIVE", "REFUND", "VOUCHER"]
+      },
+      "PaxPassengerDto": {
+        "type": "object",
+        "properties": {
+          "passengerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Chiamaka Obi"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["ADT", "CHD", "INF"]
+          }
+        },
+        "required": ["passengerId", "name", "type"]
+      },
+      "RebookingOfferDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locator": {
+            "type": "string",
+            "example": "K7XQ2M"
+          },
+          "reason": {
+            "type": "string",
+            "example": "SKO104 LOS–ABV cancelled: aircraft technical fault"
+          },
+          "from": {
+            "$ref": "#/components/schemas/RebookJourneyDto"
+          },
+          "proposed": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RebookJourneyDto"
+              }
+            ]
+          },
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RebookJourneyDto"
+            }
+          },
+          "refundMinor": {
+            "type": "number",
+            "example": 4550000
+          },
+          "voucherMinor": {
+            "type": "number",
+            "example": 5460000
+          },
+          "currency": {
+            "type": "string",
+            "example": "NGN"
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "defaultChoice": {
+            "type": "string",
+            "enum": ["ACCEPT_PROPOSED", "REFUND"]
+          },
+          "choice": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OfferChoice"
+              }
+            ]
+          },
+          "chosen": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RebookJourneyDto"
+              }
+            ]
+          },
+          "respondedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "passengers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaxPassengerDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "locator",
+          "reason",
+          "from",
+          "proposed",
+          "alternatives",
+          "refundMinor",
+          "voucherMinor",
+          "currency",
+          "deadline",
+          "defaultChoice",
+          "choice",
+          "chosen",
+          "respondedAt",
+          "passengers"
+        ]
+      },
+      "OfferResponseDto": {
+        "type": "object",
+        "properties": {
+          "lastName": {
+            "type": "string",
+            "example": "Obi",
+            "description": "Last name on the booking (not needed for staff)"
+          },
+          "choice": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OfferChoice"
+              }
+            ]
+          },
+          "alternative": {
+            "type": "number",
+            "example": 0,
+            "description": "For ALTERNATIVE: index into alternatives"
+          }
+        },
+        "required": ["choice"]
       },
       "CrewRank": {
         "type": "string",
@@ -5458,6 +6246,673 @@
           }
         },
         "required": ["at", "feed", "positions"]
+      },
+      "RecoveryPlanStatus": {
+        "type": "string",
+        "enum": ["PROPOSED", "APPROVED", "APPLIED", "ROLLED_BACK", "STALE", "DISCARDED"]
+      },
+      "DisruptionType": {
+        "type": "string",
+        "enum": ["DELAY", "CANCEL", "DIVERT"]
+      },
+      "DisruptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "legId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flightNo": {
+            "type": "string",
+            "example": "SKO104"
+          },
+          "route": {
+            "type": "string",
+            "example": "LOS–ABV"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DisruptionType"
+              }
+            ]
+          },
+          "minutes": {
+            "type": "number",
+            "nullable": true,
+            "example": 240
+          },
+          "divertTo": {
+            "type": "string",
+            "nullable": true,
+            "example": "ACC"
+          },
+          "cause": {
+            "type": "string",
+            "example": "Aircraft technical fault (AOG)"
+          },
+          "source": {
+            "type": "string",
+            "enum": ["MANUAL", "DETECTED"]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "legId",
+          "flightNo",
+          "route",
+          "type",
+          "minutes",
+          "divertTo",
+          "cause",
+          "source",
+          "createdAt"
+        ]
+      },
+      "PlanCountsDto": {
+        "type": "object",
+        "properties": {
+          "crew": {
+            "type": "number"
+          },
+          "passengers": {
+            "type": "number"
+          },
+          "gates": {
+            "type": "number"
+          },
+          "unresolved": {
+            "type": "number"
+          }
+        },
+        "required": ["crew", "passengers", "gates", "unresolved"]
+      },
+      "RecoveryPlanSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecoveryPlanStatus"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "appliedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "disruptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DisruptionDto"
+            }
+          },
+          "counts": {
+            "$ref": "#/components/schemas/PlanCountsDto"
+          }
+        },
+        "required": ["id", "status", "createdAt", "appliedAt", "disruptions", "counts"]
+      },
+      "CrewFromDto": {
+        "type": "object",
+        "properties": {
+          "crewId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Amaka Nwosu"
+          },
+          "staffNo": {
+            "type": "string",
+            "example": "SK1004"
+          },
+          "rank": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewRank"
+              }
+            ]
+          },
+          "verdict": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LegalityVerdict"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": ["crewId", "name", "staffNo", "rank", "verdict", "reason"]
+      },
+      "CrewFindingDto": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string",
+            "example": "rest-before-duty"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": ["rule", "message"]
+      },
+      "CrewOptionDto": {
+        "type": "object",
+        "properties": {
+          "crewId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Amaka Nwosu"
+          },
+          "staffNo": {
+            "type": "string",
+            "example": "SK1004"
+          },
+          "rank": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CrewRank"
+              }
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": ["STANDBY", "DAY_OFF"]
+          },
+          "freedAssignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": ["LEGAL", "WARNING"]
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewFindingDto"
+            }
+          }
+        },
+        "required": [
+          "crewId",
+          "name",
+          "staffNo",
+          "rank",
+          "source",
+          "freedAssignmentId",
+          "verdict",
+          "findings"
+        ]
+      },
+      "CrewLineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["CREW"]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["PROPOSED", "UNRESOLVED"]
+          },
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pairingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pairingCode": {
+            "type": "string",
+            "example": "SKO100-20270115"
+          },
+          "flightNos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "from": {
+            "$ref": "#/components/schemas/CrewFromDto"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewOptionDto"
+            }
+          },
+          "unresolvedOptions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "assignmentId",
+          "pairingId",
+          "pairingCode",
+          "flightNos",
+          "from",
+          "options",
+          "unresolvedOptions"
+        ]
+      },
+      "PaxLineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["PAX"]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["PROPOSED", "UNRESOLVED"]
+          },
+          "bookingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locator": {
+            "type": "string",
+            "example": "K7XQ2M"
+          },
+          "priority": {
+            "type": "number",
+            "example": 1
+          },
+          "reasons": {
+            "example": ["Tight connection", "Gold"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "passengers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaxPassengerDto"
+            }
+          },
+          "segmentIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "disruptedLegId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from": {
+            "$ref": "#/components/schemas/RebookJourneyDto"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RebookJourneyDto"
+            }
+          },
+          "split": {
+            "type": "boolean"
+          },
+          "refundMinor": {
+            "type": "number"
+          },
+          "voucherMinor": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string",
+            "example": "NGN"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "bookingId",
+          "locator",
+          "priority",
+          "reasons",
+          "passengers",
+          "segmentIds",
+          "disruptedLegId",
+          "from",
+          "options",
+          "split",
+          "refundMinor",
+          "voucherMinor",
+          "currency"
+        ]
+      },
+      "GateLineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["GATE"]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["PROPOSED"]
+          },
+          "legId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flightNo": {
+            "type": "string",
+            "example": "SKO100"
+          },
+          "airport": {
+            "type": "string",
+            "example": "LOS"
+          },
+          "fromGate": {
+            "type": "string",
+            "nullable": true,
+            "example": "D2"
+          },
+          "toGate": {
+            "type": "string",
+            "nullable": true,
+            "example": "D4"
+          },
+          "toGateId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "legId",
+          "flightNo",
+          "airport",
+          "fromGate",
+          "toGate",
+          "toGateId",
+          "reason"
+        ]
+      },
+      "PlanTimingsDto": {
+        "type": "object",
+        "properties": {
+          "crewMs": {
+            "type": "number"
+          },
+          "paxMs": {
+            "type": "number"
+          },
+          "gateMs": {
+            "type": "number"
+          },
+          "totalMs": {
+            "type": "number"
+          }
+        },
+        "required": ["crewMs", "paxMs", "gateMs", "totalMs"]
+      },
+      "PlanUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "name"]
+      },
+      "RecoveryPlanDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecoveryPlanStatus"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "appliedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "disruptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DisruptionDto"
+            }
+          },
+          "counts": {
+            "$ref": "#/components/schemas/PlanCountsDto"
+          },
+          "basedOnVersion": {
+            "type": "number",
+            "description": "Data version the plan was built on; send it back to approve."
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/CrewLineDto"
+                },
+                {
+                  "$ref": "#/components/schemas/PaxLineDto"
+                },
+                {
+                  "$ref": "#/components/schemas/GateLineDto"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "CREW": "#/components/schemas/CrewLineDto",
+                  "PAX": "#/components/schemas/PaxLineDto",
+                  "GATE": "#/components/schemas/GateLineDto"
+                }
+              }
+            }
+          },
+          "timings": {
+            "$ref": "#/components/schemas/PlanTimingsDto"
+          },
+          "lockedBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanUserDto"
+              }
+            ]
+          },
+          "lockedByMe": {
+            "type": "boolean"
+          },
+          "approvedBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanUserDto"
+              }
+            ]
+          },
+          "rolledBackAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "rollbackBlockedReason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "createdAt",
+          "appliedAt",
+          "disruptions",
+          "counts",
+          "basedOnVersion",
+          "lines",
+          "timings",
+          "lockedBy",
+          "lockedByMe",
+          "approvedBy",
+          "rolledBackAt",
+          "rollbackBlockedReason"
+        ]
+      },
+      "ApprovePlanRequestDto": {
+        "type": "object",
+        "properties": {
+          "basedOnVersion": {
+            "type": "number",
+            "description": "basedOnVersion of the plan you reviewed"
+          },
+          "exclude": {
+            "description": "Line ids to leave out",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "choices": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Line id → option index to use instead of the first",
+            "example": {
+              "crew-1a2b3c4d": 1
+            }
+          }
+        },
+        "required": ["basedOnVersion"]
+      },
+      "PlanIdDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": ["id"]
+      },
+      "FlightRefDto": {
+        "type": "object",
+        "properties": {
+          "legId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flightNo": {
+            "type": "string"
+          }
+        },
+        "required": ["legId", "flightNo"]
+      },
+      "DelayedRefDto": {
+        "type": "object",
+        "properties": {
+          "legId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flightNo": {
+            "type": "string"
+          },
+          "minutes": {
+            "type": "number"
+          }
+        },
+        "required": ["legId", "flightNo", "minutes"]
+      },
+      "BadDayResultDto": {
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "disruptionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cancelled": {
+            "$ref": "#/components/schemas/FlightRefDto"
+          },
+          "delayed": {
+            "$ref": "#/components/schemas/DelayedRefDto"
+          },
+          "bookingsCreated": {
+            "type": "number"
+          }
+        },
+        "required": ["planId", "disruptionIds", "cancelled", "delayed", "bookingsCreated"]
       },
       "DemoResetResultDto": {
         "type": "object",
