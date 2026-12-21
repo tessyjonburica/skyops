@@ -11,6 +11,22 @@ import {
   type LegSummary,
 } from './flight-legs.js';
 import { delayLeg, type LegDelay } from './leg-delay.js';
+import {
+  assignHorizonTails,
+  changeLegStatus,
+  findOpsLegs,
+  getOpsLeg,
+  listFleet,
+  listGates,
+  setArrivalEstimate,
+  setLegEstimates,
+  setLegGates,
+  type EstimateChange,
+  type GateAssignment,
+  type OpsLegFilter,
+  type OpsLegRow,
+  type StatusChange,
+} from './ops-legs.js';
 
 /** Schedule's public service for dated flight legs. Other modules use this, never the table. */
 @Injectable()
@@ -37,6 +53,63 @@ export class FlightLegsService {
   /** Delays a leg (ops). Writes the audit row and a `leg.delayed` outbox event with it. */
   delay(d: Omit<LegDelay, 'at'>) {
     return delayLeg(this.prisma, { ...d, at: this.clock.now() });
+  }
+
+  // ─── Operations (Phase 3) ───────────────────────────────────────────
+
+  /** Legs with tail, gate and version, for the ops board. */
+  opsLegs(filter: OpsLegFilter): Promise<OpsLegRow[]> {
+    return findOpsLegs(this.prisma, filter);
+  }
+
+  opsLeg(id: string): Promise<OpsLegRow> {
+    return getOpsLeg(this.prisma, id);
+  }
+
+  gates(airport?: string) {
+    return listGates(this.prisma, airport);
+  }
+
+  fleet() {
+    return listFleet(this.prisma);
+  }
+
+  /** Tail rotations for legs without one, in the date range. */
+  assignTails(fromDate: string, toDate: string) {
+    return assignHorizonTails(this.prisma, fromDate, toDate);
+  }
+
+  /** Moves a leg through its lifecycle (time from the injected clock). */
+  changeStatus(c: Omit<StatusChange, 'at'>): Promise<OpsLegRow> {
+    return changeLegStatus(this.prisma, { ...c, at: this.clock.now() });
+  }
+
+  /** New estimated times on legs that have not left (knock-on delays). */
+  setEstimates(
+    changes: EstimateChange[],
+    actorId: string | null,
+  ): Promise<string[]> {
+    return setLegEstimates(this.prisma, changes, actorId, this.clock.now());
+  }
+
+  /** New arrival estimate for a flight in the air (detected from its position). */
+  setArrivalEstimate(legId: string, eta: Date, cause: string) {
+    return setArrivalEstimate(this.prisma, legId, eta, cause, this.clock.now());
+  }
+
+  /** Sets departure gates; returns how many changed. */
+  setGates(
+    assignments: GateAssignment[],
+    actorId: string | null,
+    reason: string,
+  ) {
+    return setLegGates(
+      this.prisma,
+      assignments,
+      actorId,
+      this.clock.now(),
+      reason,
+    );
   }
 
   /** IANA time zone of each airport, for local times (crew bases, for example). */

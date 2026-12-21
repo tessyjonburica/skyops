@@ -12,4 +12,12 @@ export {
   type LegSummary,
 } from './flight-legs.js';
 export { plannedAircraftType } from './gauge.js';
+export {
+  assignHorizonTails,
+  type EstimateChange,
+  type GateAssignment,
+  type GateRow,
+  type OpsLegFilter,
+  type OpsLegRow,
+} from './ops-legs.js';
 export { resetFlightLegs, seedNetwork } from './demo-network.js';

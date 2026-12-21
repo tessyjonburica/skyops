@@ -39,6 +39,7 @@ import { loadActiveRules } from '../rule-sets/rule-sets.js';
 import {
   crewOnLegs,
   findAssignment,
+  legalityOnLegs,
   findAssignments,
   findCrew,
   findPairings,
@@ -419,6 +420,11 @@ export class RosterService {
       });
     }
     return changes;
+  }
+
+  /** Worst stored crew legality and crew count per leg (for the ops board). */
+  legalityByLeg(legIds: string[]) {
+    return legalityOnLegs(this.prisma, legIds);
   }
 
   /** Plans and stores pairings for newly generated legs (idempotent). */

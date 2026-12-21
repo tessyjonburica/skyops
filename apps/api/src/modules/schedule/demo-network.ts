@@ -115,19 +115,53 @@ const narrowBodyMap = (rows: number) => ({
   blockedSeats: [],
 });
 
-// Fictional registrations; the 5N- prefix is Nigeria's.
+// Fictional registrations; the 5N- prefix is Nigeria's. `home` is where each aircraft starts its
+// rotations. Sized so the tail rotation (tail-rotation.ts) covers every leg with the planned gauge:
+// six 737-500s for the domestic network (two overnight in Abuja), two 737-800s for Accra and two
+// 777s for Dubai. The E195 stays a type crew can hold, with no aircraft in the fleet for now.
 export const fleet = [
-  { tail: '5N-SKA', typeCode: 'B738' },
-  { tail: '5N-SKB', typeCode: 'B738' },
-  { tail: '5N-SKC', typeCode: 'B738' },
-  { tail: '5N-SKD', typeCode: 'B735' },
-  { tail: '5N-SKE', typeCode: 'B735' },
-  { tail: '5N-SKF', typeCode: 'E195' },
-  { tail: '5N-SKG', typeCode: 'E195' },
-  { tail: '5N-SKH', typeCode: 'E195' },
-  { tail: '5N-SKI', typeCode: 'B772' },
-  { tail: '5N-SKJ', typeCode: 'B772' },
+  { tail: '5N-SKA', typeCode: 'B738', home: 'LOS' },
+  { tail: '5N-SKB', typeCode: 'B738', home: 'LOS' },
+  { tail: '5N-SKC', typeCode: 'B735', home: 'LOS' },
+  { tail: '5N-SKD', typeCode: 'B735', home: 'LOS' },
+  { tail: '5N-SKE', typeCode: 'B735', home: 'LOS' },
+  { tail: '5N-SKF', typeCode: 'B735', home: 'LOS' },
+  { tail: '5N-SKG', typeCode: 'B735', home: 'ABV' },
+  { tail: '5N-SKH', typeCode: 'B735', home: 'ABV' },
+  { tail: '5N-SKI', typeCode: 'B772', home: 'LOS' },
+  { tail: '5N-SKJ', typeCode: 'B772', home: 'DXB' },
 ];
+
+/**
+ * Departure gates. Wide-body gates take any aircraft; narrow-body gates only single-aisle ones.
+ * Lagos has a domestic pier (D) and an international pier (I).
+ */
+const nb = (prefix: string, n: number) =>
+  Array.from({ length: n }, (_, i) => ({
+    code: `${prefix}${i + 1}`,
+    size: 'NARROW_BODY' as const,
+  }));
+export const gates: Record<
+  string,
+  Array<{ code: string; size: 'NARROW_BODY' | 'WIDE_BODY' }>
+> = {
+  LOS: [
+    ...nb('D', 6),
+    { code: 'I1', size: 'WIDE_BODY' },
+    { code: 'I2', size: 'WIDE_BODY' },
+    { code: 'I3', size: 'NARROW_BODY' },
+    { code: 'I4', size: 'NARROW_BODY' },
+  ],
+  ABV: nb('A', 4),
+  PHC: nb('P', 3),
+  KAN: nb('K', 2),
+  ENU: nb('E', 2),
+  ACC: [{ code: 'C1', size: 'WIDE_BODY' }, ...nb('C', 3).slice(1)],
+  DXB: [
+    { code: 'B21', size: 'WIDE_BODY' },
+    { code: 'B22', size: 'WIDE_BODY' },
+  ],
+};
 
 // Approximate block times in minutes; tune once the real schedule is mirrored.
 export const routes: Array<[string, string, number]> = [
@@ -202,12 +236,21 @@ export async function seedNetwork(prisma: PrismaClient): Promise<void> {
       create: data,
     });
   }
-  for (const f of fleet) {
+  for (const { home: _home, ...f } of fleet) {
     await prisma.aircraft.upsert({
       where: { tail: f.tail },
       update: f,
       create: f,
     });
+  }
+  for (const [airportIata, list] of Object.entries(gates)) {
+    for (const g of list) {
+      await prisma.gate.upsert({
+        where: { airportIata_code: { airportIata, code: g.code } },
+        update: { size: g.size, isActive: true },
+        create: { airportIata, ...g },
+      });
+    }
   }
   for (const [from, to, block] of routes) {
     for (const [o, d] of [

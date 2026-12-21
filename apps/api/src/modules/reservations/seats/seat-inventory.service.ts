@@ -16,4 +16,15 @@ export class SeatInventoryService {
     const cabins = await this.legs.cabins(legs.map((l) => l.aircraftType));
     return openSeatInventory(this.prisma, legs, cabins);
   }
+
+  /** Seats sold per leg (load), for ops KPIs. Legs with none sold are left out. */
+  async soldByLeg(legIds: string[]): Promise<Map<string, number>> {
+    if (legIds.length === 0) return new Map();
+    const rows = await this.prisma.seatInventory.groupBy({
+      by: ['legId'],
+      where: { legId: { in: legIds }, status: 'SOLD' },
+      _count: { _all: true },
+    });
+    return new Map(rows.map((r) => [r.legId, r._count._all]));
+  }
 }

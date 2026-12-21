@@ -1,4 +1,4 @@
-import type { CrewRank } from '@skyops/domain';
+import type { CrewRank, LegalityVerdict } from '@skyops/domain';
 import type { Prisma, PrismaClient } from '../../../generated/prisma/client.js';
 import type { AssignmentRecord, CrewRecord } from './roster-legality.js';
 
@@ -112,6 +112,43 @@ export async function crewOnLegs(db: Db, legIds: string[]): Promise<string[]> {
     distinct: ['crewId'],
   });
   return rows.map((r) => r.crewId);
+}
+
+/**
+ * Stored legality of the crew rostered on each leg (worst verdict and head count), from the
+ * verdicts kept fresh after every change and delay.
+ */
+export async function legalityOnLegs(
+  db: Db,
+  legIds: string[],
+): Promise<Map<string, { worst: LegalityVerdict; crew: number }>> {
+  const result = new Map<string, { worst: LegalityVerdict; crew: number }>();
+  if (legIds.length === 0) return result;
+  const rows = await db.rosterAssignment.findMany({
+    where: { pairing: { legs: { some: { legId: { in: legIds } } } } },
+    select: {
+      legality: true,
+      pairing: { select: { legs: { select: { legId: true } } } },
+    },
+  });
+  const rank: Record<LegalityVerdict, number> = {
+    LEGAL: 0,
+    WARNING: 1,
+    ILLEGAL: 2,
+  };
+  const wanted = new Set(legIds);
+  for (const r of rows) {
+    for (const { legId } of r.pairing?.legs ?? []) {
+      if (!wanted.has(legId)) continue;
+      const cur = result.get(legId);
+      result.set(legId, {
+        worst:
+          !cur || rank[r.legality] > rank[cur.worst] ? r.legality : cur.worst,
+        crew: (cur?.crew ?? 0) + 1,
+      });
+    }
+  }
+  return result;
 }
 
 const pairingInclude = {
