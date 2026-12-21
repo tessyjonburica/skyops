@@ -13,6 +13,7 @@ import {
   SeatMapService,
 } from '../modules/reservations/index.js';
 import { RosterService } from '../modules/crew/index.js';
+import { OpsService } from '../modules/ops/index.js';
 import {
   FlightLegsService,
   LEG_HORIZON_DAYS,
@@ -53,6 +54,7 @@ export class FlightLegsJob
     @Inject(SeatMapService) private readonly seatMaps: SeatMapService,
     @Inject(BookingsService) private readonly bookings: BookingsService,
     @Inject(RosterService) private readonly roster: RosterService,
+    @Inject(OpsService) private readonly ops: OpsService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -80,17 +82,28 @@ export class FlightLegsJob
     holdsReleased: number;
     bookingsExpired: number;
     pairingsCreated: number;
+    tailsAssigned: number;
+    gatesAssigned: number;
   }> {
     const generated = await this.legs.generate();
+    const lastDate = addDays(generated.firstDate, LEG_HORIZON_DAYS - 1);
+    const tails = await this.legs.assignTails(generated.firstDate, lastDate);
     const horizon = await this.legs.find({
       fromDate: generated.firstDate,
-      toDate: addDays(generated.firstDate, LEG_HORIZON_DAYS - 1),
+      toDate: lastDate,
     });
     const opened = await this.fares.open(horizon);
     const seats = await this.seatInventory.open(horizon);
     const pairingsCreated = await this.roster.buildPairings(horizon);
     const holdsReleased = await this.seatMaps.releaseExpired();
     const bookingsExpired = await this.bookings.expireDue();
+    // Gates for today and tomorrow; later days get theirs as they come closer.
+    let gatesAssigned = 0;
+    for (const date of [generated.firstDate, addDays(generated.firstDate, 1)]) {
+      for (const r of await this.ops.autoAssignGates(date, undefined, null)) {
+        gatesAssigned += r.changed;
+      }
+    }
     return {
       legsCreated: generated.created,
       bucketsCreated: opened.created,
@@ -98,6 +111,8 @@ export class FlightLegsJob
       holdsReleased,
       bookingsExpired,
       pairingsCreated,
+      tailsAssigned: tails.assigned,
+      gatesAssigned,
     };
   }
 
@@ -115,7 +130,7 @@ export class FlightLegsJob
       const r = await this.run();
       this.logger.log(
         `Flight legs: ${r.legsCreated} new legs, ${r.bucketsCreated} new fare buckets, ` +
-          `${r.seatsCreated} new seats, ${r.holdsReleased} expired holds released, ${r.bookingsExpired} unpaid bookings expired, ${r.pairingsCreated} new crew pairings`,
+          `${r.seatsCreated} new seats, ${r.holdsReleased} expired holds released, ${r.bookingsExpired} unpaid bookings expired, ${r.pairingsCreated} new crew pairings, ${r.tailsAssigned} tails and ${r.gatesAssigned} gates assigned`,
       );
     } catch (error) {
       this.logger.error(

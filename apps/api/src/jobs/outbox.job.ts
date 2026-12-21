@@ -17,7 +17,8 @@ const LegDelayed = z.object({ legId: z.uuid() });
 
 /**
  * Wires outbox events to the modules that react to them, and polls for any that a crash left
- * behind. `leg.delayed` → crew re-checks the legality of everyone on that leg.
+ * behind. `leg.delayed` → crew re-checks the legality of everyone on that leg. (The ops gateway
+ * subscribes itself to leg, gate and crew events to push them to the ops centre.)
  */
 @Injectable()
 export class OutboxJob

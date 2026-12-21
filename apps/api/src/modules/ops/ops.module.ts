@@ -1,16 +1,25 @@
 import { Module } from '@nestjs/common';
+import { CrewModule } from '../crew/index.js';
+import { ReservationsModule } from '../reservations/index.js';
 import { ScheduleModule } from '../schedule/index.js';
-import { LegDelayController } from './legs/leg-delay.controller.js';
+import { FeedService } from './feed/feed.service.js';
+import { OpsGateway } from './feed/ops.gateway.js';
+import { OpsController } from './ops.controller.js';
+import { OpsService } from './ops.service.js';
 
 /**
- * Operations control: OpenSky poller, live map feed, leg status, gate assignment, turnarounds, delay detection, KPIs (Phase 3).
- * Phase 2 adds the first action, delaying a flight, so crew legality can react to it.
+ * Operations control (Phase 3): day-of-operations board, flight status lifecycle and the ops
+ * clock, KPIs and alerts, gate assignment with conflict detection, turnarounds and knock-on
+ * delays, and the live map feed (OpenSky when watched, replay otherwise) over Socket.IO.
  *
- * Boundary rule: this module owns its own tables and never reads another module's tables.
- * Talk to other modules through their exported services or outbox events.
+ * Boundary rule: this module owns its own tables (disruptions, turnaround tasks, positions,
+ * recovery plans) and never reads another module's tables. Legs and gates come from schedule's
+ * FlightLegsService, loads from reservations, crew legality from crew.
  */
 @Module({
-  imports: [ScheduleModule],
-  controllers: [LegDelayController],
+  imports: [ScheduleModule, ReservationsModule, CrewModule],
+  controllers: [OpsController],
+  providers: [OpsService, FeedService, OpsGateway],
+  exports: [OpsService],
 })
 export class OpsModule {}
