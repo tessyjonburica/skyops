@@ -653,6 +653,60 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/ops/legs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Day of operations board
+     * @description Flights by service date, with tail, gate, load and crew legality.
+     */
+    get: operations['OpsController_board'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/ops/kpis': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Headline numbers for the KPI strip */
+    get: operations['OpsController_kpis'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/ops/alerts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Alert rail: delays, cancellations, crew, gates, short turns */
+    get: operations['OpsController_alerts'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/ops/legs/{id}/delay': {
     parameters: {
       query?: never;
@@ -664,9 +718,158 @@ export interface paths {
     put?: never;
     /**
      * Delay a flight
-     * @description Sets ETD/ETA `minutes` after schedule, marks the leg DELAYED and records a disruption. Crew legality is re-checked straight after.
+     * @description Sets ETD/ETA `minutes` after schedule, marks the leg DELAYED and records a disruption. Later flights on the same aircraft are pushed back if their turnaround no longer fits, and crew legality is re-checked.
      */
-    post: operations['LegDelayController_delay'];
+    post: operations['OpsController_delay'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/ops/legs/{id}/status': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Move a flight along, cancel or divert it
+     * @description Follows the flight status lifecycle. Cancelling or diverting records a disruption (recovery is Phase 4).
+     */
+    patch: operations['OpsController_status'];
+    trace?: never;
+  };
+  '/api/v1/ops/legs/{id}/gate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change a flight’s departure gate
+     * @description Refused if the gate is too small or busy (15-minute buffer).
+     */
+    patch: operations['OpsController_gate'];
+    trace?: never;
+  };
+  '/api/v1/ops/legs/{id}/turnaround': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Turnaround tasks before this departure, for the Gantt view */
+    get: operations['OpsController_turnaround'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/ops/gates': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Gate plan at an airport for a day, with conflicts */
+    get: operations['OpsController_gates'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/ops/gates/auto-assign': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Run gate assignment for a day
+     * @description Keeps working gates, never moves flights that are boarding or gone, and fills the rest smallest-fitting-gate first.
+     */
+    post: operations['OpsController_autoAssign'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/ops/turnarounds': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Turnaround Gantt: one row per aircraft for a day */
+    get: operations['OpsController_turnarounds'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/ops/feed': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Live feed status: OpenSky or replay, last poll, credits */
+    get: operations['OpsController_feedStatus'];
+    put?: never;
+    /** Switch the map between Live (OpenSky) and Replay */
+    post: operations['OpsController_setFeed'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/ops/positions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Positions on the map now
+     * @description The latest feed cycle (runs one if nobody is watching). The ops centre normally gets these over Socket.IO.
+     */
+    get: operations['OpsController_positions'];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -1590,6 +1793,91 @@ export interface components {
       duties: components['schemas']['RosterDutyDto'][];
       changed: components['schemas']['VerdictChangeDto'][];
     };
+    OpsLegDto: {
+      /** Format: uuid */
+      id: string;
+      /** @example SKO100 */
+      flightNo: string;
+      /** Format: date */
+      serviceDate: string;
+      /** @example LOS */
+      origin: string;
+      /** @example ABV */
+      destination: string;
+      /** @example Africa/Lagos */
+      originTimeZone: string;
+      /** @example Africa/Lagos */
+      destinationTimeZone: string;
+      status: components['schemas']['LegStatus'];
+      /** Format: date-time */
+      std: string;
+      /** Format: date-time */
+      sta: string;
+      /** Format: date-time */
+      etd: string | null;
+      /** Format: date-time */
+      eta: string | null;
+      /** Format: date-time */
+      atd: string | null;
+      /** Format: date-time */
+      ata: string | null;
+      /**
+       * @description Departure delay against schedule, minutes
+       * @example 35
+       */
+      delayMin: number;
+      /** @example 5N-SKC */
+      tail: string | null;
+      /** @example B735 */
+      aircraftType: string;
+      /** @example D2 */
+      gate: string | null;
+      /** @example 120 */
+      seatsTotal: number;
+      /** @example 96 */
+      booked: number;
+      crewLegality: components['schemas']['LegalityVerdict'] | null;
+      /** @example 6 */
+      crewCount: number;
+      version: number;
+    };
+    OpsKpisDto: {
+      /** Format: date */
+      date: string;
+      flights: number;
+      /** @example 82.5 */
+      onTimePct: number | null;
+      departed: number;
+      delayed: number;
+      cancelled: number;
+      diverted: number;
+      /** @example 34 */
+      avgDelayMin: number;
+      /** @example 74.2 */
+      loadFactorPct: number | null;
+      passengersAffected: number;
+    };
+    /** @enum {string} */
+    AlertKind:
+      | 'DELAY'
+      | 'CANCELLED'
+      | 'DIVERTED'
+      | 'GATE_CONFLICT'
+      | 'NO_GATE'
+      | 'CREW_ILLEGAL'
+      | 'TURNAROUND_SHORT'
+      | 'NO_AIRCRAFT';
+    OpsAlertDto: {
+      id: string;
+      kind: components['schemas']['AlertKind'];
+      /** @enum {string} */
+      severity: 'critical' | 'warning' | 'info';
+      /** Format: uuid */
+      legId: string;
+      flightNo: string;
+      title: string;
+      detail: string;
+    };
     LegDelayRequestDto: {
       /** @example 180 */
       minutes: number;
@@ -1606,6 +1894,205 @@ export interface components {
       /** Format: date-time */
       eta: string;
       version: number;
+      /** @description Later flights on the same aircraft delayed by the knock-on */
+      knockOns: number;
+    };
+    /** @enum {string} */
+    ManualLegStatus:
+      'BOARDING' | 'DEPARTED' | 'AIRBORNE' | 'LANDED' | 'ARRIVED' | 'CANCELLED' | 'DIVERTED';
+    LegStatusChangeDto: {
+      status: components['schemas']['ManualLegStatus'];
+      /**
+       * @description Required to cancel or divert
+       * @example Technical fault
+       */
+      cause?: string;
+      /**
+       * @description Alternate airport, for DIVERTED
+       * @example ABV
+       */
+      divertTo?: string;
+      /** @description The version you saw (optimistic locking) */
+      version?: number;
+    };
+    LegGateChangeDto: {
+      /** @example D3 */
+      gate: string | null;
+      version?: number;
+    };
+    TurnInboundDto: {
+      /** Format: uuid */
+      legId: string;
+      flightNo: string;
+      /** Format: date-time */
+      arrival: string;
+      /** Format: date-time */
+      scheduledArrival: string;
+    };
+    TurnOutboundDto: {
+      /** Format: uuid */
+      legId: string;
+      flightNo: string;
+      /** Format: date-time */
+      departure: string;
+      /** Format: date-time */
+      scheduledDeparture: string;
+      status: components['schemas']['LegStatus'];
+    };
+    /** @enum {string} */
+    TurnaroundTask: 'DEBOARD' | 'CLEAN' | 'CATER' | 'FUEL' | 'BOARD';
+    TurnaroundTaskDto: {
+      task: components['schemas']['TurnaroundTask'];
+      /** Format: date-time */
+      plannedStart: string;
+      /** Format: date-time */
+      plannedEnd: string;
+      /** Format: date-time */
+      estStart: string;
+      /** Format: date-time */
+      estEnd: string;
+      /** Format: date-time */
+      actualStart: string | null;
+      /** Format: date-time */
+      actualEnd: string | null;
+      overrun: boolean;
+    };
+    TurnaroundDto: {
+      airport: string;
+      inbound: components['schemas']['TurnInboundDto'] | null;
+      outbound: components['schemas']['TurnOutboundDto'];
+      minTurnaroundMin: number;
+      groundMin: number;
+      short: boolean;
+      tasks: components['schemas']['TurnaroundTaskDto'][];
+    };
+    /** @enum {string} */
+    GateSize: 'NARROW_BODY' | 'WIDE_BODY';
+    GateSlotDto: {
+      /** Format: uuid */
+      legId: string;
+      flightNo: string;
+      destination: string;
+      tail: string | null;
+      aircraftType: string;
+      status: components['schemas']['LegStatus'];
+      /** Format: date-time */
+      from: string;
+      /** Format: date-time */
+      to: string;
+    };
+    GateDto: {
+      /** @example D1 */
+      code: string;
+      size: components['schemas']['GateSize'];
+      isActive: boolean;
+      slots: components['schemas']['GateSlotDto'][];
+    };
+    /** @enum {string} */
+    GateIssueKind: 'OVERLAP' | 'SIZE' | 'INACTIVE';
+    GateIssueDto: {
+      kind: components['schemas']['GateIssueKind'];
+      /** Format: uuid */
+      legId: string;
+      /** Format: uuid */
+      otherLegId?: string;
+      message: string;
+    };
+    GatePlanDto: {
+      /** @example LOS */
+      airport: string;
+      /** Format: date */
+      date: string;
+      /** @example Africa/Lagos */
+      timeZone: string;
+      gates: components['schemas']['GateDto'][];
+      unassigned: components['schemas']['GateSlotDto'][];
+      issues: components['schemas']['GateIssueDto'][];
+    };
+    GateAutoAssignResultDto: {
+      airport: string;
+      /** Format: date */
+      date: string;
+      changed: number;
+      unassigned: string[];
+    };
+    AircraftLegDto: {
+      /** Format: uuid */
+      legId: string;
+      flightNo: string;
+      origin: string;
+      destination: string;
+      status: components['schemas']['LegStatus'];
+      /** Format: date-time */
+      std: string;
+      /** Format: date-time */
+      sta: string;
+      /** Format: date-time */
+      dep: string;
+      /** Format: date-time */
+      arr: string;
+      delayMin: number;
+    };
+    AircraftDayDto: {
+      /** @example 5N-SKC */
+      tail: string;
+      /** @example B735 */
+      aircraftType: string;
+      legs: components['schemas']['AircraftLegDto'][];
+      turnarounds: components['schemas']['TurnaroundDto'][];
+    };
+    TurnaroundBoardDto: {
+      /** Format: date */
+      date: string;
+      /** Format: date-time */
+      from: string;
+      /** Format: date-time */
+      to: string;
+      aircraft: components['schemas']['AircraftDayDto'][];
+    };
+    /** @enum {string} */
+    FeedMode: 'live' | 'replay';
+    FeedStatusDto: {
+      mode: components['schemas']['FeedMode'];
+      /** @enum {string} */
+      source: 'opensky' | 'replay' | 'idle';
+      authenticated: boolean;
+      watchers: number;
+      /** Format: date-time */
+      lastPollAt: string | null;
+      lastError: string | null;
+      creditsRemaining: number | null;
+      creditsUsed: number;
+      /** Format: date-time */
+      backoffUntil: string | null;
+      aircraft: number;
+      replaySynthetic: boolean;
+    };
+    FeedChangeDto: {
+      mode: components['schemas']['FeedMode'];
+    };
+    PositionDto: {
+      icao24: string;
+      callsign: string | null;
+      lat: number;
+      lon: number;
+      altitudeM: number | null;
+      speedMs: number | null;
+      heading: number | null;
+      onGround: boolean;
+      /** Format: date-time */
+      observedAt: string;
+      /** @enum {string} */
+      source: 'opensky' | 'replay' | 'simulated';
+      /** Format: uuid */
+      legId: string | null;
+      flightNo: string | null;
+    };
+    PositionsUpdateDto: {
+      /** Format: date-time */
+      at: string;
+      feed: components['schemas']['FeedStatusDto'];
+      positions: components['schemas']['PositionDto'][];
     };
     DemoResetResultDto: {
       /** Format: date */
@@ -2891,7 +3378,116 @@ export interface operations {
       };
     };
   };
-  LegDelayController_delay: {
+  OpsController_board: {
+    parameters: {
+      query?: {
+        airport?: unknown;
+        status?: unknown;
+        date?: unknown;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OpsLegDto'][];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OpsController_kpis: {
+    parameters: {
+      query?: {
+        airport?: unknown;
+        date?: unknown;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OpsKpisDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OpsController_alerts: {
+    parameters: {
+      query?: {
+        airport?: unknown;
+        date?: unknown;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OpsAlertDto'][];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OpsController_delay: {
     parameters: {
       query?: never;
       header?: never;
@@ -2937,6 +3533,358 @@ export interface operations {
       };
       /** @description Already departed, cancelled, or changed by someone else */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OpsController_status: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LegStatusChangeDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OpsLegDto'];
+        };
+      };
+      /** @description Invalid change */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not allowed from the current status, or changed by someone else */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OpsController_gate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LegGateChangeDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OpsLegDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Gate not free, or flight changed by someone else */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OpsController_turnaround: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TurnaroundDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such flight, or no aircraft assigned */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OpsController_gates: {
+    parameters: {
+      query?: {
+        date?: unknown;
+        airport?: unknown;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GatePlanDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OpsController_autoAssign: {
+    parameters: {
+      query?: {
+        airport?: unknown;
+        date?: unknown;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GateAutoAssignResultDto'][];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OpsController_turnarounds: {
+    parameters: {
+      query?: {
+        airport?: unknown;
+        date?: unknown;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TurnaroundBoardDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OpsController_feedStatus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FeedStatusDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OpsController_setFeed: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FeedChangeDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FeedStatusDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs OPS_CONTROLLER or ADMIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OpsController_positions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PositionsUpdateDto'];
+        };
+      };
+      /** @description Missing or invalid access token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Needs OPS_CONTROLLER or ADMIN */
+      403: {
         headers: {
           [name: string]: unknown;
         };
