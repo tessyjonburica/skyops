@@ -202,8 +202,10 @@ export function SearchForm() {
           disabled={!canSearch}
           className="btn btn-primary h-12 self-end px-6 text-base sm:col-span-3 lg:col-span-1"
         >
-          <Search aria-hidden className="size-4" /> Search
-          <span className="lg:sr-only"> flights</span>
+          <Search aria-hidden className="size-4" />{' '}
+          <span>
+            Search<span className="lg:sr-only"> flights</span>
+          </span>
         </button>
       </div>
 

@@ -24,6 +24,7 @@ import { formatDay } from '@/lib/format';
 import { HUB_TZ, pct } from '@/lib/ops-format';
 import { useOpsSocket } from '@/lib/ops-socket';
 import { useSession } from '@/lib/session';
+import { RoleGate } from '../role-gate';
 import { FlightBoard } from './flight-board';
 import { LegDrawer } from './leg-drawer';
 import { OpsMapLazy } from './ops-map-lazy';
@@ -98,11 +99,12 @@ export function OpsCentre() {
   const legs = useMemo(() => (board.kind === 'ready' ? board.data : []), [board]);
   const selected = legs.find((l) => l.id === selectedId) ?? null;
 
-  if (!session) {
-    return <Notice>Sign in as the ops controller to open the control centre.</Notice>;
-  }
   if (!allowed) {
-    return <Notice>The ops control centre is for ops controllers and admins.</Notice>;
+    return (
+      <RoleGate role="OPS_CONTROLLER" title="Ops controllers only">
+        The control centre is for ops controllers and admins.
+      </RoleGate>
+    );
   }
   if (!date || board.kind === 'loading') {
     return (

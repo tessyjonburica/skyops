@@ -63,7 +63,7 @@ pnpm --filter web test:e2e  # Playwright; resets a local seeded DB (E2E_DATABASE
 **API and frontend**
 
 - Contract first: define DTOs and Swagger docs before the UI; generate web types from the OpenAPI spec.
-- Design tokens only, never raw hex. Ops side is dark (`bg-ops-*`), passenger side light (`bg-light-*`).
+- Follow `docs/brand.md`. Design tokens only, never raw hex; every dark area carries `on-dark`. Ops side is dark (`bg-ops-*`), passenger side light (`bg-light-*`).
 - Status is never colour alone: icon + label (see `StatusBadge`).
 - Times in ops views show local and UTC (`14:35 LT · 13:35Z`) in `.tabular` (monospace).
 

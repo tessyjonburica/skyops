@@ -95,13 +95,13 @@ export function ClockControl({ short = false }: { short?: boolean }) {
         onClick={() => canChange && setOpen((o) => !o)}
         aria-expanded={canChange ? open : undefined}
         aria-label={`Business clock, ${label}`}
-        className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm text-white/85 ring-1 ring-white/20 ${
+        className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm whitespace-nowrap text-white/85 ring-1 ring-white/20 ${
           canChange ? 'hover:bg-white/10' : 'cursor-default'
         }`}
       >
         <Clock3 aria-hidden className="size-4" />
         <span className="tabular">
-          {!short && `${formatDay(localDate(now, HUB_TZ))} `}
+          {!short && <span className="max-sm:hidden">{formatDay(localDate(now, HUB_TZ))} </span>}
           {localTime(now, HUB_TZ)}
           {short ? ' Lagos' : ` LT · ${utcTime(now)}`}
         </span>
@@ -110,12 +110,13 @@ export function ClockControl({ short = false }: { short?: boolean }) {
             state.mode === 'live' ? 'text-status-ontime' : 'text-white/75'
           }`}
         >
-          <Icon aria-hidden className="size-3" /> {label}
+          <Icon aria-hidden className="size-3" />
+          <span className={short ? 'max-sm:sr-only' : ''}>{label}</span>
         </span>
       </button>
 
       {open && canChange && (
-        <div className="absolute right-0 z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-ops-border bg-ops-surface p-4 text-sm text-ops-text shadow-xl">
+        <div className="absolute z-30 mt-2 w-80 lg:right-0 max-w-[calc(100vw-2rem)] rounded-xl border border-ops-border bg-ops-surface p-4 text-sm text-ops-text shadow-xl">
           <p className="font-medium">Business clock</p>
           <p className="mt-1 text-xs text-ops-muted">
             Holds, payment and check-in windows and flight generation all follow it. Shared by

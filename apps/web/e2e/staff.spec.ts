@@ -11,6 +11,8 @@ test('the ops day opens planned, and a delay reaches the board', async ({ page }
   const flight = board.getByRole('row').filter({ hasText: 'LOS–ACC' }).last();
   await flight.getByRole('button').click();
   await expect(page.getByRole('button', { name: /^Delay D/ })).toBeVisible();
+  // The drawer takes focus once it listens for its shortcuts.
+  await expect(page.getByRole('button', { name: 'Close' })).toBeFocused();
   await page.keyboard.press('d');
   await page.getByLabel('Minutes late').fill('45');
   await page.getByRole('button', { name: 'Delay flight' }).click();

@@ -22,7 +22,7 @@ export function Lockup({ area }: { area?: string }) {
     <Link href="/" className="inline-flex items-center gap-2 whitespace-nowrap">
       <Mark />
       <span className="display text-lg">SkyOps</span>
-      {area && <span className="text-lg text-ops-muted">{area}</span>}
+      {area && <span className="text-ops-muted sm:text-lg">{area}</span>}
     </Link>
   );
 }

@@ -6,7 +6,7 @@ delayed, SkyOps proposes one recovery plan (crew swaps, passenger rebooking, gat
 controller approves in one click.
 
 **[Live demo](https://skyops-liart.vercel.app)** · **[Watch the 90-second video](docs/demo/skyops-demo.mp4)** ·
-[Architecture decisions](docs/adr)
+[Architecture decisions](docs/adr) · [Brand guide](docs/brand.md)
 
 On the demo, press **Take the 5-step tour**: it signs you in as each role in turn and points at what to
 press. The free API sleeps when idle, so the first visit can take about a minute.
@@ -39,6 +39,9 @@ are shared and the data resets every night. Booking a flight needs no account.
 | Crew scheduler     | `scheduler@demo.skyops.test` | `/crew`   |
 | Reservations agent | `agent@demo.skyops.test`     | `/agent`  |
 | Admin              | `admin@demo.skyops.test`     | `/admin`  |
+
+Once inside, the menu at the top right of every page switches role in one click, and `/demo/ops` (or
+`passenger`, `crew`, `agent`, `admin`) is a link that opens the demo already signed in.
 
 Password for all of them: `skyops-demo-2027`.
 

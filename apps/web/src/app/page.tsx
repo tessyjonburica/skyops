@@ -35,10 +35,10 @@ export default function Home() {
       <main className="flex flex-1 flex-col">
         <section className="on-dark relative bg-brand-indigo text-white">
           <div className="absolute inset-0 overflow-hidden">
-            <NetworkRings className="absolute top-[24rem] left-1/2 w-[46rem] -translate-x-1/2 sm:top-[22rem] lg:top-1/2 lg:left-auto lg:-right-48 lg:w-[48rem] lg:translate-x-0 lg:-translate-y-1/2 xl:-right-2" />
+            <NetworkRings className="absolute top-[31rem] left-1/2 w-[30rem] -translate-x-[60%] sm:top-[22rem] sm:w-[46rem] sm:-translate-x-1/2 lg:top-1/2 lg:left-auto lg:-right-10 lg:w-[38rem] lg:translate-x-0 lg:-translate-y-1/2 xl:-right-2 xl:w-[48rem]" />
           </div>
           <PassengerHeader />
-          <div className="relative mx-auto max-w-6xl px-4 pt-10 pb-[30rem] sm:px-6 sm:pb-[36rem] lg:pt-24 lg:pb-36">
+          <div className="relative mx-auto max-w-6xl px-4 pt-10 pb-[32rem] sm:px-6 sm:pb-[36rem] lg:pt-24 lg:pb-36">
             <div className="lg:max-w-[27rem]">
               <h1 className="display text-5xl sm:text-6xl">Run an airline for a day</h1>
               <p className="mt-5 text-lg leading-relaxed text-white/90">
@@ -57,7 +57,7 @@ export default function Home() {
         </section>
 
         <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6">
-          <h2 className="display text-3xl">Pick a desk</h2>
+          <h2 className="display text-3xl">Pick a role</h2>
           <p className="mt-2 text-light-text/80">
             One click signs you in with that role&apos;s demo account. Nothing to register.
           </p>

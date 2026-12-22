@@ -10,6 +10,7 @@ import { crewSend, useCrewData } from '@/lib/crew-api';
 import { ltz } from '@/lib/ops-format';
 import { useOpsSocket } from '@/lib/ops-socket';
 import { useSession } from '@/lib/session';
+import { RoleGate } from '../role-gate';
 import { PlanStatusBadge } from './plan-status';
 
 /**
@@ -29,7 +30,9 @@ export function RecoveryList() {
 
   if (!allowed)
     return (
-      <p className="m-6 text-ops-muted">Sign in as the ops controller to see recovery plans.</p>
+      <RoleGate role="OPS_CONTROLLER" title="Ops controllers only">
+        Recovery plans are approved by ops controllers and admins.
+      </RoleGate>
     );
 
   const runBadDay = async () => {
@@ -122,7 +125,7 @@ export function RecoveryList() {
 
 export function Counts({ counts }: { counts: RecoveryPlanSummary['counts'] }) {
   return (
-    <span className="flex items-center gap-3 text-xs text-ops-muted">
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs whitespace-nowrap text-ops-muted">
       <span className="inline-flex items-center gap-1" title="Crew changes">
         <UserRound aria-hidden className="size-3.5" />
         {counts.crew} crew

@@ -41,7 +41,10 @@ const STEPS = ['Flight', 'Seat', 'Passengers', 'Payment'] as const;
 function BookingSteps({ current }: { current: (typeof STEPS)[number] }) {
   const at = STEPS.indexOf(current);
   return (
-    <ol aria-label="Booking steps" className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+    <ol
+      aria-label="Booking steps"
+      className="mt-5 flex flex-wrap gap-x-3 gap-y-2 text-sm sm:gap-x-5"
+    >
       {STEPS.map((s, i) => (
         <li
           key={s}

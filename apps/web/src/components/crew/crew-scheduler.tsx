@@ -1,12 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
-  Lock,
   RefreshCw,
   Repeat,
   TriangleAlert,
@@ -19,6 +17,7 @@ import { useCrewData } from '@/lib/crew-api';
 import { hubDate, RANK_LABEL, type Rank } from '@/lib/crew-format';
 import { formatDay } from '@/lib/format';
 import { useSession } from '@/lib/session';
+import { RoleGate } from '../role-gate';
 import { DutyPanel } from './duty-panel';
 import { LegalityBadge } from './legality-badge';
 import { OpenPairings } from './open-pairings';
@@ -67,19 +66,10 @@ export function CrewScheduler() {
 
   if (!canView) {
     return (
-      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
-        <section className="rounded-2xl border border-ops-border bg-ops-surface p-6">
-          <p className="flex items-center gap-2 font-medium">
-            <Lock aria-hidden className="size-4" /> Crew schedulers only
-          </p>
-          <p className="mt-1 text-sm text-ops-muted">
-            Sign in with the demo crew scheduler account to build rosters and approve swaps. Ops
-            controllers can look but not change.
-          </p>
-          <Link href="/login" className="btn btn-primary mt-4 px-4 py-2">
-            Sign in
-          </Link>
-        </section>
+      <main className="flex-1">
+        <RoleGate role="CREW_SCHEDULER" title="Crew schedulers only">
+          Schedulers build rosters and approve swaps. Ops controllers can look but not change.
+        </RoleGate>
       </main>
     );
   }
@@ -101,7 +91,7 @@ export function CrewScheduler() {
           </p>
         </div>
         {from && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               aria-label="Previous week"
@@ -110,7 +100,7 @@ export function CrewScheduler() {
             >
               <ChevronLeft aria-hidden className="size-4" />
             </button>
-            <span className="tabular inline-flex items-center gap-2 text-sm">
+            <span className="tabular inline-flex items-center gap-2 text-sm whitespace-nowrap">
               <CalendarDays aria-hidden className="size-4 text-ops-muted" />
               {formatDay(from)} – {formatDay(to ?? from)}
             </span>
@@ -253,12 +243,12 @@ function Kpi({
   icon?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-ops-border bg-ops-surface p-4">
-      <p className="flex items-center justify-between gap-2 text-xs text-ops-muted">
+    <div className="bg-ops-surface px-4 py-3">
+      <p className="flex items-center justify-between gap-2 text-sm text-ops-muted">
         {label}
         {badge ? <LegalityBadge verdict={badge} compact /> : icon}
       </p>
-      <p className="tabular mt-2 text-2xl">{value ?? '—'}</p>
+      <p className="figure mt-0.5 text-3xl">{value ?? '—'}</p>
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { formatDay } from '@/lib/format';
 import { HUB_TZ, lt } from '@/lib/ops-format';
 import { useOpsSocket } from '@/lib/ops-socket';
 import { useSession } from '@/lib/session';
+import { RoleGate } from '../role-gate';
 import { AxisHeader, dayAxis, RowBackdrop } from './timeline';
 
 const AIRPORTS = ['LOS', 'ABV', 'PHC', 'KAN', 'ENU', 'ACC', 'DXB'];
@@ -48,7 +49,11 @@ export function GateBoard() {
   );
 
   if (!allowed)
-    return <p className="m-6 text-ops-muted">Sign in as the ops controller to see gates.</p>;
+    return (
+      <RoleGate role="OPS_CONTROLLER" title="Ops controllers only">
+        Gates are planned by ops controllers and admins.
+      </RoleGate>
+    );
   if (plan.kind === 'loading' || !date)
     return (
       <p className="m-6 text-ops-muted" role="status">
@@ -139,39 +144,41 @@ export function GateBoard() {
 
       <section
         aria-label={`Gates at ${airport}`}
-        className="rounded-xl border border-ops-border bg-ops-surface p-2"
+        className="overflow-x-auto rounded-xl border border-ops-border bg-ops-surface p-2"
       >
-        <AxisHeader ticks={axis.ticks} labelWidth={LABEL_W} />
-        {p.gates.length === 0 && (
-          <p className="p-4 text-sm text-ops-muted">{airport} has no gates in the data.</p>
-        )}
-        {p.gates.map((g) => (
-          <div
-            key={g.code}
-            className="grid border-t border-ops-border"
-            style={{ gridTemplateColumns: `${LABEL_W} 1fr` }}
-          >
-            <div className="tabular px-2 py-2 text-sm">
-              {g.code}
-              <span className="block text-[10px] text-ops-muted">
-                {g.size === 'WIDE_BODY' ? 'Wide-body' : 'Narrow-body'}
-                {!g.isActive && ' · closed'}
-              </span>
+        <div className="min-w-[56rem]">
+          <AxisHeader ticks={axis.ticks} labelWidth={LABEL_W} />
+          {p.gates.length === 0 && (
+            <p className="p-4 text-sm text-ops-muted">{airport} has no gates in the data.</p>
+          )}
+          {p.gates.map((g) => (
+            <div
+              key={g.code}
+              className="grid border-t border-ops-border"
+              style={{ gridTemplateColumns: `${LABEL_W} 1fr` }}
+            >
+              <div className="tabular px-2 py-2 text-sm">
+                {g.code}
+                <span className="block text-[10px] text-ops-muted">
+                  {g.size === 'WIDE_BODY' ? 'Wide-body' : 'Narrow-body'}
+                  {!g.isActive && ' · closed'}
+                </span>
+              </div>
+              <div className="relative h-12">
+                <RowBackdrop ticks={axis.ticks} nowLeft={now ? axis.x(now) : null} />
+                {g.slots.map((s) => (
+                  <SlotBar
+                    key={s.legId}
+                    s={s}
+                    x={axis.x}
+                    tz={p.timeZone}
+                    conflict={issueLegs.has(s.legId)}
+                  />
+                ))}
+              </div>
             </div>
-            <div className="relative h-12">
-              <RowBackdrop ticks={axis.ticks} nowLeft={now ? axis.x(now) : null} />
-              {g.slots.map((s) => (
-                <SlotBar
-                  key={s.legId}
-                  s={s}
-                  x={axis.x}
-                  tz={p.timeZone}
-                  conflict={issueLegs.has(s.legId)}
-                />
-              ))}
-            </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </section>
 
       <section

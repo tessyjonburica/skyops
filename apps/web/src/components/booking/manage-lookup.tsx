@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search } from 'lucide-react';
+import { RecentBookings } from './recent-bookings';
 import { rememberBooking } from '@/lib/booking-access';
 
 /** Booking reference and last name; the name goes to sessionStorage, never the URL. */
@@ -51,6 +52,7 @@ export function ManageLookup() {
         Any passenger&apos;s last name works. Too many tries from one address are paused for a
         minute.
       </p>
+      <RecentBookings />
     </form>
   );
 }

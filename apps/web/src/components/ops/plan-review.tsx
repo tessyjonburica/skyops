@@ -30,8 +30,9 @@ import { RANK_LABEL, type Rank } from '@/lib/crew-format';
 import { formatMoney } from '@/lib/format';
 import { ltz } from '@/lib/ops-format';
 import { useOpsSocket } from '@/lib/ops-socket';
-import { useSession } from '@/lib/session';
+import { authFetch, currentSession, useSession } from '@/lib/session';
 import { LegalityBadge } from '../crew/legality-badge';
+import { RoleGate } from '../role-gate';
 import { PlanStatusBadge } from './plan-status';
 import { Counts } from './recovery-list';
 
@@ -60,12 +61,14 @@ export function PlanReview() {
   useEffect(() => {
     if (!allowed || !userId) return;
     let live = true;
+    // Release as whoever opened it: a role switch changes the session before this cleans up.
+    const reviewer = currentSession();
     crewSend(`${path}/open`)
       .then(() => live && reload())
       .catch(() => undefined);
     return () => {
       live = false;
-      void crewSend(`${path}/release`).catch(() => undefined);
+      void authFetch(`${path}/release`, { method: 'POST' }, reviewer).catch(() => undefined);
     };
   }, [allowed, userId, path, reload]);
 
@@ -87,7 +90,11 @@ export function PlanReview() {
 
   const lines = useMemo(() => (plan.kind === 'ready' ? plan.data.lines : []), [plan]);
   if (!allowed)
-    return <p className="m-6 text-ops-muted">Sign in as the ops controller to review plans.</p>;
+    return (
+      <RoleGate role="OPS_CONTROLLER" title="Ops controllers only">
+        Recovery plans are approved by ops controllers and admins.
+      </RoleGate>
+    );
   if (plan.kind === 'loading')
     return (
       <p role="status" className="m-6 text-ops-muted">
@@ -412,13 +419,13 @@ function CrewRow({
       </div>
       <p className="pl-7 text-xs text-ops-muted">{line.from.reason}</p>
       {line.options.length > 1 && (
-        <label className="flex items-center gap-2 pl-7 text-xs text-ops-muted">
+        <label className="flex flex-wrap items-center gap-2 pl-7 text-xs text-ops-muted">
           Replacement
           <select
             value={choice}
             disabled={!editable || !included}
             onChange={(e) => onPick(Number(e.target.value))}
-            className="rounded border border-ops-border bg-ops-bg px-2 py-1 text-ops-text"
+            className="max-w-full min-w-0 rounded border border-ops-border bg-ops-bg px-2 py-1 text-ops-text"
           >
             {line.options.map((o, i) => (
               <option key={o.crewId} value={i}>
@@ -489,13 +496,13 @@ function PaxRow({
         )}
       </div>
       {line.options.length > 1 && (
-        <label className="flex items-center gap-2 pl-9 text-xs text-ops-muted">
+        <label className="flex flex-wrap items-center gap-2 pl-9 text-xs text-ops-muted">
           Proposed flight
           <select
             value={choice}
             disabled={!editable || !included}
             onChange={(e) => onPick(Number(e.target.value))}
-            className="rounded border border-ops-border bg-ops-bg px-2 py-1 text-ops-text"
+            className="max-w-full min-w-0 rounded border border-ops-border bg-ops-bg px-2 py-1 text-ops-text"
           >
             {line.options.map((o, i) => (
               <option key={o.legIds.join()} value={i}>

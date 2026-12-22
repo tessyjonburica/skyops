@@ -95,13 +95,13 @@ export function SeatGrid({
   onToggle: (seatNo: string) => void;
   disabled: boolean;
 }) {
-  const template = `2.5rem ${map.columns.map((c) => (c ? '2.25rem' : '1.5rem')).join(' ')} 2.5rem`;
+  const template = `2rem ${map.columns.map((c) => (c ? '2.25rem' : '1rem')).join(' ')} 2rem`;
   return (
     <div className="overflow-x-auto">
       <div
         role="group"
         aria-label={`Seat map, ${map.flightNo} ${map.origin} to ${map.destination}`}
-        className="mx-auto grid w-max gap-1.5 rounded-t-[8rem] rounded-b-[2.5rem] border border-brand-navy/15 bg-light-bg px-3 pt-20 pb-8 sm:px-5"
+        className="mx-auto grid w-max gap-1 rounded-t-[8rem] rounded-b-[2.5rem] border border-brand-navy/15 bg-light-bg px-1.5 pt-20 pb-8 sm:gap-1.5 sm:px-5"
         style={{ gridTemplateColumns: template }}
       >
         <div className="contents">

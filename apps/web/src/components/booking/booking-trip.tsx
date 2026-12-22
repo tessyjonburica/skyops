@@ -8,7 +8,7 @@ import { FareRulesList } from '@/components/fare-rules-list';
 import { cityOf } from '@/lib/airports';
 import { API_URL } from '@/lib/api';
 import type { BookingSegment, BookingView } from '@/lib/api/types';
-import { problemMessage, recallBooking, rememberBooking } from '@/lib/booking-access';
+import { noteBooking, problemMessage, recallBooking, rememberBooking } from '@/lib/booking-access';
 import { formatDay, formatMoney } from '@/lib/format';
 import { Problem } from '../checkout/checkout';
 import { BookingStatusBadge } from './booking-status';
@@ -41,7 +41,13 @@ export function useBooking(locator: string) {
     )
       .then(async (res) => {
         if (!res.ok) throw new Error(await problemMessage(res, 'Could not load the booking'));
-        setState({ kind: 'done', booking: (await res.json()) as BookingView });
+        const booking = (await res.json()) as BookingView;
+        const leg = booking.segments.find((s) => s.status !== 'CANCELLED') ?? booking.segments[0];
+        if (leg) {
+          const trip = `${cityOf(leg.origin)} → ${cityOf(leg.destination)} · ${formatDay(leg.serviceDate)}`;
+          noteBooking({ locator, lastName, trip });
+        }
+        setState({ kind: 'done', booking });
       })
       .catch((e: unknown) => {
         if (controller.signal.aborted) return;

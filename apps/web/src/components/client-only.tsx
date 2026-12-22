@@ -1,8 +1,6 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
-
-const subscribe = () => () => undefined;
+import { useHydrated } from '@/lib/use-hydrated';
 
 /** For parts that read sessionStorage on first render: shows the fallback until in the browser. */
 export function ClientOnly({
@@ -12,10 +10,5 @@ export function ClientOnly({
   fallback: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const inBrowser = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  );
-  return inBrowser ? children : fallback;
+  return useHydrated() ? children : fallback;
 }

@@ -230,8 +230,8 @@ function SeatSelectionFor({ input }: { input: SeatSelectionInput }) {
         </nav>
       )}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_21rem]">
-        <section className="panel p-3 py-6 sm:p-6">
+      <div className="grid items-start gap-6 *:min-w-0 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <section className="panel px-2 py-4 sm:p-6">
           <div>
             {state.kind === 'error' && !map ? (
               <Notice tone="error" title="Seat map unavailable">
