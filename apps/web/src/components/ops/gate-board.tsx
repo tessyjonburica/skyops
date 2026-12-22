@@ -11,6 +11,7 @@ import { formatDay } from '@/lib/format';
 import { HUB_TZ, lt } from '@/lib/ops-format';
 import { useOpsSocket } from '@/lib/ops-socket';
 import { useSession } from '@/lib/session';
+import { RoleGate } from '../role-gate';
 import { AxisHeader, dayAxis, RowBackdrop } from './timeline';
 
 const AIRPORTS = ['LOS', 'ABV', 'PHC', 'KAN', 'ENU', 'ACC', 'DXB'];
@@ -48,7 +49,11 @@ export function GateBoard() {
   );
 
   if (!allowed)
-    return <p className="m-6 text-ops-muted">Sign in as the ops controller to see gates.</p>;
+    return (
+      <RoleGate role="OPS_CONTROLLER" title="Ops controllers only">
+        Gates are planned by ops controllers and admins.
+      </RoleGate>
+    );
   if (plan.kind === 'loading' || !date)
     return (
       <p className="m-6 text-ops-muted" role="status">

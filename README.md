@@ -40,6 +40,9 @@ are shared and the data resets every night. Booking a flight needs no account.
 | Reservations agent | `agent@demo.skyops.test`     | `/agent`  |
 | Admin              | `admin@demo.skyops.test`     | `/admin`  |
 
+Once inside, the menu at the top right of every page switches role in one click, and `/demo/ops` (or
+`passenger`, `crew`, `agent`, `admin`) is a link that opens the demo already signed in.
+
 Password for all of them: `skyops-demo-2027`.
 
 ## Architecture

@@ -1,10 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
-import { CircleCheck, Lock, RotateCcw, TriangleAlert } from 'lucide-react';
-import { problemMessage } from '@/lib/booking-access';
+import { CircleCheck, RotateCcw, TriangleAlert } from 'lucide-react';
+import { forgetBookings, problemMessage } from '@/lib/booking-access';
 import { authFetch, useSession } from '@/lib/session';
+import { forgetPlaces } from '@/lib/switch-role';
+import { RoleGate } from '../role-gate';
 
 interface ResetResult {
   firstDate: string;
@@ -29,20 +30,9 @@ export function DemoReset() {
 
   if (session?.user.role !== 'ADMIN') {
     return (
-      <section className="rounded-2xl border border-ops-border bg-ops-surface p-6">
-        <p className="flex items-center gap-2 font-medium">
-          <Lock aria-hidden className="size-4" /> Admins only
-        </p>
-        <p className="mt-1 text-sm text-ops-muted">
-          Sign in with the demo admin account to manage the shared demo.
-        </p>
-        <Link
-          href="/login"
-          className="mt-4 inline-block rounded-xl bg-brand-sky px-4 py-2 text-sm font-semibold text-white"
-        >
-          Sign in
-        </Link>
-      </section>
+      <RoleGate role="ADMIN" title="Admins only">
+        Admins look after the shared demo.
+      </RoleGate>
     );
   }
 
@@ -54,6 +44,9 @@ export function DemoReset() {
         setState({ kind: 'error', message: await problemMessage(res, 'Reset failed') });
         return;
       }
+      // Pages and bookings this tab remembers went with the reset.
+      forgetPlaces();
+      forgetBookings();
       setState({ kind: 'done', result: (await res.json()) as ResetResult });
     } catch {
       setState({ kind: 'error', message: 'We could not reach SkyOps. Try again.' });

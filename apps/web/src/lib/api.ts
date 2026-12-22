@@ -9,3 +9,8 @@ export async function apiGet<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) throw new Error(`${res.status} ${res.statusText} for ${path}`);
   return (await res.json()) as T;
 }
+
+/** The free API sleeps when idle. Call this as soon as a visitor looks likely to need it. */
+export function wakeApi() {
+  fetch(`${API_URL}/health`, { cache: 'no-store' }).catch(() => undefined);
+}
