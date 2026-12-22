@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { ArrowRight, Compass, Minus, RotateCcw, Undo2, Users, X } from 'lucide-react';
-import { signInAsDemo, useSession } from '@/lib/session';
+import { useEnterAs } from '@/lib/switch-role';
 import { endTour, startTour, updateTour, useTour, type TourState } from '@/lib/tour';
 import { Spotlight } from './spotlight';
 import { disruptedBooking, TOUR_STEPS } from './steps';
@@ -15,14 +15,12 @@ const APPROVE_STEP = 3;
 
 /** Signs in as the step's role and opens its first page. Also starts the tour (step 0). */
 export function useTourStep() {
-  const router = useRouter();
-  const session = useSession();
+  const enterAs = useEnterAs();
   return async (state: TourState) => {
     const step = TOUR_STEPS[state.step];
     if (!step) return;
-    if (session?.user.role !== step.role) await signInAsDemo(step.role);
     const href = typeof step.href === 'string' ? step.href : await step.href(state);
-    router.push(href);
+    await enterAs(step.role, href);
   };
 }
 
@@ -35,6 +33,7 @@ export function TourPanel() {
   const pathname = usePathname();
   const router = useRouter();
   const openStep = useTourStep();
+  const enterAs = useEnterAs();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ step: number; text: string } | null>(null);
 
@@ -160,9 +159,8 @@ export function TourPanel() {
                 disabled={busy}
                 onClick={() =>
                   void act(async () => {
-                    await signInAsDemo('CREW_SCHEDULER');
+                    await enterAs('CREW_SCHEDULER', '/crew');
                     endTour();
-                    router.push('/crew');
                   })
                 }
               >

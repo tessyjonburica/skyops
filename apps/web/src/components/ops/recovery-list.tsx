@@ -10,6 +10,7 @@ import { crewSend, useCrewData } from '@/lib/crew-api';
 import { ltz } from '@/lib/ops-format';
 import { useOpsSocket } from '@/lib/ops-socket';
 import { useSession } from '@/lib/session';
+import { RoleGate } from '../role-gate';
 import { PlanStatusBadge } from './plan-status';
 
 /**
@@ -29,7 +30,9 @@ export function RecoveryList() {
 
   if (!allowed)
     return (
-      <p className="m-6 text-ops-muted">Sign in as the ops controller to see recovery plans.</p>
+      <RoleGate role="OPS_CONTROLLER" title="Ops controllers only">
+        Recovery plans are approved by ops controllers and admins.
+      </RoleGate>
     );
 
   const runBadDay = async () => {

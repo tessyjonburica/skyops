@@ -7,7 +7,14 @@ start see the [README](../README.md); for hosting see [deploy.md](deploy.md).
 
 The seed creates one shared account per role (`passenger@`, `agent@`, `scheduler@`, `ops@`,
 `admin@demo.skyops.test`), all with the password `skyops-demo-2027`, also listed on `/login`.
-Booking needs no account. The API uses short-lived JWT access tokens (15 min) and refresh
+Booking needs no account.
+
+The role menu at the top right of every page switches between them in one click. Each role returns
+to the page it was on in that tab, and a page meant for another role offers to become that role in
+place. To send someone straight into one role, share `/demo/passenger`, `/demo/ops`, `/demo/crew`,
+`/demo/agent` or `/demo/admin`: the link signs them in.
+
+The API uses short-lived JWT access tokens (15 min) and refresh
 tokens (7 days); errors are RFC 9457 problem details (`application/problem+json`).
 
 Demo accounts can't change their passwords. The shared demo returns to the seed every night at

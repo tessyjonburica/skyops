@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CircleAlert, LogIn } from 'lucide-react';
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '@skyops/domain';
-import { HOME_BY_ROLE, signIn } from '@/lib/session';
+import { demoRole } from '@/lib/demo-roles';
+import { signIn } from '@/lib/session';
 
 export function LoginForm() {
   const router = useRouter();
@@ -18,7 +19,7 @@ export function LoginForm() {
     setError(null);
     try {
       const session = await signIn(e, p);
-      router.push(HOME_BY_ROLE[session.user.role]);
+      router.push(demoRole(session.user.role).home);
     } catch (err) {
       setError(
         err instanceof TypeError
@@ -96,9 +97,7 @@ export function LoginForm() {
                   <span className="font-medium">{a.displayName}</span>
                   <span className="tabular block text-xs text-light-text/60">{a.email}</span>
                 </span>
-                <span className="text-xs font-medium text-brand-sky">
-                  {a.role.replace('_', ' ')}
-                </span>
+                <span className="text-xs font-medium text-brand-sky">{demoRole(a.role).label}</span>
               </button>
             </li>
           ))}

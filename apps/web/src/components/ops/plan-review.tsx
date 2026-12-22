@@ -29,8 +29,9 @@ import { crewSend, useCrewData } from '@/lib/crew-api';
 import { formatMoney } from '@/lib/format';
 import { ltz } from '@/lib/ops-format';
 import { useOpsSocket } from '@/lib/ops-socket';
-import { useSession } from '@/lib/session';
+import { authFetch, currentSession, useSession } from '@/lib/session';
 import { LegalityBadge } from '../crew/legality-badge';
+import { RoleGate } from '../role-gate';
 import { PlanStatusBadge } from './plan-status';
 import { Counts } from './recovery-list';
 
@@ -59,12 +60,14 @@ export function PlanReview() {
   useEffect(() => {
     if (!allowed || !userId) return;
     let live = true;
+    // Release as whoever opened it: a role switch changes the session before this cleans up.
+    const reviewer = currentSession();
     crewSend(`${path}/open`)
       .then(() => live && reload())
       .catch(() => undefined);
     return () => {
       live = false;
-      void crewSend(`${path}/release`).catch(() => undefined);
+      void authFetch(`${path}/release`, { method: 'POST' }, reviewer).catch(() => undefined);
     };
   }, [allowed, userId, path, reload]);
 
@@ -86,7 +89,11 @@ export function PlanReview() {
 
   const lines = useMemo(() => (plan.kind === 'ready' ? plan.data.lines : []), [plan]);
   if (!allowed)
-    return <p className="m-6 text-ops-muted">Sign in as the ops controller to review plans.</p>;
+    return (
+      <RoleGate role="OPS_CONTROLLER" title="Ops controllers only">
+        Recovery plans are approved by ops controllers and admins.
+      </RoleGate>
+    );
   if (plan.kind === 'loading')
     return (
       <p role="status" className="m-6 text-ops-muted">

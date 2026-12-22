@@ -1,12 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
-  Lock,
   RefreshCw,
   Repeat,
   TriangleAlert,
@@ -19,6 +17,7 @@ import { useCrewData } from '@/lib/crew-api';
 import { hubDate, RANK_LABEL, type Rank } from '@/lib/crew-format';
 import { formatDay } from '@/lib/format';
 import { useSession } from '@/lib/session';
+import { RoleGate } from '../role-gate';
 import { DutyPanel } from './duty-panel';
 import { LegalityBadge } from './legality-badge';
 import { OpenPairings } from './open-pairings';
@@ -67,22 +66,10 @@ export function CrewScheduler() {
 
   if (!canView) {
     return (
-      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
-        <section className="rounded-2xl border border-ops-border bg-ops-surface p-6">
-          <p className="flex items-center gap-2 font-medium">
-            <Lock aria-hidden className="size-4" /> Crew schedulers only
-          </p>
-          <p className="mt-1 text-sm text-ops-muted">
-            Sign in with the demo crew scheduler account to build rosters and approve swaps. Ops
-            controllers can look but not change.
-          </p>
-          <Link
-            href="/login"
-            className="mt-4 inline-block rounded-xl bg-brand-sky px-4 py-2 text-sm font-semibold text-white"
-          >
-            Sign in
-          </Link>
-        </section>
+      <main className="flex-1">
+        <RoleGate role="CREW_SCHEDULER" title="Crew schedulers only">
+          Schedulers build rosters and approve swaps. Ops controllers can look but not change.
+        </RoleGate>
       </main>
     );
   }
