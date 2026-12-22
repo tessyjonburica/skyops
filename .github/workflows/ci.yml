@@ -49,3 +49,49 @@ jobs:
       - name: Database tests
         run: pnpm --filter api test:db
       - run: pnpm build
+
+  # The main journeys in a real browser, against the real API and Postgres.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: skyops_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d skyops_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/skyops_e2e
+      DIRECT_URL: postgresql://ci:ci@localhost:5432/skyops_e2e
+      E2E_DATABASE_URL: postgresql://ci:ci@localhost:5432/skyops_e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter web exec playwright install --with-deps --only-shell chromium
+      - name: Build, migrate and seed
+        env:
+          CLOCK_MODE: sim
+        run: |
+          pnpm exec turbo run build --filter=api
+          pnpm --filter api db:deploy
+          pnpm db:seed
+      - run: pnpm --filter web test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          retention-days: 7

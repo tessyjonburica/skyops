@@ -108,6 +108,7 @@ export function FlightCard({
               )}
             </div>
             <Link
+              data-tour="select-flight"
               href={seatSelectionHref({
                 legs: itinerary.segments.map((seg) => seg.legId),
                 party: { adults: pax, children: 0, infants: 0 },

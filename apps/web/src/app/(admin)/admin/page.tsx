@@ -8,7 +8,7 @@ export default function AdminPage() {
   return (
     <StaffShell
       title="Admin"
-      intro="Fleet, airports, routes, rule sets and users arrive in later phases."
+      intro="Look after the shared demo. The business clock in the header is yours to change too."
     >
       <DemoReset />
     </StaffShell>

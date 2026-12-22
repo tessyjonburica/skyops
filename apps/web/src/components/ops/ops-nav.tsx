@@ -15,7 +15,7 @@ export function OpsNav() {
   const pathname = usePathname();
   const date = useSearchParams().get('date');
   return (
-    <nav aria-label="Ops sections" className="flex gap-1 text-sm">
+    <nav aria-label="Ops sections" className="flex gap-0.5 text-sm">
       {TABS.map((t) => (
         <Link
           key={t.href}
@@ -25,7 +25,7 @@ export function OpsNav() {
               ? 'page'
               : undefined
           }
-          className="rounded-lg px-3 py-1.5 text-ops-muted hover:bg-white/10 aria-[current=page]:bg-white/10 aria-[current=page]:text-ops-text"
+          className="rounded-lg px-2 py-1.5 text-ops-muted hover:bg-white/10 aria-[current=page]:bg-white/10 aria-[current=page]:text-ops-text"
         >
           {t.label}
         </Link>

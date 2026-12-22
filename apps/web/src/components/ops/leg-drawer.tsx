@@ -221,7 +221,7 @@ export function LegDrawer({
         {panel === 'cancel' && (
           <ReasonForm
             title={`Cancel ${leg.flightNo}?`}
-            note={`${leg.booked} passengers will need rebooking (recovery plans arrive in Phase 4).`}
+            note={`${leg.booked} passengers will need rebooking. SkyOps builds a recovery plan for you to review.`}
             confirm="Cancel flight"
             busy={busy}
             onCancel={() => setPanel(null)}

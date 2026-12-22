@@ -274,6 +274,7 @@ export function PlanReview() {
             {p.status === 'PROPOSED' && (
               <button
                 type="button"
+                data-tour="approve-plan"
                 onClick={approve}
                 disabled={!editable || busy !== null || exclude.size === lines.length}
                 className="inline-flex items-center gap-2 rounded-lg bg-brand-sky px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-sky/90 disabled:opacity-50"

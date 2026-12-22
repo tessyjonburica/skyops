@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
+import { Suspense } from 'react';
+import { TourPanel } from '@/components/tour/tour-panel';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -15,7 +17,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="en" className="h-full">
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        {children}
+        <Suspense>
+          <TourPanel />
+        </Suspense>
+      </body>
     </html>
   );
 }

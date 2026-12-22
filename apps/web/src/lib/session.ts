@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '@skyops/domain';
 import { API_URL } from './api';
 
 /** What the API returns on sign-in and refresh (see AuthSession in @skyops/domain). */
@@ -82,6 +83,13 @@ export async function signIn(email: string, password: string): Promise<Session> 
   }
   saveSession(body as Session);
   return body as Session;
+}
+
+/** One-click sign-in with the shared demo account of a role. */
+export function signInAsDemo(role: Session['user']['role']): Promise<Session> {
+  const account = DEMO_ACCOUNTS.find((a) => a.role === role);
+  if (!account) throw new Error(`No demo account for ${role}`);
+  return signIn(account.email, DEMO_PASSWORD);
 }
 
 async function refresh(session: Session): Promise<Session | null> {

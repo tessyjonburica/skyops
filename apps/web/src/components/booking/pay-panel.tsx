@@ -123,6 +123,7 @@ export function PayPanel({ booking, onPaid }: { booking: BookingView; onPaid: ()
       {error && <Problem title="Not paid">{error}</Problem>}
       <button
         type="submit"
+        data-tour="pay"
         disabled={busy}
         className="mt-4 inline-flex items-center gap-2 rounded-xl bg-brand-sky px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
       >

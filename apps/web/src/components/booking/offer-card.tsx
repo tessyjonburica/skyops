@@ -127,6 +127,7 @@ function OfferCard({
 
   return (
     <section
+      data-tour="offer"
       aria-label="Your flight was disrupted"
       className="rounded-xl p-4 text-sm ring-1 ring-status-delayed/50"
     >

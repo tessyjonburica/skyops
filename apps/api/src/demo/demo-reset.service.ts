@@ -5,10 +5,17 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from '@nestjs/common';
-import { localDate, localTime, systemClock, type Clock } from '@skyops/domain';
+import {
+  addDays,
+  localDate,
+  localTime,
+  systemClock,
+  type Clock,
+} from '@skyops/domain';
 import { CLOCK } from '../clock/clock.token.js';
 import { ENV, type Env } from '../config/env.js';
 import { PrismaService } from '../database/prisma.service.js';
+import { OpsService } from '../modules/ops/index.js';
 import { resetDemo, type ResetSummary } from './demo-seed.js';
 
 const CHECK_EVERY_MS = 15 * 60 * 1000;
@@ -36,6 +43,7 @@ export class DemoResetService
     @Inject(ENV) private readonly env: Env,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(OpsService) private readonly ops: OpsService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -52,10 +60,22 @@ export class DemoResetService
 
   /** Resets now. Concurrent calls share one run. */
   reset(): Promise<ResetSummary> {
-    this.running ??= resetDemo(this.prisma, this.clock.now()).finally(() => {
+    this.running ??= this.resetAndPlanGates().finally(() => {
       this.running = null;
     });
     return this.running;
+  }
+
+  /**
+   * A reset clears every gate, and the flight-legs job may be hours away, so plan today's and
+   * tomorrow's gates now: otherwise the ops board opens on a wall of "needs a gate" alerts.
+   */
+  private async resetAndPlanGates(): Promise<ResetSummary> {
+    const summary = await resetDemo(this.prisma, this.clock.now());
+    for (const date of [summary.firstDate, addDays(summary.firstDate, 1)]) {
+      await this.ops.autoAssignGates(date, undefined, null);
+    }
+    return summary;
   }
 
   private async nightly(): Promise<void> {
