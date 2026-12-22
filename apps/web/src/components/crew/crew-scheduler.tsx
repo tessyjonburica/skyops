@@ -76,10 +76,7 @@ export function CrewScheduler() {
             Sign in with the demo crew scheduler account to build rosters and approve swaps. Ops
             controllers can look but not change.
           </p>
-          <Link
-            href="/login"
-            className="mt-4 inline-block rounded-xl bg-brand-sky px-4 py-2 text-sm font-semibold text-white"
-          >
+          <Link href="/login" className="btn btn-primary mt-4 px-4 py-2">
             Sign in
           </Link>
         </section>
@@ -97,7 +94,7 @@ export function CrewScheduler() {
     <main className="flex-1 space-y-5 p-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Crew roster</h1>
+          <h1 className="display text-2xl">Crew roster</h1>
           <p className="mt-1 text-sm text-ops-muted">
             Every duty is checked live against FAA Part 117 (simplified) for pilots and the cabin
             crew placeholder set. Select a duty to see the exact rule and numbers.
@@ -140,14 +137,17 @@ export function CrewScheduler() {
         )}
       </div>
 
-      <section aria-label="Roster summary" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <section
+        aria-label="Roster summary"
+        className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-ops-border bg-ops-border md:grid-cols-4"
+      >
         <Kpi label="Crew legal this week" value={summary?.legal} badge="LEGAL" />
         <Kpi label="With a warning" value={summary?.warning} badge="WARNING" />
         <Kpi label="With an illegal duty" value={summary?.illegal} badge="ILLEGAL" />
         <Kpi
           label="Open positions"
           value={summary?.openPositions}
-          icon={<UsersRound aria-hidden className="size-4 text-brand-sky" />}
+          icon={<UsersRound aria-hidden className="size-4 text-ops-accent" />}
         />
       </section>
 
@@ -298,7 +298,7 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry: () =>
       <p className="flex items-center gap-2">
         <TriangleAlert aria-hidden className="size-4 text-status-cancelled" /> {message}
       </p>
-      <button type="button" onClick={onRetry} className="mt-2 text-brand-sky hover:underline">
+      <button type="button" onClick={onRetry} className="mt-2 text-ops-accent hover:underline">
         Try again
       </button>
     </div>

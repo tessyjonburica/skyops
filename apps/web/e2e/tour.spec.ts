@@ -13,7 +13,7 @@ test('the guided tour runs from the landing page to the rebooked passenger', asy
 
   await expect(tour).toContainText('Step 2 of 5');
   await expect(page.getByRole('region', { name: 'Flight board' })).toBeVisible();
-  await page.getByRole('link', { name: 'SKYOPS OCC' }).click();
+  await page.getByRole('link', { name: 'SkyOps Control' }).click();
   await tour.getByRole('button', { name: 'Back to this step' }).click();
   await expect(page).toHaveURL('/ops');
   await tour.getByRole('button', { name: 'Break something' }).click();

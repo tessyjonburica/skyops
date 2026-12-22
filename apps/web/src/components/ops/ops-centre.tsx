@@ -132,6 +132,7 @@ export function OpsCentre() {
   const feed = positions?.feed;
   return (
     <main className="flex min-h-0 flex-1 flex-col gap-3 p-4">
+      <h1 className="sr-only">Control centre</h1>
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-1" role="group" aria-label="Day of operations">
           <button
@@ -158,7 +159,7 @@ export function OpsCentre() {
           {date !== today && today && (
             <button
               type="button"
-              className="ml-1 text-xs text-brand-sky hover:underline"
+              className="ml-1 text-xs text-ops-accent hover:underline"
               onClick={() => setParams({ date: null, leg: null })}
             >
               Today
@@ -327,16 +328,12 @@ function KpiStrip({ k }: { k: OpsKpis }) {
   return (
     <section
       aria-label="Key figures"
-      className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6"
+      className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-ops-border bg-ops-border md:grid-cols-3 xl:grid-cols-6"
     >
       {items.map((i) => (
-        <div
-          key={i.label}
-          className="rounded-xl border border-ops-border bg-ops-surface px-4 py-3"
-          title={i.hint}
-        >
-          <p className="text-xs text-ops-muted">{i.label}</p>
-          <p className={`tabular mt-1 text-2xl ${i.tone ?? ''}`}>{i.value}</p>
+        <div key={i.label} className="bg-ops-surface px-4 py-3" title={i.hint}>
+          <p className="text-sm text-ops-muted">{i.label}</p>
+          <p className={`figure mt-0.5 text-3xl ${i.tone ?? ''}`}>{i.value}</p>
         </div>
       ))}
     </section>

@@ -250,7 +250,7 @@ export function LegDrawer({
         )}
 
         <section>
-          <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ops-muted">
+          <h3 className="flex items-center gap-1.5 text-sm font-semibold">
             <Timer aria-hidden className="size-3.5" /> Turnaround before departure
           </h3>
           {!leg.tail && <p className="mt-2 text-xs text-ops-muted">No aircraft assigned yet.</p>}
@@ -493,11 +493,7 @@ function FormButtons({
       >
         Back
       </button>
-      <button
-        type="submit"
-        disabled={busy}
-        className="rounded-lg bg-brand-sky px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
-      >
+      <button type="submit" disabled={busy} className="btn btn-primary px-3 py-1.5 text-xs">
         {busy ? 'Working…' : confirm}
       </button>
     </div>

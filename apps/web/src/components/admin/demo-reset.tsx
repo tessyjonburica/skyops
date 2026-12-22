@@ -36,10 +36,7 @@ export function DemoReset() {
         <p className="mt-1 text-sm text-ops-muted">
           Sign in with the demo admin account to manage the shared demo.
         </p>
-        <Link
-          href="/login"
-          className="mt-4 inline-block rounded-xl bg-brand-sky px-4 py-2 text-sm font-semibold text-white"
-        >
+        <Link href="/login" className="btn btn-primary mt-4 px-4 py-2">
           Sign in
         </Link>
       </section>

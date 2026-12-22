@@ -91,7 +91,7 @@ export function DutyPanel({
       )}
 
       <div>
-        <h3 className="text-xs font-semibold tracking-wide text-ops-muted uppercase">Why</h3>
+        <h3 className="text-sm font-semibold">Why</h3>
         {duty.findings.length === 0 ? (
           <p className="mt-1 text-sm">
             {duty.type === 'OFF'
@@ -161,7 +161,7 @@ function ActionButton({
       aria-pressed={active}
       onClick={onClick}
       className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm ring-1 ${
-        active ? 'bg-brand-sky/15 ring-brand-sky' : 'ring-ops-border hover:bg-ops-bg'
+        active ? 'bg-brand-sky/15 ring-ops-accent' : 'ring-ops-border hover:bg-ops-bg'
       }`}
     >
       {children}
@@ -228,7 +228,7 @@ function WhatIf({ crewId, duty }: { crewId: string; duty: RosterDuty }) {
           type="button"
           disabled={busy || !legId}
           onClick={() => void run()}
-          className="rounded-md bg-brand-sky px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
+          className="btn btn-primary px-3 py-1.5"
         >
           {busy ? 'Checking…' : 'Check'}
         </button>
@@ -339,7 +339,7 @@ function SwapForm({
         type="button"
         disabled={!toCrewId || reason.trim().length < 3}
         onClick={() => void submit()}
-        className="rounded-md bg-brand-sky px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
+        className="btn btn-primary px-3 py-1.5"
       >
         Request swap
       </button>

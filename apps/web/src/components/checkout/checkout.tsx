@@ -151,7 +151,7 @@ function CheckoutFor({ legs, party, back }: { legs: string[]; party: Party; back
             first.
           </Problem>
         )}
-        <section className="rounded-2xl bg-white p-6 shadow-lg ring-1 ring-brand-navy/10">
+        <section className="panel p-6">
           <h2 className="text-lg font-semibold">Passengers</h2>
           <p className="mt-1 text-sm text-light-text/70">Names exactly as on the passport or ID.</p>
           <ol className="mt-4 space-y-5">
@@ -179,7 +179,7 @@ function CheckoutFor({ legs, party, back }: { legs: string[]; party: Party; back
                     <select
                       value={p.infantOf}
                       onChange={(e) => update(i, { infantOf: Number(e.target.value) })}
-                      className="mt-1 w-full rounded-lg border border-brand-navy/20 bg-white px-3 py-2"
+                      className="mt-1 w-full rounded-xl border border-brand-navy/25 bg-white px-3 py-2.5 text-base"
                     >
                       {adults.map(({ p: a, i: ai }) => (
                         <option key={ai} value={ai}>
@@ -196,7 +196,7 @@ function CheckoutFor({ legs, party, back }: { legs: string[]; party: Party; back
           </ol>
         </section>
 
-        <section className="rounded-2xl bg-white p-6 shadow-lg ring-1 ring-brand-navy/10">
+        <section className="panel p-6">
           <h2 className="text-lg font-semibold">Contact</h2>
           <p className="mt-1 text-sm text-light-text/70">
             We send the booking reference here. No account needed.
@@ -214,7 +214,7 @@ function CheckoutFor({ legs, party, back }: { legs: string[]; party: Party; back
       </div>
 
       <aside className="space-y-4">
-        <section className="rounded-2xl bg-white p-6 shadow-lg ring-1 ring-brand-navy/10 lg:sticky lg:top-6">
+        <section className="panel p-6 lg:sticky lg:top-6">
           <h2 className="text-lg font-semibold">Your trip</h2>
           {quote.kind === 'loading' && (
             <div className="mt-4 h-24 animate-pulse rounded bg-light-bg" />
@@ -228,12 +228,12 @@ function CheckoutFor({ legs, party, back }: { legs: string[]; party: Party; back
             type="submit"
             data-tour="book"
             disabled={busy || quote.kind !== 'done' || !holdId}
-            className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-sky px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn btn-primary mt-5 w-full py-3"
           >
             <Lock aria-hidden className="size-4" />
             {busy ? 'Booking…' : 'Book and continue to payment'}
           </button>
-          <p className="mt-2 text-xs text-light-text/60">
+          <p className="mt-2 text-xs text-light-text/75">
             Your booking is held for 30 minutes while you pay.
           </p>
         </section>
@@ -257,7 +257,7 @@ function Summary({ quote }: { quote: BookingQuote }) {
           <p className="font-medium">
             {cityOf(leg.origin)} → {cityOf(leg.destination)}
           </p>
-          <p className="tabular text-xs text-light-text/60">
+          <p className="tabular text-xs text-light-text/75">
             {leg.flightNo} · class {leg.rules.fareClass}
           </p>
           <div className="mt-2">
@@ -268,7 +268,7 @@ function Summary({ quote }: { quote: BookingQuote }) {
               {seated} × {formatMoney(leg.adultFareMinor, quote.currency)}
             </span>
             {quote.party.infants > 0 && (
-              <span className="text-light-text/60">
+              <span className="text-light-text/75">
                 + {quote.party.infants} infant × {formatMoney(leg.infantFareMinor, quote.currency)}
               </span>
             )}
@@ -306,7 +306,7 @@ function Field({
         autoComplete={autoComplete}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full rounded-lg border border-brand-navy/20 px-3 py-2"
+        className="mt-1 w-full rounded-xl border border-brand-navy/25 bg-white px-3 py-2.5 text-base"
       />
     </label>
   );
@@ -316,7 +316,7 @@ export function Problem({ title, children }: { title: string; children: React.Re
   return (
     <div
       role="alert"
-      className="mt-4 flex gap-2 rounded-xl border border-status-cancelled/40 bg-status-cancelled/10 p-3 text-sm"
+      className="mt-4 flex gap-2 rounded-xl border border-status-cancelled/50 bg-white p-3 text-sm"
     >
       <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-status-cancelled" />
       <div>

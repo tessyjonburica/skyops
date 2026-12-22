@@ -110,7 +110,7 @@ export function CheckInPanel({ booking }: { booking: BookingView }) {
                     type="button"
                     disabled={busy !== null}
                     onClick={() => void checkIn(first.legId)}
-                    className="rounded-xl bg-brand-sky px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                    className="btn btn-primary px-4 py-2"
                   >
                     {busy === first.legId ? 'Checking in…' : 'Check in'}
                   </button>

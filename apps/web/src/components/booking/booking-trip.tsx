@@ -88,9 +88,7 @@ export function BookingTrip({
     );
   }
   if (state.kind === 'loading') {
-    return (
-      <div className="h-96 animate-pulse rounded-2xl bg-white shadow-lg ring-1 ring-brand-navy/10" />
-    );
+    return <div className="h-96 animate-pulse panel" />;
   }
   const booking = state.booking;
   const version = `${booking.status}:${booking.segments.length}:${booking.totalMinor}`;
@@ -120,7 +118,7 @@ function LookupForm({
   const [lastName, setLastName] = useState('');
   return (
     <form
-      className="rounded-2xl bg-white p-6 shadow-lg ring-1 ring-brand-navy/10"
+      className="panel p-6"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit(lastName.trim());
@@ -139,13 +137,10 @@ function LookupForm({
             required
             value={lastName}
             onChange={(e) => setLastName(e.target.value)}
-            className="mt-1 block w-64 rounded-lg border border-brand-navy/20 px-3 py-2"
+            className="mt-1 block w-64 rounded-xl border border-brand-navy/25 bg-white px-3 py-2.5 text-base"
           />
         </label>
-        <button
-          type="submit"
-          className="inline-flex items-center gap-2 rounded-xl bg-brand-sky px-5 py-2.5 text-sm font-semibold text-white"
-        >
+        <button type="submit" className="btn btn-primary">
           <Search aria-hidden className="size-4" /> Find booking
         </button>
       </div>
@@ -164,13 +159,11 @@ function TripCard({ booking, children }: { booking: BookingView; children?: Reac
   const name = new Map(booking.passengers.map((p) => [p.id, `${p.firstName} ${p.lastName}`]));
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl bg-white p-6 shadow-lg ring-1 ring-brand-navy/10">
+      <section className="panel p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-medium tracking-widest text-light-text/60">
-              BOOKING REFERENCE
-            </p>
-            <p className="tabular mt-1 text-5xl font-semibold tracking-[0.2em] text-brand-navy">
+            <p className="text-sm font-medium text-light-text/75">Booking reference</p>
+            <p className="tabular mt-1 text-4xl font-bold tracking-[0.12em] sm:text-5xl">
               {booking.locator}
             </p>
             <p className="mt-2 text-sm text-light-text/70">
@@ -194,10 +187,7 @@ function TripCard({ booking, children }: { booking: BookingView; children?: Reac
       </section>
 
       {legs.map(({ first, segments }) => (
-        <section
-          key={first.legId}
-          className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-brand-navy/10"
-        >
+        <section key={first.legId} className="panel p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-lg font-semibold">
               {cityOf(first.origin)} → {cityOf(first.destination)}
@@ -217,7 +207,7 @@ function TripCard({ booking, children }: { booking: BookingView; children?: Reac
             </div>
           )}
           <table className="mt-4 w-full text-sm">
-            <thead className="text-left text-xs text-light-text/60">
+            <thead className="text-left text-xs text-light-text/75">
               <tr>
                 <th className="py-1 font-medium">Passenger</th>
                 <th className="py-1 font-medium">Seat</th>

@@ -51,7 +51,7 @@ export function lookOf(seat: SeatMapSeat, picked: Set<string>): SeatLook {
 
 export function SeatLegend() {
   return (
-    <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-light-text/70">
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm text-light-text/80 lg:grid-cols-1">
       {(Object.keys(SEAT_LOOKS) as SeatLook[]).map((look) => {
         const { label, icon: Icon, className } = SEAT_LOOKS[look];
         return (
@@ -67,7 +67,7 @@ export function SeatLegend() {
         );
       })}
       <li className="inline-flex items-center gap-1.5">
-        <span aria-hidden className="tabular text-[10px] font-semibold text-brand-sunrise">
+        <span aria-hidden className="tabular text-[10px] font-semibold text-brand-navy">
           EXIT
         </span>
         Exit row
@@ -75,7 +75,7 @@ export function SeatLegend() {
       <li className="inline-flex items-center gap-1.5">
         <span
           aria-hidden
-          className="inline-flex size-5 rounded border border-brand-sky/50 bg-white ring-1 ring-brand-sunrise/60 ring-offset-1"
+          className="inline-flex size-5 rounded border-2 border-t-[5px] border-brand-sky/60 bg-white"
         />
         Extra legroom
       </li>
@@ -101,7 +101,7 @@ export function SeatGrid({
       <div
         role="group"
         aria-label={`Seat map, ${map.flightNo} ${map.origin} to ${map.destination}`}
-        className="mx-auto grid w-max gap-1.5 rounded-[2.5rem] border border-brand-navy/10 bg-white px-4 py-8"
+        className="mx-auto grid w-max gap-1.5 rounded-t-[8rem] rounded-b-[2.5rem] border border-brand-navy/15 bg-light-bg px-3 pt-20 pb-8 sm:px-5"
         style={{ gridTemplateColumns: template }}
       >
         <div className="contents">
@@ -110,7 +110,7 @@ export function SeatGrid({
             <span
               key={`h${i}`}
               aria-hidden
-              className="tabular text-center text-xs font-medium text-light-text/50"
+              className="tabular text-center text-xs font-medium text-light-text/70"
             >
               {c}
             </span>
@@ -147,7 +147,7 @@ function RowLabel({ row, exit }: { row: number; exit: boolean }) {
     <span
       aria-hidden
       className={`tabular flex items-center justify-center text-[10px] font-semibold ${
-        exit ? 'text-brand-sunrise' : 'text-light-text/40'
+        exit ? 'text-brand-navy' : 'text-light-text/60'
       }`}
     >
       {exit ? 'EXIT' : row}
@@ -179,7 +179,7 @@ function SeatButton({
       disabled={disabled || !choosable}
       onClick={() => onToggle(seat.seatNo)}
       className={`tabular flex size-9 items-center justify-center rounded-md border text-[11px] font-medium transition-colors disabled:cursor-not-allowed ${className} ${
-        extraLegroom && look === 'open' ? 'ring-1 ring-brand-sunrise/60 ring-offset-1' : ''
+        extraLegroom && look === 'open' ? 'border-2 border-t-[5px]' : ''
       }`}
     >
       {Icon ? <Icon aria-hidden className="size-4" /> : seat.seatNo}

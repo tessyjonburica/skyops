@@ -96,7 +96,7 @@ export function PayPanel({ booking, onPaid }: { booking: BookingView; onPaid: ()
             autoComplete="off"
             value={number}
             onChange={(e) => setNumber(e.target.value)}
-            className="tabular mt-1 w-full rounded-lg border border-brand-navy/20 px-3 py-2"
+            className="tabular mt-1 w-full rounded-xl border border-brand-navy/25 bg-white px-3 py-2.5 text-base"
           />
         </label>
         <label className="block text-sm">
@@ -106,7 +106,7 @@ export function PayPanel({ booking, onPaid }: { booking: BookingView; onPaid: ()
             autoComplete="off"
             value={expiry}
             onChange={(e) => setExpiry(e.target.value)}
-            className="tabular mt-1 w-full rounded-lg border border-brand-navy/20 px-3 py-2"
+            className="tabular mt-1 w-full rounded-xl border border-brand-navy/25 bg-white px-3 py-2.5 text-base"
           />
         </label>
         <label className="block text-sm">
@@ -116,17 +116,12 @@ export function PayPanel({ booking, onPaid }: { booking: BookingView; onPaid: ()
             autoComplete="off"
             value={holder}
             onChange={(e) => setHolder(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-brand-navy/20 px-3 py-2"
+            className="mt-1 w-full rounded-xl border border-brand-navy/25 bg-white px-3 py-2.5 text-base"
           />
         </label>
       </div>
       {error && <Problem title="Not paid">{error}</Problem>}
-      <button
-        type="submit"
-        data-tour="pay"
-        disabled={busy}
-        className="mt-4 inline-flex items-center gap-2 rounded-xl bg-brand-sky px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-      >
+      <button type="submit" data-tour="pay" disabled={busy} className="btn btn-primary mt-4">
         <Lock aria-hidden className="size-4" /> {busy ? 'Paying…' : 'Pay now'}
       </button>
     </form>

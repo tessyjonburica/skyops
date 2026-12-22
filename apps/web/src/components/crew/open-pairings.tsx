@@ -69,7 +69,7 @@ export function OpenPairings({
                     onClick={() => setPicked({ pairing: p, rank: r })}
                     className={`tabular rounded-lg px-2.5 py-1 text-xs ring-1 ${
                       picked?.pairing.id === p.id && picked.rank === r
-                        ? 'bg-brand-sky/15 ring-brand-sky'
+                        ? 'bg-brand-sky/15 ring-ops-accent'
                         : 'ring-ops-border hover:bg-ops-bg'
                     }`}
                   >
@@ -225,7 +225,7 @@ function Candidates({
                   type="button"
                   disabled={busy !== null}
                   onClick={() => void assign(c)}
-                  className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-brand-sky px-3 py-1 text-xs font-semibold text-white disabled:opacity-50"
+                  className="btn btn-primary mt-2 px-3 py-1 text-xs"
                 >
                   <UserPlus aria-hidden className="size-3.5" />{' '}
                   {busy === c.crew.id ? 'Assigning…' : 'Assign'}

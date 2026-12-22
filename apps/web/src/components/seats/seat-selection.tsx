@@ -7,6 +7,7 @@ import { ArrowLeft, Baby, CircleAlert, RotateCw, Timer, TriangleAlert } from 'lu
 import { cityOf } from '@/lib/airports';
 import { API_URL } from '@/lib/api';
 import type { SeatHold, SeatMap } from '@/lib/api/types';
+import { formatDay } from '@/lib/format';
 import {
   checkoutHref,
   holdKey,
@@ -229,123 +230,135 @@ function SeatSelectionFor({ input }: { input: SeatSelectionInput }) {
         </nav>
       )}
 
-      <section className="rounded-2xl bg-white p-5 shadow-lg ring-1 ring-brand-navy/10 sm:p-6">
-        {map ? (
-          <header className="flex flex-wrap items-baseline justify-between gap-2">
-            <div>
-              <h2 className="text-xl font-semibold">
-                {cityOf(map.origin)} to {cityOf(map.destination)}
-              </h2>
-              <p className="tabular text-sm text-light-text/60">
-                {map.flightNo} · {map.serviceDate} · {map.aircraftType}
+      <div className="grid items-start gap-6 lg:grid-cols-[1fr_21rem]">
+        <section className="panel p-3 py-6 sm:p-6">
+          <div>
+            {state.kind === 'error' && !map ? (
+              <Notice tone="error" title="Seat map unavailable">
+                {state.message}{' '}
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 underline"
+                  onClick={() => setRefresh((n) => n + 1)}
+                >
+                  <RotateCw aria-hidden className="size-3.5" /> Try again
+                </button>
+              </Notice>
+            ) : map ? (
+              <SeatGrid
+                map={map}
+                picked={pickedSet}
+                onToggle={toggle}
+                disabled={busy || !!problem}
+              />
+            ) : (
+              <p className="py-16 text-center text-sm text-light-text/75">
+                {state.kind === 'loading' && state.slow
+                  ? 'Waking up the server, this can take half a minute…'
+                  : 'Loading seats…'}
               </p>
-            </div>
-            <p className="text-sm text-light-text/70">
-              {map.available} {map.available === 1 ? 'seat' : 'seats'} available
-            </p>
-          </header>
-        ) : (
-          <div className="h-12 animate-pulse rounded bg-light-bg" />
-        )}
+            )}
+          </div>
+        </section>
 
-        <PartySummary party={party} needed={needed} picked={picked.length} />
-        {problem && (
-          <Notice tone="error" title="Check the party">
-            {problem}
-          </Notice>
-        )}
+        <aside className="space-y-4 lg:sticky lg:top-6">
+          <section className="panel p-5 sm:p-6">
+            {map ? (
+              <header className="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <h2 className="text-xl font-semibold">
+                    {cityOf(map.origin)} to {cityOf(map.destination)}
+                  </h2>
+                  <p className="tabular text-sm text-light-text/75">
+                    {map.flightNo} · {map.aircraftType}
+                    <span className="font-sans"> · {formatDay(map.serviceDate)}</span>
+                  </p>
+                </div>
+                <p className="text-sm text-light-text/70">
+                  {map.available} {map.available === 1 ? 'seat' : 'seats'} available
+                </p>
+              </header>
+            ) : (
+              <div className="h-12 animate-pulse rounded bg-light-bg" />
+            )}
 
-        {lost.length > 0 && (
-          <Notice tone="warn" title="Seat taken while you were choosing">
-            {lost.join(', ')} {lost.length === 1 ? 'is' : 'are'} no longer available. Pick another.
-          </Notice>
-        )}
-        {message && (
-          <Notice
-            tone={message.tone}
-            title={message.tone === 'warn' ? 'Seat taken' : 'Could not hold'}
-          >
-            {message.text}
-          </Notice>
-        )}
-        {hold && left !== null && heldHere && (
-          <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-status-ontime/10 px-3 py-1 text-sm font-medium text-brand-navy ring-1 ring-status-ontime/40">
-            <Timer aria-hidden className="size-4 text-status-ontime" />
-            {hold.seats.join(', ')} held for you ·{' '}
-            <span className="tabular">{formatCountdown(left)}</span>
-          </p>
-        )}
-        {expired && (
-          <Notice tone="warn" title="Your hold ran out">
-            The seats went back on sale. Pick again to hold them for another 10 minutes.
-          </Notice>
-        )}
+            <PartySummary party={party} needed={needed} picked={picked.length} />
+            {problem && (
+              <Notice tone="error" title="Check the party">
+                {problem}
+              </Notice>
+            )}
 
-        <div className="mt-6">
-          {state.kind === 'error' && !map ? (
-            <Notice tone="error" title="Seat map unavailable">
-              {state.message}{' '}
+            {lost.length > 0 && (
+              <Notice tone="warn" title="Seat taken while you were choosing">
+                {lost.join(', ')} {lost.length === 1 ? 'is' : 'are'} no longer available. Pick
+                another.
+              </Notice>
+            )}
+            {message && (
+              <Notice
+                tone={message.tone}
+                title={message.tone === 'warn' ? 'Seat taken' : 'Could not hold'}
+              >
+                {message.text}
+              </Notice>
+            )}
+            {hold && left !== null && heldHere && (
+              <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-status-ontime/10 px-3 py-1 text-sm font-medium text-brand-navy ring-1 ring-status-ontime/40">
+                <Timer aria-hidden className="size-4 text-status-ontime" />
+                {hold.seats.join(', ')} held for you ·{' '}
+                <span className="tabular">{formatCountdown(left)}</span>
+              </p>
+            )}
+            {expired && (
+              <Notice tone="warn" title="Your hold ran out">
+                The seats went back on sale. Pick again to hold them for another 10 minutes.
+              </Notice>
+            )}
+
+            <div className="mt-5 space-y-2">
               <button
                 type="button"
-                className="inline-flex items-center gap-1 underline"
-                onClick={() => setRefresh((n) => n + 1)}
+                data-tour="hold-seat"
+                onClick={() => void holdSeats()}
+                disabled={busy || picked.length !== needed || heldHere || !!problem}
+                className={`btn w-full py-3 text-base ${heldHere ? 'btn-quiet' : 'btn-primary'}`}
               >
-                <RotateCw aria-hidden className="size-3.5" /> Try again
+                {busy
+                  ? 'Holding…'
+                  : heldHere
+                    ? 'Seats held'
+                    : `Hold ${needed === 1 ? 'seat' : `${needed} seats`} for 10 minutes`}
               </button>
-            </Notice>
-          ) : map ? (
-            <SeatGrid map={map} picked={pickedSet} onToggle={toggle} disabled={busy || !!problem} />
-          ) : (
-            <p className="py-16 text-center text-sm text-light-text/60">
-              {state.kind === 'loading' && state.slow
-                ? 'Waking up the server, this can take half a minute…'
-                : 'Loading seats…'}
-            </p>
-          )}
-        </div>
-
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-brand-navy/10 pt-4">
-          <SeatLegend />
-          <button
-            type="button"
-            data-tour="hold-seat"
-            onClick={() => void holdSeats()}
-            disabled={busy || picked.length !== needed || heldHere || !!problem}
-            className="rounded-xl bg-brand-sky px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {busy
-              ? 'Holding…'
-              : heldHere
-                ? 'Seats held'
-                : `Hold ${needed === 1 ? 'seat' : `${needed} seats`} for 10 minutes`}
-          </button>
-        </div>
-      </section>
-
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <Link
-          href={input.back ?? '/search'}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-sky hover:underline"
-        >
-          <ArrowLeft aria-hidden className="size-4" /> Back to results
-        </Link>
-        {allHeld ? (
+              {allHeld ? (
+                <Link
+                  href={checkoutHref(input)}
+                  className={`btn w-full py-3 text-base ${allHeld ? 'btn-primary' : 'btn-quiet'}`}
+                >
+                  Continue to passenger details
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  title={`Hold seats on ${legs.length === 1 ? 'the flight' : 'every flight'} first`}
+                  className={`btn w-full py-3 text-base ${allHeld ? 'btn-primary' : 'btn-quiet'}`}
+                >
+                  Continue to passenger details
+                </button>
+              )}
+            </div>
+          </section>
+          <section aria-label="Seat map key" className="panel p-5 sm:p-6">
+            <SeatLegend />
+          </section>
           <Link
-            href={checkoutHref(input)}
-            className="rounded-xl bg-brand-navy px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-navy/90"
+            href={input.back ?? '/search'}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-sky hover:underline"
           >
-            Continue to passenger details
+            <ArrowLeft aria-hidden className="size-4" /> Back to results
           </Link>
-        ) : (
-          <button
-            type="button"
-            disabled
-            title={`Hold seats on ${legs.length === 1 ? 'the flight' : 'every flight'} first`}
-            className="rounded-xl bg-brand-navy px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Continue to passenger details
-          </button>
-        )}
+        </aside>
       </div>
     </div>
   );

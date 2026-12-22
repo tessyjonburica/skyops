@@ -82,8 +82,8 @@ export function GateBoard() {
 
   return (
     <main className="flex-1 space-y-4 p-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <h1 className="text-xl font-semibold">Gates</h1>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="display mr-2 text-2xl">Gates</h1>
         <label className="text-xs text-ops-muted">
           Airport
           <select
@@ -110,7 +110,7 @@ export function GateBoard() {
           type="button"
           disabled={busy}
           onClick={() => void autoAssign()}
-          className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-brand-sky px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
+          className="btn btn-primary ml-auto px-3 py-1.5"
         >
           <Wand2 aria-hidden className="size-4" /> {busy ? 'Assigning…' : 'Auto-assign gates'}
         </button>
@@ -217,7 +217,7 @@ function SlotBar({
           ? 'border-2 border-status-cancelled bg-status-cancelled/25'
           : gone
             ? 'bg-ops-muted/25 text-ops-muted'
-            : 'bg-brand-sky/40'
+            : 'bg-brand-sky/60'
       }`}
       style={{ left: `${left}%`, width: `${width}%` }}
     >

@@ -36,25 +36,25 @@ export function DateStrip({
 
   return (
     <nav ref={navRef} aria-label={label} className="relative -mx-1 overflow-x-auto">
-      <ol className="flex min-w-max gap-2 px-1">
+      <ol className="grid min-w-[44rem] grid-cols-7 gap-2 px-1">
         {days.map((d) => {
           const isSelected = d.date === selected;
           const content = (
             <>
               <span className="block text-xs">{formatDay(d.date)}</span>
-              <span className="mt-0.5 block text-sm font-semibold">
+              <span className="mt-0.5 block figure text-base">
                 {d.cheapestMinor === null ? '—' : formatMoney(d.cheapestMinor)}
               </span>
             </>
           );
-          const base = 'block w-28 rounded-xl border px-3 py-2 text-center transition';
+          const base = 'block rounded-xl border px-3 py-2.5 text-center transition-colors';
           return (
             <li key={d.date}>
               {isSelected ? (
                 <span
                   ref={selectedRef}
                   aria-current="date"
-                  className={`${base} border-brand-navy bg-brand-navy text-white`}
+                  className={`${base} border-brand-indigo bg-brand-indigo text-white`}
                 >
                   {content}
                 </span>
@@ -63,7 +63,7 @@ export function DateStrip({
                   href={hrefFor(d.date)}
                   scroll={false}
                   className={`${base} border-brand-navy/10 bg-white hover:border-brand-sky ${
-                    d.cheapestMinor === null ? 'text-light-text/40' : 'text-light-text'
+                    d.cheapestMinor === null ? 'text-light-text/60' : 'text-light-text'
                   }`}
                   aria-label={`${formatDay(d.date, { weekday: 'long', month: 'long' })}: ${
                     d.cheapestMinor === null ? 'no fares' : `from ${formatMoney(d.cheapestMinor)}`

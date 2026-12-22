@@ -22,8 +22,9 @@ interface Anchor {
 /**
  * The business clock in the header: "14:35 LT · 13:35Z", live or sim. Ops and admin get
  * Live / 10x / 60x and jump-to-time; everyone else sees the time the demo runs on.
+ * `short` is for passengers, who think in local time only.
  */
-export function ClockControl() {
+export function ClockControl({ short = false }: { short?: boolean }) {
   const session = useSession();
   const canChange = session?.user.role === 'OPS_CONTROLLER' || session?.user.role === 'ADMIN';
   const [anchor, setAnchor] = useState<Anchor | null>(null);
@@ -100,11 +101,13 @@ export function ClockControl() {
       >
         <Clock3 aria-hidden className="size-4" />
         <span className="tabular">
-          {formatDay(localDate(now, HUB_TZ))} {localTime(now, HUB_TZ)} LT · {utcTime(now)}
+          {!short && `${formatDay(localDate(now, HUB_TZ))} `}
+          {localTime(now, HUB_TZ)}
+          {short ? ' Lagos' : ` LT · ${utcTime(now)}`}
         </span>
         <span
           className={`inline-flex items-center gap-1 rounded-full px-1.5 text-xs ${
-            state.mode === 'live' ? 'text-status-ontime' : 'text-brand-sunrise'
+            state.mode === 'live' ? 'text-status-ontime' : 'text-white/75'
           }`}
         >
           <Icon aria-hidden className="size-3" /> {label}
@@ -112,7 +115,7 @@ export function ClockControl() {
       </button>
 
       {open && canChange && (
-        <div className="absolute right-0 z-20 mt-2 w-80 rounded-xl border border-ops-border bg-ops-surface p-4 text-sm text-ops-text shadow-xl">
+        <div className="absolute right-0 z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-ops-border bg-ops-surface p-4 text-sm text-ops-text shadow-xl">
           <p className="font-medium">Business clock</p>
           <p className="mt-1 text-xs text-ops-muted">
             Holds, payment and check-in windows and flight generation all follow it. Shared by
@@ -158,10 +161,7 @@ export function ClockControl() {
                 className="tabular mt-1 w-full rounded-lg border border-ops-border bg-ops-bg px-2 py-1.5 [color-scheme:dark]"
               />
             </label>
-            <button
-              type="submit"
-              className="rounded-lg bg-brand-sky px-3 py-1.5 font-semibold text-white"
-            >
+            <button type="submit" className="btn btn-primary px-3 py-2">
               Jump
             </button>
           </form>

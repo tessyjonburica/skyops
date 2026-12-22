@@ -89,7 +89,7 @@ function JourneySection({
         <h2 id={`${title}-heading`} className="text-xl font-semibold">
           {title}: {cityOf(journey.origin)} to {cityOf(journey.destination)}
         </h2>
-        <p className="text-sm text-light-text/60">
+        <p className="text-sm text-light-text/75">
           {formatDay(journey.date, { weekday: 'long', month: 'long' })} · {pax}{' '}
           {pax === 1 ? 'adult' : 'adults'}
         </p>
@@ -104,7 +104,7 @@ function JourneySection({
         <div className="rounded-2xl border border-dashed border-brand-navy/20 bg-white p-8 text-center">
           <SearchX aria-hidden className="mx-auto size-8 text-light-text/40" />
           <p className="mt-3 font-medium">No flights on this date</p>
-          <p className="mt-1 text-sm text-light-text/60">
+          <p className="mt-1 text-sm text-light-text/75">
             {nextBest
               ? `Try ${formatDay(nextBest.date, { weekday: 'long', month: 'long' })}, or pick another day above.`
               : 'Pick another day above. Flights are open for booking 30 days ahead.'}
@@ -132,7 +132,7 @@ export function SearchResults() {
       <div className="rounded-2xl border border-dashed border-brand-navy/20 bg-white p-10 text-center">
         <PlaneTakeoff aria-hidden className="mx-auto size-8 text-brand-sky" />
         <p className="mt-3 font-medium">Where to?</p>
-        <p className="mt-1 text-sm text-light-text/60">
+        <p className="mt-1 text-sm text-light-text/75">
           Pick a route and a date. Lagos to Abuja, Accra or Dubai are good places to start.
         </p>
       </div>
@@ -142,7 +142,7 @@ export function SearchResults() {
   if (state.kind === 'loading') {
     return (
       <div className="space-y-3" aria-busy="true">
-        <p role="status" className="text-sm text-light-text/60">
+        <p role="status" className="text-sm text-light-text/75">
           {state.slow
             ? 'SkyOps is waking up. The first search can take up to a minute…'
             : 'Searching flights…'}

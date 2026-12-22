@@ -157,7 +157,7 @@ function DutyChip({
         type="button"
         onClick={onClick}
         className={`flex w-full max-w-[9.5rem] items-center gap-1 rounded-md px-2 py-1 text-xs text-ops-muted ring-1 ring-ops-border ${
-          selected ? 'ring-brand-sky' : ''
+          selected ? 'ring-ops-accent' : ''
         }`}
       >
         <Moon aria-hidden className="size-3" /> Off
@@ -171,9 +171,9 @@ function DutyChip({
       onClick={onClick}
       title={tooltip(duty)}
       aria-label={`${duty.label}, ${duty.verdict.toLowerCase()}${duty.findings[0] ? `: ${duty.findings[0].message}` : ''}`}
-      className={`w-full max-w-[9.5rem] rounded-md border px-2 py-1 text-left text-xs ${verdictTone(duty.verdict)} ${
-        selected ? 'ring-2 ring-brand-sky' : ''
-      }`}
+      className={`w-full max-w-[9.5rem] rounded-md border px-2 py-1 text-left text-xs ${
+        duty.verdict === 'LEGAL' ? 'border-ops-border bg-ops-raised' : verdictTone(duty.verdict)
+      } ${selected ? 'ring-2 ring-ops-accent' : ''}`}
     >
       <span className="tabular block font-semibold text-ops-text">
         {continues ? '↳ ' : ''}
