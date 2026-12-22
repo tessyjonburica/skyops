@@ -138,10 +138,10 @@ importers:
 
   apps/web:
     dependencies:
-      '@fontsource-variable/inter':
-        specifier: ^5.3.2
-        version: 5.3.2
-      '@fontsource-variable/jetbrains-mono':
+      '@fontsource-variable/archivo':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource-variable/spline-sans-mono':
         specifier: ^5.3.1
         version: 5.3.1
       '@skyops/domain':
@@ -557,11 +557,11 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@fontsource-variable/inter@5.3.2':
-    resolution: {integrity: sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A==}
+  '@fontsource-variable/archivo@5.3.1':
+    resolution: {integrity: sha512-kslyKExv7f1/M2puYDcNKh7cqWIBkkjKguP4cX2luuXuAW4Ogzz9DFvm6g8p92sozdTBUaxum0KNyrLvZt+DYg==}
 
-  '@fontsource-variable/jetbrains-mono@5.3.1':
-    resolution: {integrity: sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==}
+  '@fontsource-variable/spline-sans-mono@5.3.1':
+    resolution: {integrity: sha512-MvYfJVplqIhi70lM5+B5YX7iMrZ72l0273LDaNrx2m04wtK8sVQDH5GiF/HrjCNNtHzM1pwI4N005p5tVGu2KQ==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -5013,9 +5013,9 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@fontsource-variable/inter@5.3.2': {}
+  '@fontsource-variable/archivo@5.3.1': {}
 
-  '@fontsource-variable/jetbrains-mono@5.3.1': {}
+  '@fontsource-variable/spline-sans-mono@5.3.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

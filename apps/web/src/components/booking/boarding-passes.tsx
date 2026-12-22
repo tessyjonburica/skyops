@@ -6,6 +6,8 @@ import { useParams } from 'next/navigation';
 import { ArrowLeft, Baby, Plane, Printer } from 'lucide-react';
 import QRCode from 'qrcode';
 import { colors } from '@skyops/ui/tokens';
+import { Mark } from '@/components/brand/mark';
+import { RingPattern } from '@/components/brand/network-rings';
 import { API_URL } from '@/lib/api';
 import type { BoardingPass } from '@/lib/api/types';
 import { problemMessage, recallBooking } from '@/lib/booking-access';
@@ -62,7 +64,7 @@ export function BoardingPasses() {
   }
   if (state.kind === 'locked' || state.kind === 'error') {
     return (
-      <div className="rounded-2xl bg-white p-6 shadow-lg ring-1 ring-brand-navy/10">
+      <div className="panel p-6">
         {back}
         <Problem title="Boarding passes">
           {state.kind === 'error'
@@ -74,7 +76,7 @@ export function BoardingPasses() {
   }
   if (state.passes.length === 0) {
     return (
-      <div className="rounded-2xl bg-white p-6 shadow-lg ring-1 ring-brand-navy/10">
+      <div className="panel p-6">
         {back}
         <p className="mt-4">Nobody on this booking is checked in yet.</p>
       </div>
@@ -103,23 +105,26 @@ function BoardingPassCard({ pass }: { pass: BoardingPass }) {
   return (
     <article
       aria-label={`Boarding pass for ${pass.passengerName}, flight ${pass.flightNo}`}
-      className="overflow-hidden rounded-2xl bg-white shadow-lg ring-1 ring-brand-navy/10 print:break-inside-avoid print:shadow-none"
+      className="overflow-hidden panel print:break-inside-avoid print:shadow-none"
     >
-      <header className="flex items-center justify-between bg-brand-navy px-6 py-3 text-white">
-        <span className="tabular text-sm tracking-widest text-brand-sunrise">SKYOPS AIR</span>
-        <span className="text-xs font-medium tracking-widest text-white/80">BOARDING PASS</span>
+      <header className="relative flex items-center justify-between overflow-hidden bg-brand-indigo px-6 py-4 text-white print:[print-color-adjust:exact]">
+        <RingPattern className="absolute -top-40 right-0 size-96" />
+        <span className="relative inline-flex items-center gap-2">
+          <Mark /> <span className="display text-lg">SkyOps Air</span>
+        </span>
+        <span className="relative text-sm font-semibold">Boarding pass</span>
       </header>
       <div className="grid gap-0 md:grid-cols-[1fr_auto]">
         <div className="p-6">
-          <p className="text-xs font-medium tracking-widest text-light-text/60">PASSENGER</p>
-          <p className="mt-1 flex items-center gap-2 text-2xl font-semibold uppercase">
+          <p className="text-sm text-light-text/75">Passenger</p>
+          <p className="mt-1 flex items-center gap-2 display text-2xl">
             {pass.passengerType === 'INF' && <Baby aria-label="Infant" className="size-5" />}
             {pass.passengerName}
           </p>
 
           <div className="mt-5 flex items-center gap-4">
             <Airport code={pass.origin} city={pass.originCity} />
-            <Plane aria-hidden className="size-6 text-brand-sky" />
+            <Plane aria-hidden className="size-6 rotate-45 text-brand-sky" />
             <Airport code={pass.destination} city={pass.destinationCity} />
           </div>
 
@@ -137,7 +142,7 @@ function BoardingPassCard({ pass }: { pass: BoardingPass }) {
             <Field label="Group" value={String(pass.group)} big />
             <Field label="Seq" value={String(pass.sequence).padStart(3, '0')} />
           </dl>
-          <p className="mt-5 text-xs text-light-text/60">
+          <p className="mt-5 text-xs text-light-text/75">
             Gate closes 15 minutes before departure. Local times at {pass.originCity}.
           </p>
         </div>
@@ -145,12 +150,12 @@ function BoardingPassCard({ pass }: { pass: BoardingPass }) {
         <div className="flex flex-col items-center justify-center gap-3 border-t border-dashed border-brand-navy/20 bg-light-bg p-6 md:border-t-0 md:border-l">
           <QrCode text={pass.qrPayload} label={`Boarding pass code for ${pass.passengerName}`} />
           <div className="text-center">
-            <p className="text-xs text-light-text/60">Booking</p>
+            <p className="text-xs text-light-text/75">Booking</p>
             <p className="tabular text-lg font-semibold tracking-[0.2em]">{pass.locator}</p>
             {pass.ticketNumber && (
-              <p className="tabular mt-1 text-xs text-light-text/60">ETKT {pass.ticketNumber}</p>
+              <p className="tabular mt-1 text-xs text-light-text/75">ETKT {pass.ticketNumber}</p>
             )}
-            <p className="tabular text-xs text-light-text/60">Class {pass.fareClass}</p>
+            <p className="tabular text-xs text-light-text/75">Class {pass.fareClass}</p>
           </div>
         </div>
       </div>
@@ -161,7 +166,7 @@ function BoardingPassCard({ pass }: { pass: BoardingPass }) {
 function Airport({ code, city }: { code: string; city: string }) {
   return (
     <div>
-      <p className="tabular text-4xl font-semibold text-brand-navy">{code}</p>
+      <p className="display text-4xl sm:text-5xl">{code}</p>
       <p className="text-sm text-light-text/70">{city}</p>
     </div>
   );
@@ -180,7 +185,7 @@ function Field({
 }) {
   return (
     <div>
-      <dt className="text-xs font-medium tracking-widest text-light-text/60 uppercase">{label}</dt>
+      <dt className="text-sm text-light-text/75">{label}</dt>
       <dd
         className={`${mono ? 'tabular' : ''} ${big ? 'text-2xl font-semibold text-brand-navy' : 'text-base font-medium'}`}
       >

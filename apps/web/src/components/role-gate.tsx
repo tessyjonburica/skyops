@@ -45,7 +45,7 @@ export function RoleGate({
         onClick={() =>
           void run(role, () => enterAs(role, window.location.pathname + window.location.search))
         }
-        className="mt-4 inline-flex items-center gap-2 rounded-xl bg-brand-sky px-4 py-2 text-sm font-semibold text-white disabled:opacity-70"
+        className="btn btn-primary mt-4"
       >
         {busy ? (
           <Loader2 aria-hidden className="size-4 animate-spin" />

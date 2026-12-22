@@ -19,8 +19,8 @@ const LABEL_W = '7.5rem';
 const TASK_ORDER = ['DEBOARD', 'CLEAN', 'CATER', 'FUEL', 'BOARD'];
 
 /**
- * Turnaround Gantt: one row per aircraft. Flights are bars coloured by status (with the status
- * in the label); between them, the turnaround tasks (deboard, clean, cater, fuel, board) as thin
+ * Turnaround Gantt: one row per aircraft. Flights are bars coloured by status, with the status
+ * written beside every bar that is no longer just scheduled; between them, the turnaround tasks (deboard, clean, cater, fuel, board) as thin
  * bars, amber when they overrun. Tick marks are departures, which move with delays; the amber
  * line is the business clock.
  */
@@ -66,8 +66,8 @@ export function TurnaroundGantt() {
 
   return (
     <main className="flex-1 space-y-4 p-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <h1 className="text-xl font-semibold">Turnarounds</h1>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="display mr-2 text-2xl">Turnarounds</h1>
         <label className="text-xs text-ops-muted">
           Day
           <input
@@ -103,9 +103,9 @@ export function TurnaroundGantt() {
         </div>
       </section>
       <p className="text-xs text-ops-muted">
-        Task bars under each flight gap: deboard, clean, cater, fuel, board (top to bottom). Outline
-        = planned, fill = estimate or done; amber = overrun. White ticks are current departure
-        times.
+        Bars without a word beside them are scheduled flights. Task bars under each flight gap:
+        deboard, clean, cater, fuel, board (top to bottom). Outline = planned, fill = estimate or
+        done; amber = overrun. White ticks are current departure times.
       </p>
     </main>
   );
@@ -144,8 +144,16 @@ function AircraftRow({
                 className="tabular absolute top-1 z-[1] h-6 overflow-hidden whitespace-nowrap rounded px-1 text-[10px] leading-6 text-ops-bg"
                 style={{ left: `${left}%`, width: `${width}%`, backgroundColor: style.color }}
               >
-                {l.flightNo} {l.destination} · {style.label}
+                {l.flightNo}
               </div>
+              {l.status !== 'SCHEDULED' && (
+                <span
+                  className="absolute top-1 z-[2] pl-1.5 text-[11px] leading-6 font-medium whitespace-nowrap"
+                  style={{ left: `${left + width}%`, color: style.color }}
+                >
+                  {style.label}
+                </span>
+              )}
               {/* Scheduled departure (thin) vs current departure (white tick). */}
               <div
                 aria-hidden

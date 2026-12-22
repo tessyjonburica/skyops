@@ -87,8 +87,8 @@ export function GateBoard() {
 
   return (
     <main className="flex-1 space-y-4 p-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <h1 className="text-xl font-semibold">Gates</h1>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="display mr-2 text-2xl">Gates</h1>
         <label className="text-xs text-ops-muted">
           Airport
           <select
@@ -115,7 +115,7 @@ export function GateBoard() {
           type="button"
           disabled={busy}
           onClick={() => void autoAssign()}
-          className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-brand-sky px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
+          className="btn btn-primary ml-auto px-3 py-1.5"
         >
           <Wand2 aria-hidden className="size-4" /> {busy ? 'Assigning…' : 'Auto-assign gates'}
         </button>
@@ -144,39 +144,41 @@ export function GateBoard() {
 
       <section
         aria-label={`Gates at ${airport}`}
-        className="rounded-xl border border-ops-border bg-ops-surface p-2"
+        className="overflow-x-auto rounded-xl border border-ops-border bg-ops-surface p-2"
       >
-        <AxisHeader ticks={axis.ticks} labelWidth={LABEL_W} />
-        {p.gates.length === 0 && (
-          <p className="p-4 text-sm text-ops-muted">{airport} has no gates in the data.</p>
-        )}
-        {p.gates.map((g) => (
-          <div
-            key={g.code}
-            className="grid border-t border-ops-border"
-            style={{ gridTemplateColumns: `${LABEL_W} 1fr` }}
-          >
-            <div className="tabular px-2 py-2 text-sm">
-              {g.code}
-              <span className="block text-[10px] text-ops-muted">
-                {g.size === 'WIDE_BODY' ? 'Wide-body' : 'Narrow-body'}
-                {!g.isActive && ' · closed'}
-              </span>
+        <div className="min-w-[56rem]">
+          <AxisHeader ticks={axis.ticks} labelWidth={LABEL_W} />
+          {p.gates.length === 0 && (
+            <p className="p-4 text-sm text-ops-muted">{airport} has no gates in the data.</p>
+          )}
+          {p.gates.map((g) => (
+            <div
+              key={g.code}
+              className="grid border-t border-ops-border"
+              style={{ gridTemplateColumns: `${LABEL_W} 1fr` }}
+            >
+              <div className="tabular px-2 py-2 text-sm">
+                {g.code}
+                <span className="block text-[10px] text-ops-muted">
+                  {g.size === 'WIDE_BODY' ? 'Wide-body' : 'Narrow-body'}
+                  {!g.isActive && ' · closed'}
+                </span>
+              </div>
+              <div className="relative h-12">
+                <RowBackdrop ticks={axis.ticks} nowLeft={now ? axis.x(now) : null} />
+                {g.slots.map((s) => (
+                  <SlotBar
+                    key={s.legId}
+                    s={s}
+                    x={axis.x}
+                    tz={p.timeZone}
+                    conflict={issueLegs.has(s.legId)}
+                  />
+                ))}
+              </div>
             </div>
-            <div className="relative h-12">
-              <RowBackdrop ticks={axis.ticks} nowLeft={now ? axis.x(now) : null} />
-              {g.slots.map((s) => (
-                <SlotBar
-                  key={s.legId}
-                  s={s}
-                  x={axis.x}
-                  tz={p.timeZone}
-                  conflict={issueLegs.has(s.legId)}
-                />
-              ))}
-            </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </section>
 
       <section
@@ -222,7 +224,7 @@ function SlotBar({
           ? 'border-2 border-status-cancelled bg-status-cancelled/25'
           : gone
             ? 'bg-ops-muted/25 text-ops-muted'
-            : 'bg-brand-sky/40'
+            : 'bg-brand-sky/60'
       }`}
       style={{ left: `${left}%`, width: `${width}%` }}
     >

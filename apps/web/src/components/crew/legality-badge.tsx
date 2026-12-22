@@ -26,11 +26,21 @@ export const verdictTone = (v: Verdict) => STYLE[v].className;
 export function LegalityBadge({
   verdict,
   compact = false,
+  plain = false,
 }: {
   verdict: Verdict;
   compact?: boolean;
+  /** No pill: for tables where the exceptions should stand out. */
+  plain?: boolean;
 }) {
   const { icon: Icon, label, className } = STYLE[verdict];
+  if (plain) {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs text-ops-muted">
+        <Icon aria-hidden className="size-3" /> {label}
+      </span>
+    );
+  }
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full border font-medium ${className} ${

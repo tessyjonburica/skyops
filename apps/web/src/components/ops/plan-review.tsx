@@ -26,6 +26,7 @@ import type {
 } from '@/lib/api/types';
 import { timeZoneOf } from '@/lib/airports';
 import { crewSend, useCrewData } from '@/lib/crew-api';
+import { RANK_LABEL, type Rank } from '@/lib/crew-format';
 import { formatMoney } from '@/lib/format';
 import { ltz } from '@/lib/ops-format';
 import { useOpsSocket } from '@/lib/ops-socket';
@@ -148,7 +149,7 @@ export function PlanReview() {
 
       <header className="space-y-2 rounded-xl border border-ops-border bg-ops-surface p-4">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-lg font-semibold">Recovery plan</h1>
+          <h1 className="display text-2xl">Recovery plan</h1>
           <PlanStatusBadge status={p.status} />
           <Counts counts={p.counts} />
         </div>
@@ -185,7 +186,7 @@ export function PlanReview() {
             type="button"
             onClick={regenerate}
             disabled={busy !== null}
-            className="font-medium text-brand-sky underline"
+            className="font-medium text-ops-accent underline"
           >
             Build a fresh plan
           </button>
@@ -257,7 +258,7 @@ export function PlanReview() {
         ))}
       </Section>
 
-      <footer className="fixed inset-x-0 bottom-0 border-t border-ops-border bg-ops-surface/95 px-4 py-3 backdrop-blur">
+      <footer className="fixed inset-x-0 bottom-0 border-t border-ops-border bg-ops-raised px-4 py-3">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-ops-muted">
             {p.status === 'PROPOSED'
@@ -272,7 +273,7 @@ export function PlanReview() {
                 type="button"
                 onClick={rollback}
                 disabled={busy !== null || p.rollbackBlockedReason !== null}
-                className="inline-flex items-center gap-2 rounded-lg border border-ops-border px-3 py-1.5 text-sm hover:bg-white/5 disabled:opacity-50"
+                className="btn btn-quiet"
               >
                 <Undo2 aria-hidden className="size-4" />
                 {busy === 'rollback' ? 'Rolling back…' : 'Roll back'}
@@ -284,7 +285,7 @@ export function PlanReview() {
                 data-tour="approve-plan"
                 onClick={approve}
                 disabled={!editable || busy !== null || exclude.size === lines.length}
-                className="inline-flex items-center gap-2 rounded-lg bg-brand-sky px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-sky/90 disabled:opacity-50"
+                className="btn btn-primary"
               >
                 <ShieldCheck aria-hidden className="size-4" />
                 {busy === 'approve' ? 'Applying…' : 'Approve and apply'}
@@ -394,14 +395,20 @@ function CrewRow({
       </div>
       <div className="flex flex-wrap items-center gap-3 pl-7">
         <span>
-          {line.from.name} <span className="text-ops-muted">({line.from.rank})</span>
+          {line.from.name}{' '}
+          <span className="text-ops-muted">
+            ({RANK_LABEL[line.from.rank as Rank] ?? line.from.rank})
+          </span>
         </span>
         <LegalityBadge verdict={line.from.verdict} compact />
         <ArrowRight aria-hidden className="size-4 text-ops-muted" />
         {option ? (
           <>
             <span className="font-medium">
-              {option.name} <span className="font-normal text-ops-muted">({option.rank})</span>
+              {option.name}{' '}
+              <span className="font-normal text-ops-muted">
+                ({RANK_LABEL[option.rank as Rank] ?? option.rank})
+              </span>
             </span>
             <span className="text-xs text-ops-muted">{SOURCE_LABEL[option.source]}</span>
             <LegalityBadge verdict={option.verdict} compact />
@@ -412,13 +419,13 @@ function CrewRow({
       </div>
       <p className="pl-7 text-xs text-ops-muted">{line.from.reason}</p>
       {line.options.length > 1 && (
-        <label className="flex items-center gap-2 pl-7 text-xs text-ops-muted">
+        <label className="flex flex-wrap items-center gap-2 pl-7 text-xs text-ops-muted">
           Replacement
           <select
             value={choice}
             disabled={!editable || !included}
             onChange={(e) => onPick(Number(e.target.value))}
-            className="rounded border border-ops-border bg-ops-bg px-2 py-1 text-ops-text"
+            className="max-w-full min-w-0 rounded border border-ops-border bg-ops-bg px-2 py-1 text-ops-text"
           >
             {line.options.map((o, i) => (
               <option key={o.crewId} value={i}>
@@ -489,13 +496,13 @@ function PaxRow({
         )}
       </div>
       {line.options.length > 1 && (
-        <label className="flex items-center gap-2 pl-9 text-xs text-ops-muted">
+        <label className="flex flex-wrap items-center gap-2 pl-9 text-xs text-ops-muted">
           Proposed flight
           <select
             value={choice}
             disabled={!editable || !included}
             onChange={(e) => onPick(Number(e.target.value))}
-            className="rounded border border-ops-border bg-ops-bg px-2 py-1 text-ops-text"
+            className="max-w-full min-w-0 rounded border border-ops-border bg-ops-bg px-2 py-1 text-ops-text"
           >
             {line.options.map((o, i) => (
               <option key={o.legIds.join()} value={i}>

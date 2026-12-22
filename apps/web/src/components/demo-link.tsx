@@ -22,19 +22,15 @@ export function DemoLink({ role }: { role: Role }) {
   }, []);
 
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-4 bg-brand-navy p-6 text-center text-white">
+    <main className="flex flex-1 flex-col items-center justify-center gap-4 on-dark bg-brand-indigo p-6 text-center text-white">
       {!error && <Loader2 aria-hidden className="size-6 animate-spin text-brand-sunrise" />}
-      <h1 className="text-xl font-semibold">Opening SkyOps as the {label.toLowerCase()}</h1>
+      <h1 className="display text-2xl">Opening SkyOps as the {label.toLowerCase()}</h1>
       {error && (
         <div className="flex flex-wrap justify-center gap-3 text-sm font-semibold">
-          <button
-            type="button"
-            onClick={() => void enter()}
-            className="rounded-xl bg-brand-sky px-5 py-2.5"
-          >
+          <button type="button" onClick={() => void enter()} className="btn btn-primary">
             Try again
           </button>
-          <Link href="/" className="rounded-xl px-5 py-2.5 ring-1 ring-white/30 hover:bg-white/10">
+          <Link href="/" className="btn btn-quiet">
             Go to the start page
           </Link>
         </div>

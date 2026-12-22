@@ -194,7 +194,7 @@ export function ManagePanel({ booking, onDone }: { booking: BookingView; onDone:
                               {o.flightNo} · {o.departureLocal} → {o.arrivalLocal} · class{' '}
                               {o.fareClass}
                             </span>
-                            <span className="tabular block text-xs text-light-text/60">
+                            <span className="tabular block text-xs text-light-text/75">
                               {localTime(dep, tz)} LT · {utcTime(dep)}
                             </span>
                           </span>
@@ -204,7 +204,7 @@ export function ManagePanel({ booking, onDone }: { booking: BookingView; onDone:
                             {o.quote.dueMinor > 0 ? `Pay ${money(o.quote.dueMinor)}` : 'Free'}
                           </span>
                           {o.quote.feeMinor > 0 && (
-                            <span className="block text-xs text-light-text/60">
+                            <span className="block text-xs text-light-text/75">
                               incl. {money(o.quote.feeMinor)} change fee
                             </span>
                           )}
@@ -233,7 +233,7 @@ export function ManagePanel({ booking, onDone }: { booking: BookingView; onDone:
                   autoComplete="off"
                   value={cardNumber}
                   onChange={(e) => setCardNumber(e.target.value)}
-                  className="tabular mt-1 w-full max-w-xs rounded-lg border border-brand-navy/20 bg-white px-3 py-2"
+                  className="tabular mt-1 w-full max-w-xs rounded-xl border border-brand-navy/25 bg-white px-3 py-2.5 text-base"
                 />
               </label>
               <button
@@ -250,7 +250,7 @@ export function ManagePanel({ booking, onDone }: { booking: BookingView; onDone:
               type="button"
               disabled={busy || !mode.picked}
               onClick={() => mode.picked && void confirmChange(mode.legId, mode.picked)}
-              className="rounded-xl bg-brand-sky px-4 py-2 font-semibold text-white disabled:opacity-50"
+              className="btn btn-primary px-4 py-2"
             >
               {busy ? 'Changing…' : 'Change flight'}
             </button>

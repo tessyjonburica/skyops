@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ChevronRight, CloudLightning, LifeBuoy, Users, UserRound, DoorOpen } from 'lucide-react';
+import { ChevronRight, CloudLightning, Users, UserRound, DoorOpen } from 'lucide-react';
 import type { BadDayResult, RecoveryPlanSummary } from '@/lib/api/types';
 import { timeZoneOf } from '@/lib/airports';
 import { crewSend, useCrewData } from '@/lib/crew-api';
@@ -56,10 +56,8 @@ export function RecoveryList() {
     <main className="mx-auto w-full max-w-6xl space-y-4 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-lg font-semibold">
-            <LifeBuoy aria-hidden className="size-5" /> Disruption recovery
-          </h1>
-          <p className="text-sm text-ops-muted">
+          <h1 className="display text-2xl">Disruption recovery</h1>
+          <p className="mt-1.5 max-w-2xl text-sm text-ops-muted">
             When a flight is cancelled, diverted or badly delayed, SkyOps checks crew legality,
             passengers and gates in parallel and proposes one plan to approve.
           </p>
@@ -69,7 +67,7 @@ export function RecoveryList() {
           data-tour="bad-day"
           onClick={runBadDay}
           disabled={busy}
-          className="inline-flex items-center gap-2 rounded-lg border border-status-delayed/50 px-3 py-1.5 text-sm font-medium text-status-delayed hover:bg-status-delayed/10 disabled:opacity-50"
+          className="btn btn-accent"
         >
           <CloudLightning aria-hidden className="size-4" />
           {busy ? 'Staging the bad day…' : 'Run the bad day'}
@@ -127,7 +125,7 @@ export function RecoveryList() {
 
 export function Counts({ counts }: { counts: RecoveryPlanSummary['counts'] }) {
   return (
-    <span className="flex items-center gap-3 text-xs text-ops-muted">
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs whitespace-nowrap text-ops-muted">
       <span className="inline-flex items-center gap-1" title="Crew changes">
         <UserRound aria-hidden className="size-3.5" />
         {counts.crew} crew

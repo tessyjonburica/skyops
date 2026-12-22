@@ -15,9 +15,8 @@ import { API_URL } from '@/lib/api';
 import { readSearch, searchHref } from '@/lib/search-params';
 
 const field =
-  'w-full rounded-xl border border-brand-navy/15 bg-white px-3 py-2.5 text-base text-light-text outline-none transition focus:border-brand-sky focus:ring-2 focus:ring-brand-sky/30';
-const label =
-  'mb-1.5 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-light-text/60';
+  'h-12 w-full rounded-xl border border-brand-navy/25 bg-white px-3 text-base text-light-text outline-none transition focus:border-brand-sky focus:ring-2 focus:ring-brand-sky/30';
+const label = 'mb-1.5 flex items-center gap-1.5 text-sm font-medium text-light-text/80';
 
 /** YYYY-MM-DD at the hub (Lagos); en-CA formats dates that way. */
 const hubDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' });
@@ -76,14 +75,11 @@ export function SearchForm() {
   }
 
   return (
-    <form
-      onSubmit={submit}
-      className="rounded-2xl bg-white p-4 shadow-lg ring-1 ring-brand-navy/10 sm:p-6"
-    >
+    <form onSubmit={submit} className="panel p-4 sm:p-6">
       <div
         role="radiogroup"
         aria-label="Trip type"
-        className="mb-4 inline-flex rounded-full bg-light-bg p-1 text-sm"
+        className="mb-4 inline-flex rounded-xl bg-light-bg p-1 text-sm"
       >
         {(
           [
@@ -97,7 +93,7 @@ export function SearchForm() {
             role="radio"
             aria-checked={tripType === value}
             onClick={() => setTripType(value)}
-            className={`rounded-full px-4 py-1.5 font-medium transition ${
+            className={`rounded-lg px-4 py-1.5 font-medium transition ${
               tripType === value
                 ? 'bg-brand-navy text-white'
                 : 'text-light-text/70 hover:text-light-text'
@@ -108,7 +104,7 @@ export function SearchForm() {
         ))}
       </div>
 
-      <div className="grid gap-3 md:grid-cols-[1.4fr_auto_1.4fr_1fr_1fr_0.9fr]">
+      <div className="grid gap-3 sm:grid-cols-[1fr_auto_1fr] lg:grid-cols-[1.3fr_auto_1.3fr_1fr_1fr_0.9fr_auto]">
         <div>
           <label htmlFor="from" className={label}>
             <PlaneTakeoff aria-hidden className="size-3.5" /> From
@@ -134,7 +130,7 @@ export function SearchForm() {
             setTo(from);
           }}
           aria-label="Swap origin and destination"
-          className="self-end justify-self-center rounded-full border border-brand-navy/15 p-2.5 text-brand-sky transition hover:bg-light-bg"
+          className="mb-1 self-end justify-self-center rounded-full border border-brand-navy/25 p-2.5 text-brand-sky transition hover:bg-light-bg"
         >
           <ArrowLeftRight aria-hidden className="size-4" />
         </button>
@@ -200,24 +196,26 @@ export function SearchForm() {
             ))}
           </select>
         </div>
-      </div>
 
-      <div className="mt-4 flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p role="status" className="text-sm text-status-cancelled">
-          {sameAirport
-            ? 'Origin and destination must be different.'
-            : returnBeforeDeparture
-              ? 'Return must be on or after the departure date.'
-              : ''}
-        </p>
         <button
           type="submit"
           disabled={!canSearch}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-sky px-6 py-3 font-semibold text-white shadow-sm transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn btn-primary h-12 self-end px-6 text-base sm:col-span-3 lg:col-span-1"
         >
-          <Search aria-hidden className="size-4" /> Search flights
+          <Search aria-hidden className="size-4" />{' '}
+          <span>
+            Search<span className="lg:sr-only"> flights</span>
+          </span>
         </button>
       </div>
+
+      <p role="status" className="mt-3 text-sm text-status-cancelled empty:hidden">
+        {sameAirport
+          ? 'Origin and destination must be different.'
+          : returnBeforeDeparture
+            ? 'Return must be on or after the departure date.'
+            : ''}
+      </p>
     </form>
   );
 }

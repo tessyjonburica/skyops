@@ -6,7 +6,7 @@ delayed, SkyOps proposes one recovery plan (crew swaps, passenger rebooking, gat
 controller approves in one click.
 
 **[Live demo](https://skyops-liart.vercel.app)** · **[Watch the 90-second video](docs/demo/skyops-demo.mp4)** ·
-[Architecture decisions](docs/adr)
+[Architecture decisions](docs/adr) · [Brand guide](docs/brand.md)
 
 On the demo, press **Take the 5-step tour**: it signs you in as each role in turn and points at what to
 press. The free API sleeps when idle, so the first visit can take about a minute.

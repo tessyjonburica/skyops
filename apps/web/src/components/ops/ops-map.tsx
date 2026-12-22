@@ -5,22 +5,13 @@ import * as maplibregl from 'maplibre-gl';
 import type { Map as MapLibre, Marker } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { colors } from '@skyops/ui/tokens';
+import { AIRPORTS } from '@/lib/airports';
 import type { Position } from '@/lib/api/types';
 
 /** OpenFreeMap's dark style: free OpenStreetMap vector tiles, attribution shown on the map. */
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/dark';
 /** Copied into public/ by scripts/copy-maplibre-worker.mjs (the bundler does not emit it). */
 const WORKER_URL = '/maplibre/maplibre-gl-worker.mjs';
-
-/** The SkyOps network's airports, for labels on the map. */
-export const MAP_AIRPORTS: Array<{ iata: string; lat: number; lon: number }> = [
-  { iata: 'LOS', lat: 6.5774, lon: 3.3212 },
-  { iata: 'ABV', lat: 9.0068, lon: 7.2632 },
-  { iata: 'PHC', lat: 5.0155, lon: 6.9496 },
-  { iata: 'KAN', lat: 12.0476, lon: 8.5246 },
-  { iata: 'ENU', lat: 6.4743, lon: 7.562 },
-  { iata: 'ACC', lat: 5.6052, lon: -0.1668 },
-];
 
 const PLANE_PATH =
   'M12 2c.8 0 1.5.7 1.5 1.5V9l7.5 4.5v2L13.5 13v5l2.5 2v1.5L12 20.5 8 21.5V20l2.5-2v-5L3 15.5v-2L10.5 9V3.5C10.5 2.7 11.2 2 12 2z';
@@ -45,7 +36,7 @@ function planeEl(p: Position, selected: boolean): HTMLElement {
   if (p.legId || selected) {
     const label = document.createElement('span');
     label.textContent = `${p.flightNo ?? p.callsign ?? ''}${p.source === 'simulated' ? ' · SIM' : ''}`;
-    label.style.cssText = `font:600 10px 'JetBrains Mono Variable',monospace;color:${colors.ops.text};background:${colors.ops.surface}cc;padding:0 3px;border-radius:3px;margin-top:1px;white-space:nowrap`;
+    label.style.cssText = `font:700 10px 'Spline Sans Mono Variable',monospace;color:${colors.ops.text};background:${colors.ops.surface}cc;padding:0 3px;border-radius:3px;margin-top:1px;white-space:nowrap`;
     el.appendChild(label);
   }
   el.setAttribute(
@@ -100,10 +91,10 @@ export function OpsMap({
       });
     });
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-    for (const a of MAP_AIRPORTS) {
+    for (const a of AIRPORTS) {
       const el = document.createElement('div');
       el.textContent = a.iata;
-      el.style.cssText = `font:600 11px 'JetBrains Mono Variable',monospace;color:${colors.ops.muted};border:1px solid ${colors.ops.border};background:${colors.ops.bg}cc;padding:0 4px;border-radius:4px`;
+      el.style.cssText = `font:700 11px 'Spline Sans Mono Variable',monospace;color:${colors.ops.muted};border:1px solid ${colors.ops.border};background:${colors.ops.bg}cc;padding:0 4px;border-radius:4px`;
       new maplibregl.Marker({ element: el, anchor: 'top', offset: [0, 4] })
         .setLngLat([a.lon, a.lat])
         .addTo(m);

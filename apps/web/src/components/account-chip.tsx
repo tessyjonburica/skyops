@@ -86,7 +86,7 @@ function RoleMenu() {
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-80 rounded-xl border border-ops-border bg-ops-surface p-2 text-ops-text shadow-2xl max-sm:fixed max-sm:inset-x-4 max-sm:w-auto">
+        <div className="on-dark absolute right-0 z-50 mt-2 w-80 rounded-xl border border-ops-border bg-ops-surface p-2 text-ops-text shadow-2xl max-sm:fixed max-sm:inset-x-4 max-sm:w-auto">
           <p className="px-2 pt-1 pb-2 text-xs text-ops-muted">
             See the demo as someone else. Each role stays where you left it.
           </p>
@@ -107,7 +107,7 @@ function RoleMenu() {
                     }
                     className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-white/10 disabled:opacity-60 aria-[current=true]:bg-white/5"
                   >
-                    <RoleIcon aria-hidden className="size-5 shrink-0 text-brand-sunrise" />
+                    <RoleIcon aria-hidden className="size-5 shrink-0 text-ops-accent" />
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium">
                         {label}

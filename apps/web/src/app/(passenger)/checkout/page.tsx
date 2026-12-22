@@ -9,11 +9,10 @@ export default function CheckoutPage() {
   return (
     <PassengerShell
       title="Who's flying?"
+      step="Passengers"
       intro="Add each passenger, then we hold the booking while you pay."
     >
-      <Suspense
-        fallback={<div className="h-96 rounded-2xl bg-white shadow-lg ring-1 ring-brand-navy/10" />}
-      >
+      <Suspense fallback={<div className="panel h-96" />}>
         <Checkout />
       </Suspense>
     </PassengerShell>

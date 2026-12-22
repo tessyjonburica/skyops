@@ -2,19 +2,20 @@ import { Ban, Plane, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
 import { FareRulesList } from '@/components/fare-rules-list';
 import type { Itinerary } from '@/lib/api/types';
+import { cityOf } from '@/lib/airports';
 import { seatSelectionHref } from '@/lib/seat-params';
 import { formatDuration, formatMoney } from '@/lib/format';
 
 const LOW_SEATS = 9;
 
 function Stops({ itinerary }: { itinerary: Itinerary }) {
-  if (itinerary.stops === 0) return <span className="font-medium text-status-ontime">Direct</span>;
+  if (itinerary.stops === 0) return <span className="font-medium text-light-text">Direct</span>;
   const via = itinerary.segments
     .slice(0, -1)
     .map((s) => s.destination)
     .join(', ');
   return (
-    <span className="font-medium text-brand-sunrise">
+    <span className="font-medium text-light-text">
       {itinerary.stops} stop · {via}
     </span>
   );
@@ -41,18 +42,18 @@ export function FlightCard({
 
   return (
     <article
-      className={`grid gap-4 rounded-2xl border bg-white p-5 shadow-sm sm:grid-cols-[1fr_auto] sm:items-center sm:p-6 ${
+      className={`grid gap-4 rounded-2xl border bg-white p-5 sm:grid-cols-[1fr_13rem] sm:items-center sm:p-6 ${
         itinerary.soldOut ? 'border-brand-navy/5 opacity-70' : 'border-brand-navy/10'
       }`}
       aria-label={`${first.origin} ${first.departureLocal} to ${last.destination} ${last.arrivalLocal}`}
     >
       <div>
-        <div className="flex items-center gap-4">
+        <div className="flex max-w-xl items-center gap-5">
           <div>
-            <p className="tabular text-3xl font-semibold tracking-tight">{first.departureLocal}</p>
-            <p className="tabular text-sm text-light-text/60">{first.origin}</p>
+            <p className="figure text-3xl">{first.departureLocal}</p>
+            <p className="text-sm text-light-text/75">{cityOf(first.origin)}</p>
           </div>
-          <div className="flex min-w-24 flex-1 flex-col items-center text-xs text-light-text/60">
+          <div className="flex min-w-24 flex-1 flex-col items-center text-xs text-light-text/75">
             <span>{formatDuration(itinerary.durationMinutes)}</span>
             <span className="relative my-1 block h-px w-full bg-brand-navy/15">
               <Plane
@@ -63,21 +64,21 @@ export function FlightCard({
             <Stops itinerary={itinerary} />
           </div>
           <div className="text-right">
-            <p className="tabular text-3xl font-semibold tracking-tight">
+            <p className="figure text-3xl">
               {last.arrivalLocal}
               {itinerary.arrivalDayOffset > 0 && (
                 <sup
-                  className="ml-0.5 text-sm font-semibold text-brand-sunrise"
+                  className="ml-0.5 text-sm font-semibold text-brand-sky"
                   title={`Arrives ${last.arrivalDate}, local time`}
                 >
                   +{itinerary.arrivalDayOffset}
                 </sup>
               )}
             </p>
-            <p className="tabular text-sm text-light-text/60">{last.destination}</p>
+            <p className="text-sm text-light-text/75">{cityOf(last.destination)}</p>
           </div>
         </div>
-        <p className="tabular mt-3 text-xs text-light-text/60">
+        <p className="tabular mt-3 text-xs text-light-text/75">
           {itinerary.segments.map((s) => `${s.flightNo} ${s.origin}–${s.destination}`).join(' · ')}
           <span className="font-sans"> · local times</span>
         </p>
@@ -90,11 +91,11 @@ export function FlightCard({
         {itinerary.fare ? (
           <>
             <div className="sm:text-right">
-              <p className="text-xs text-light-text/60">from</p>
-              <p className="text-2xl font-semibold text-brand-navy">
+              <p className="text-xs text-light-text/75">from</p>
+              <p className="figure text-2xl">
                 {formatMoney(itinerary.fare.perPassengerMinor, itinerary.fare.currency)}
               </p>
-              <p className="text-xs text-light-text/60">
+              <p className="text-xs text-light-text/75">
                 per adult
                 {pax > 1 &&
                   ` · ${formatMoney(itinerary.fare.totalMinor, itinerary.fare.currency)} total`}
@@ -114,7 +115,7 @@ export function FlightCard({
                 party: { adults: pax, children: 0, infants: 0 },
                 back,
               })}
-              className="rounded-xl bg-brand-sky px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-sky/90"
+              className="btn btn-primary"
             >
               Select
             </Link>

@@ -1,28 +1,52 @@
 /*
- * SkyOps design tokens for Tailwind v4. Mirrors tokens.ts.
+ * SkyOps design tokens for Tailwind v4. Mirrors tokens.ts. The reasoning is in docs/brand.md.
  * Usage in components: bg-ops-surface, text-status-delayed, border-ops-border, font-mono …
  */
 @theme {
-  --color-brand-navy: #0b1f3a;
-  --color-brand-sky: #2e7df6;
-  --color-brand-sunrise: #f2a33a;
+  /* Adire indigo. `navy` is the ink, `indigo` fills whole areas, `sky` is for things you press. */
+  --color-brand-navy: #1c1360;
+  --color-brand-indigo: #2a1d9e;
+  --color-brand-dye: #4a3ccf;
+  --color-brand-sky: #3527d6;
+  /* The one warm colour: SkyOps's own aircraft, the mark and "now". Never a status. */
+  --color-brand-sunrise: #ff6a3d;
 
-  --color-light-bg: #f7f9fc;
-  --color-light-text: #0b1f3a;
+  --color-light-bg: #f3f1fa;
+  --color-light-text: #1c1360;
 
-  --color-ops-bg: #0a0f17;
-  --color-ops-surface: #111826;
-  --color-ops-border: #1f2a3a;
-  --color-ops-text: #e6edf5;
-  --color-ops-muted: #8a97a8;
+  --color-ops-bg: #0b0918;
+  --color-ops-surface: #141126;
+  --color-ops-raised: #1e1a36;
+  --color-ops-border: #2c2747;
+  --color-ops-text: #eceaf7;
+  --color-ops-muted: #a29dbd;
+  /* Links and selected things on the dark side. */
+  --color-ops-accent: #b4acff;
 
-  --color-status-ontime: #22c55e;
-  --color-status-airborne: #38bdf8;
-  --color-status-delayed: #f59e0b;
-  --color-status-cancelled: #ef4444;
-  --color-status-diverted: #a78bfa;
-  --color-status-scheduled: #64748b;
+  /* Status colours readable as text on white. `.on-dark` below swaps in the bright set. */
+  --color-status-ontime: #0a7547;
+  --color-status-airborne: #0a66b0;
+  --color-status-delayed: #8f5600;
+  --color-status-cancelled: #c11f3a;
+  --color-status-diverted: #8a2c94;
+  --color-status-scheduled: #5d5878;
 
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Spline Sans Mono Variable', ui-monospace, monospace;
+
+  --radius-md: 0.25rem;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.75rem;
+}
+
+/* Put on every dark area: the ops side, indigo headers, the tour card. */
+.on-dark {
+  --color-brand-sky: #6a5cff;
+  --color-status-ontime: #3dd68c;
+  --color-status-airborne: #56c2ff;
+  --color-status-delayed: #ffc53d;
+  --color-status-cancelled: #ff6b7d;
+  --color-status-diverted: #ee8df2;
+  --color-status-scheduled: #9a95b8;
 }

@@ -27,7 +27,7 @@ export function FareRulesList({
         {rules.refundable ? (
           <CircleCheck aria-hidden className="size-3.5 text-status-ontime" />
         ) : (
-          <CircleX aria-hidden className="size-3.5 text-light-text/50" />
+          <CircleX aria-hidden className="size-3.5 text-light-text/70" />
         )}
         {rules.refundable ? 'Refundable' : 'Non-refundable'}
       </li>

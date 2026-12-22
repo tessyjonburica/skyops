@@ -86,7 +86,7 @@ export function TourPanel() {
       <button
         type="button"
         onClick={() => updateTour({ folded: false })}
-        className="fixed bottom-20 left-4 z-50 inline-flex items-center gap-2 rounded-full bg-brand-navy px-4 py-2 text-sm font-semibold text-white shadow-xl ring-1 ring-white/25"
+        className="on-dark fixed bottom-20 left-4 z-50 inline-flex items-center gap-2 rounded-full bg-brand-indigo px-4 py-2 text-sm font-semibold text-white shadow-xl ring-1 ring-white/25"
       >
         <Compass aria-hidden className="size-4 text-brand-sunrise" /> Tour, step {tour.step + 1} of{' '}
         {TOUR_STEPS.length}
@@ -101,7 +101,7 @@ export function TourPanel() {
       {hint?.target && <Spotlight key={`${pathname}:${hint.target}`} target={hint.target} />}
       <aside
         aria-label="Guided tour"
-        className={`fixed bottom-20 z-50 ${hint?.side === 'right' ? 'right-4' : 'left-4'} w-[min(22rem,calc(100vw-2rem))] rounded-2xl bg-brand-navy p-4 text-sm text-white shadow-2xl ring-1 ring-white/25`}
+        className={`on-dark fixed bottom-20 z-50 ${hint?.side === 'right' ? 'right-4' : 'left-4'} w-[min(22rem,calc(100vw-2rem))] rounded-2xl bg-brand-indigo p-4 text-sm text-white shadow-2xl ring-1 ring-white/25`}
       >
         <div className="flex items-center justify-between gap-2">
           <p className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-sunrise">

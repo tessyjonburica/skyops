@@ -7,9 +7,72 @@
     @apply bg-light-bg text-light-text font-sans antialiased;
   }
 
-  /* Flight numbers, times, PNRs and codes line up in columns. */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-sunrise);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* Flight numbers, clock times, booking references and codes line up in columns. */
   .tabular {
     @apply font-mono;
     font-variant-numeric: tabular-nums;
   }
+
+  /* Page titles and big codes: Archivo at full width, like lettering on a fuselage. */
+  .display {
+    font-stretch: 125%;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  /* Departure times and fares set large, in figures that line up. */
+  .figure {
+    font-stretch: 112%;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  /* A white sheet on the passenger side. */
+  .panel {
+    @apply rounded-2xl bg-white ring-1 ring-brand-navy/10;
+  }
+
+  /* Buttons. Size with padding utilities when the default is too large. */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-brand-sky text-white hover:not-disabled:bg-brand-indigo;
+  }
+  .on-dark .btn-primary {
+    @apply hover:not-disabled:bg-brand-dye;
+  }
+  /* One per page at most: the thing we most want pressed. */
+  .btn-accent {
+    @apply bg-brand-sunrise text-brand-navy hover:not-disabled:bg-white;
+  }
+  .btn-quiet {
+    @apply ring-1 ring-current/25 ring-inset hover:not-disabled:bg-current/5;
+  }
+}
+
+/* The map library's own controls, on the dark side. */
+.maplibregl-ctrl-group:not(:empty) {
+  background: var(--color-ops-raised);
+  box-shadow: 0 0 0 1px var(--color-ops-border);
+}
+.maplibregl-ctrl-group button + button {
+  border-color: var(--color-ops-border);
+}
+.maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: invert(1);
 }

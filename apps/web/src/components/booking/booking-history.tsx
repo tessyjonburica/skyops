@@ -49,7 +49,7 @@ export function BookingHistory({ locator, version }: { locator: string; version:
 
   if (!entries || entries.length === 0) return null;
   return (
-    <section className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-brand-navy/10">
+    <section className="panel p-6">
       <h2 className="flex items-center gap-2 text-lg font-semibold">
         <History aria-hidden className="size-5" /> History
       </h2>
@@ -59,7 +59,7 @@ export function BookingHistory({ locator, version }: { locator: string; version:
           return (
             <li key={`${e.action}-${i}`} className="flex flex-wrap justify-between gap-2">
               <span>{LABELS[e.action] ?? e.action}</span>
-              <span className="tabular text-light-text/60">
+              <span className="tabular text-light-text/75">
                 {formatDay(localDate(at, 'Africa/Lagos'))} · {localTime(at, 'Africa/Lagos')} LT ·{' '}
                 {utcTime(at)}
               </span>

@@ -189,7 +189,7 @@ function OfferCard({
         type="button"
         disabled={busy}
         onClick={() => void submit()}
-        className="mt-3 inline-flex items-center gap-2 rounded-xl bg-brand-sky px-4 py-2 font-semibold text-white disabled:opacity-50"
+        className="btn btn-primary mt-3 px-4 py-2"
       >
         <Plane aria-hidden className="size-4" />
         {busy ? 'Saving…' : 'Confirm my choice'}

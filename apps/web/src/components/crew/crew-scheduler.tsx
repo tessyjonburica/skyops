@@ -84,14 +84,14 @@ export function CrewScheduler() {
     <main className="flex-1 space-y-5 p-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Crew roster</h1>
+          <h1 className="display text-2xl">Crew roster</h1>
           <p className="mt-1 text-sm text-ops-muted">
             Every duty is checked live against FAA Part 117 (simplified) for pilots and the cabin
             crew placeholder set. Select a duty to see the exact rule and numbers.
           </p>
         </div>
         {from && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               aria-label="Previous week"
@@ -100,7 +100,7 @@ export function CrewScheduler() {
             >
               <ChevronLeft aria-hidden className="size-4" />
             </button>
-            <span className="tabular inline-flex items-center gap-2 text-sm">
+            <span className="tabular inline-flex items-center gap-2 text-sm whitespace-nowrap">
               <CalendarDays aria-hidden className="size-4 text-ops-muted" />
               {formatDay(from)} – {formatDay(to ?? from)}
             </span>
@@ -127,14 +127,17 @@ export function CrewScheduler() {
         )}
       </div>
 
-      <section aria-label="Roster summary" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <section
+        aria-label="Roster summary"
+        className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-ops-border bg-ops-border md:grid-cols-4"
+      >
         <Kpi label="Crew legal this week" value={summary?.legal} badge="LEGAL" />
         <Kpi label="With a warning" value={summary?.warning} badge="WARNING" />
         <Kpi label="With an illegal duty" value={summary?.illegal} badge="ILLEGAL" />
         <Kpi
           label="Open positions"
           value={summary?.openPositions}
-          icon={<UsersRound aria-hidden className="size-4 text-brand-sky" />}
+          icon={<UsersRound aria-hidden className="size-4 text-ops-accent" />}
         />
       </section>
 
@@ -240,12 +243,12 @@ function Kpi({
   icon?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-ops-border bg-ops-surface p-4">
-      <p className="flex items-center justify-between gap-2 text-xs text-ops-muted">
+    <div className="bg-ops-surface px-4 py-3">
+      <p className="flex items-center justify-between gap-2 text-sm text-ops-muted">
         {label}
         {badge ? <LegalityBadge verdict={badge} compact /> : icon}
       </p>
-      <p className="tabular mt-2 text-2xl">{value ?? '—'}</p>
+      <p className="figure mt-0.5 text-3xl">{value ?? '—'}</p>
     </div>
   );
 }
@@ -285,7 +288,7 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry: () =>
       <p className="flex items-center gap-2">
         <TriangleAlert aria-hidden className="size-4 text-status-cancelled" /> {message}
       </p>
-      <button type="button" onClick={onRetry} className="mt-2 text-brand-sky hover:underline">
+      <button type="button" onClick={onRetry} className="mt-2 text-ops-accent hover:underline">
         Try again
       </button>
     </div>

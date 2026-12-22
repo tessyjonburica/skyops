@@ -19,6 +19,9 @@ export const STATUS_FILTERS: LegStatus[] = [
   'CANCELLED',
 ];
 
+/** Shown as filled pills; every other status stays quiet so these are found at a glance. */
+const NEEDS_ATTENTION: LegStatus[] = ['DELAYED', 'DIVERTED', 'CANCELLED'];
+
 /**
  * The flight board: every flight of the day with times (local at origin, UTC in the tooltip),
  * status, gate, aircraft, load and crew legality. Filters live in the URL.
@@ -50,13 +53,15 @@ export function FlightBoard({
         l.destination === q ||
         (l.tail ?? '').toUpperCase().includes(q)),
   );
+  const count = (s: LegStatus) => legs.filter((l) => l.status === s).length;
+  const filters = STATUS_FILTERS.filter((s) => count(s) > 0 || statuses.includes(s));
   const toggle = (s: LegStatus) =>
     onStatuses(statuses.includes(s) ? statuses.filter((x) => x !== s) : [...statuses, s]);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex flex-wrap items-center gap-2 border-b border-ops-border p-3">
-        <label className="relative flex-1">
+        <label className="relative min-w-52 flex-1">
           <span className="sr-only">Find a flight, airport or tail</span>
           <Search
             aria-hidden
@@ -70,15 +75,15 @@ export function FlightBoard({
           />
         </label>
         <div className="flex flex-wrap gap-1" role="group" aria-label="Filter by status">
-          {STATUS_FILTERS.map((s) => (
+          {filters.map((s) => (
             <button
               key={s}
               type="button"
               aria-pressed={statuses.includes(s)}
               onClick={() => toggle(s)}
-              className="rounded-full px-2 py-0.5 text-[11px] text-ops-muted ring-1 ring-ops-border aria-pressed:bg-brand-sky aria-pressed:text-white"
+              className="rounded-lg px-2.5 py-1 text-xs text-ops-muted ring-1 ring-ops-border aria-pressed:bg-brand-sky aria-pressed:text-white"
             >
-              {s.charAt(0) + s.slice(1).toLowerCase()}
+              {s.charAt(0) + s.slice(1).toLowerCase()} <span className="tabular">{count(s)}</span>
             </button>
           ))}
         </div>
@@ -89,7 +94,7 @@ export function FlightBoard({
             <tr>
               <th className="px-3 py-2 font-medium">Flight</th>
               <th className="px-2 py-2 font-medium">Route</th>
-              <th className="px-2 py-2 font-medium">STD LT</th>
+              <th className="px-2 py-2 font-medium whitespace-nowrap">STD LT</th>
               <th className="px-2 py-2 font-medium">Est/Act</th>
               <th className="px-2 py-2 font-medium">Status</th>
               <th className="px-2 py-2 font-medium">Gate</th>
@@ -131,7 +136,10 @@ export function FlightBoard({
                     {l.delayMin > 0 && <span className="ml-1 text-xs">+{l.delayMin}</span>}
                   </td>
                   <td className="px-2 py-1.5">
-                    <StatusBadge status={l.status as LegStatus} />
+                    <StatusBadge
+                      status={l.status as LegStatus}
+                      plain={!NEEDS_ATTENTION.includes(l.status as LegStatus)}
+                    />
                   </td>
                   <td className="tabular px-2 py-1.5">
                     {l.gate ?? <span className="text-ops-muted">—</span>}
@@ -144,7 +152,11 @@ export function FlightBoard({
                   </td>
                   <td className="px-2 py-1.5">
                     {l.crewLegality ? (
-                      <LegalityBadge verdict={l.crewLegality} compact />
+                      <LegalityBadge
+                        verdict={l.crewLegality}
+                        compact
+                        plain={l.crewLegality === 'LEGAL'}
+                      />
                     ) : (
                       <span className="text-xs text-ops-muted">None</span>
                     )}
