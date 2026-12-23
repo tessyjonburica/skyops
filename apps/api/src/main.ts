@@ -4,6 +4,7 @@ import { IoAdapter } from '@nestjs/platform-socket.io';
 import { SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
 import { ENV, type Env } from './config/env.js';
+import { Activity } from './http/activity.js';
 import { createOpenApiDocument } from './openapi.js';
 
 type IoOptions = Parameters<IoAdapter['createIOServer']>[1];
@@ -34,7 +35,15 @@ async function bootstrap() {
   app.set('trust proxy', 1);
   const env = app.get<Env>(ENV);
 
-  app.enableCors({ origin: env.WEB_ORIGIN.split(','), credentials: true });
+  app.use(app.get(Activity).middleware);
+
+  app.enableCors({
+    origin: env.WEB_ORIGIN.split(','),
+    credentials: true,
+    // Browsers ask permission before every signed-in request; let them remember the answer
+    // (Chrome's limit is two hours) instead of paying a second round trip each time.
+    maxAge: 7200,
+  });
   app.useWebSocketAdapter(new CorsIoAdapter(app, env.WEB_ORIGIN.split(',')));
   app.setGlobalPrefix('api/v1', { exclude: ['health', 'ready'] });
   app.enableShutdownHooks();

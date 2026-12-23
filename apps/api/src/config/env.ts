@@ -1,6 +1,8 @@
 import 'dotenv/config';
 import { z } from 'zod';
 
+const AWAKE_HOURS = /^([01]\d|2[0-3]):[0-5]\d-(([01]\d|2[0-3]):[0-5]\d|24:00)$/;
+
 /** Every environment variable the API reads, validated once at startup. Bad config fails fast. */
 const EnvSchema = z.object({
   NODE_ENV: z
@@ -21,6 +23,18 @@ const EnvSchema = z.object({
 
   /** Nightly reset of the shared demo to the seed (03:00 Lagos time). Needs JOBS=on. */
   DEMO_RESET: z.enum(['nightly', 'off']).default('nightly'),
+
+  /**
+   * Hub-local hours in which the API visits its own public address so the free host doesn't put
+   * it to sleep ("07:00-23:00"), or "off". Only where Render sets RENDER_EXTERNAL_URL.
+   */
+  KEEP_AWAKE: z
+    .union([z.literal('off'), z.string().regex(AWAKE_HOURS)])
+    .default('07:00-23:00')
+    .refine((v) => v === 'off' || v.slice(0, 5) < v.slice(6), {
+      message: 'must end later in the day than it starts',
+    }),
+  RENDER_EXTERNAL_URL: z.string().default(''),
 
   CLOCK_MODE: z.enum(['live', 'sim']).default('live'),
   SIM_START: z.iso.datetime().default('2027-01-15T05:00:00Z'),

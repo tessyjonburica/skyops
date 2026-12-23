@@ -7,12 +7,16 @@ import {
 } from '@nestjs/common';
 import { z } from 'zod';
 import { ENV, type Env } from '../config/env.js';
+import { Activity } from '../http/activity.js';
 import { RosterService } from '../modules/crew/index.js';
 import { RecoveryService } from '../modules/disruption/index.js';
 import { OutboxRelay } from '../modules/platform/index.js';
 import { RecoveryBookingsService } from '../modules/reservations/index.js';
 
-/** Safety-net poll; writers nudge the relay right after committing, so this is rarely needed. */
+/**
+ * Safety-net poll; writers nudge the relay right after committing, so this is rarely needed. It
+ * only runs after someone used the API: an idle poll would never let Neon's free compute suspend.
+ */
 const POLL_MS = 5 * 60 * 1000;
 
 const LegDelayed = z.object({ legId: z.uuid() });
@@ -38,6 +42,7 @@ export class OutboxJob
     @Inject(RecoveryService) private readonly recovery: RecoveryService,
     @Inject(RecoveryBookingsService)
     private readonly offers: RecoveryBookingsService,
+    @Inject(Activity) private readonly activity: Activity,
   ) {
     this.relay.on('leg.delayed', async (e) => {
       const { legId } = LegDelayed.parse(e.payload);
@@ -63,6 +68,7 @@ export class OutboxJob
     if (this.env.JOBS === 'off') return;
     void this.relay.drain();
     this.timer = setInterval(() => {
+      if (!this.activity.takeRecent()) return;
       void this.relay.drain();
       // Unanswered rebooking offers past their deadline keep the proposed flight.
       void this.offers
