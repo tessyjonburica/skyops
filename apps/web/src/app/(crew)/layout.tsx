@@ -4,7 +4,7 @@ import { StaffHeader } from '@/components/staff-header';
 export default function CrewLayout({ children }: LayoutProps<'/'>) {
   return (
     <div className="on-dark flex min-h-full flex-1 flex-col bg-ops-bg text-ops-text">
-      <StaffHeader area="Crew" />
+      <StaffHeader area="Crew" tone="crew" />
       {children}
     </div>
   );

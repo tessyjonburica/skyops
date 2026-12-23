@@ -101,6 +101,7 @@ export function TourPanel() {
       {hint?.target && <Spotlight key={`${pathname}:${hint.target}`} target={hint.target} />}
       <aside
         aria-label="Guided tour"
+        data-tour-card
         className={`on-dark fixed bottom-20 z-50 ${hint?.side === 'right' ? 'right-4' : 'left-4'} w-[min(22rem,calc(100vw-2rem))] rounded-2xl bg-brand-indigo p-4 text-sm text-white shadow-2xl ring-1 ring-white/25`}
       >
         <div className="flex items-center justify-between gap-2">

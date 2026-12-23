@@ -95,7 +95,7 @@ export function LegDrawer({
   return (
     <aside
       aria-label={`Flight ${leg.flightNo}`}
-      className="flex h-full min-h-0 flex-col border-l border-ops-border bg-ops-surface"
+      className="flex h-full min-h-0 flex-col bg-ops-surface"
     >
       <div className="flex items-start justify-between gap-2 border-b border-ops-border p-4">
         <div>
@@ -109,7 +109,8 @@ export function LegDrawer({
             <StatusBadge status={status} />
             {leg.crewLegality && <LegalityBadge verdict={leg.crewLegality} compact />}
             <span className="tabular text-xs text-ops-muted">
-              {leg.tail ?? 'No aircraft'} · {leg.aircraftType} · {leg.booked}/{leg.seatsTotal} pax
+              {leg.tail ?? 'No aircraft'} · {leg.aircraftType} · {leg.booked} of {leg.seatsTotal}{' '}
+              seats
             </span>
           </div>
         </div>
@@ -118,19 +119,19 @@ export function LegDrawer({
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="rounded p-1 hover:bg-white/10"
+          className="rounded-lg p-2 hover:bg-white/10"
         >
           <X aria-hidden className="size-5" />
         </button>
       </div>
 
       <div className="min-h-0 flex-1 space-y-5 overflow-auto p-4 text-sm">
-        <dl className="tabular grid grid-cols-[5.5rem_1fr] gap-y-1 text-xs">
-          <dt className="text-ops-muted">STD</dt>
+        <dl className="grid grid-cols-[8rem_1fr] gap-y-1 text-xs [&_dd]:font-mono">
+          <dt className="text-ops-muted">Planned to leave</dt>
           <dd>{ltz(leg.std, leg.originTimeZone)}</dd>
           {leg.etd && (
             <>
-              <dt className="text-ops-muted">ETD</dt>
+              <dt className="text-ops-muted">Now leaving</dt>
               <dd className="text-status-delayed">
                 {ltz(leg.etd, leg.originTimeZone)} (+{leg.delayMin} min)
               </dd>
@@ -138,21 +139,21 @@ export function LegDrawer({
           )}
           {leg.atd && (
             <>
-              <dt className="text-ops-muted">Off-block</dt>
+              <dt className="text-ops-muted">Left the gate</dt>
               <dd>{ltz(leg.atd, leg.originTimeZone)}</dd>
             </>
           )}
-          <dt className="text-ops-muted">STA</dt>
+          <dt className="text-ops-muted">Planned to arrive</dt>
           <dd>{ltz(leg.sta, leg.destinationTimeZone)}</dd>
           {leg.eta && (
             <>
-              <dt className="text-ops-muted">ETA</dt>
+              <dt className="text-ops-muted">Now arriving</dt>
               <dd>{ltz(leg.eta, leg.destinationTimeZone)}</dd>
             </>
           )}
           {leg.ata && (
             <>
-              <dt className="text-ops-muted">On-block</dt>
+              <dt className="text-ops-muted">At the gate</dt>
               <dd>{ltz(leg.ata, leg.destinationTimeZone)}</dd>
             </>
           )}

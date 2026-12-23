@@ -4,13 +4,18 @@ import type { Session } from './session';
 
 export type Role = Session['user']['role'];
 
+/** A role's colours: put it in `data-tone` and use `bg-role`, `text-role-ink` (tokens.css). */
+export type RoleTone = 'passenger' | 'ops' | 'crew' | 'agent' | 'admin';
+
 export interface DemoRole {
   role: Role;
   /** `/demo/<slug>` opens the demo signed in as this role. */
-  slug: string;
+  slug: RoleTone;
   label: string;
   /** What the role does, on the landing page cards. */
   body: string;
+  /** Things to try, on the landing page cards. */
+  tries: readonly string[];
   /** The same in a few words, for the role menu. */
   short: string;
   icon: LucideIcon;
@@ -26,7 +31,8 @@ export const DEMO_ROLES: readonly DemoRole[] = [
     role: 'PASSENGER',
     slug: 'passenger',
     label: 'Passenger',
-    body: 'Search flights, pick a seat, book, check in and get rebooked when things go wrong.',
+    body: 'You want to fly somewhere. Book a trip and see what happens when it goes wrong.',
+    tries: ['Choose a flight and a seat', 'Pay with a test card', 'Get your boarding pass'],
     short: 'Book, check in, get rebooked',
     icon: PlaneTakeoff,
     home: '/search',
@@ -36,7 +42,12 @@ export const DEMO_ROLES: readonly DemoRole[] = [
     role: 'OPS_CONTROLLER',
     slug: 'ops',
     label: 'Ops controller',
-    body: 'Watch the network live, manage gates and turnarounds, approve recovery plans.',
+    body: 'You run the airline today. Watch every flight, and fix the day when one is cancelled.',
+    tries: [
+      'Follow flights on a live map',
+      'Cancel or delay a flight',
+      'Approve the plan that fixes it',
+    ],
     short: 'Run the day, approve recovery plans',
     icon: Radar,
     home: '/ops',
@@ -46,7 +57,8 @@ export const DEMO_ROLES: readonly DemoRole[] = [
     role: 'CREW_SCHEDULER',
     slug: 'crew',
     label: 'Crew scheduler',
-    body: 'Build rosters and see exactly why a pilot is legal, close to a limit, or illegal.',
+    body: 'You decide who flies. Pilots must rest, and SkyOps checks every rule for you.',
+    tries: ['See the week’s rosters', 'Find out why a duty is not allowed', 'Fill an empty seat'],
     short: 'Build legal rosters',
     icon: Users,
     home: '/crew',
@@ -56,7 +68,8 @@ export const DEMO_ROLES: readonly DemoRole[] = [
     role: 'AGENT',
     slug: 'agent',
     label: 'Reservations agent',
-    body: 'Find a booking by reference and last name, then change it, cancel it or check it in.',
+    body: 'You are the help desk. Find a customer’s booking and sort it out.',
+    tries: ['Look up a booking', 'Move it to another flight', 'Cancel it or check it in'],
     short: 'Change, cancel or check in a booking',
     icon: Ticket,
     home: '/agent',
@@ -66,7 +79,8 @@ export const DEMO_ROLES: readonly DemoRole[] = [
     role: 'ADMIN',
     slug: 'admin',
     label: 'Admin',
-    body: 'Run the business clock and put the shared demo back to its starting point.',
+    body: 'You look after the demo itself, for everyone who is using it.',
+    tries: ['Speed up the clock', 'Jump to another time', 'Reset everything'],
     short: 'Set the clock, reset the demo',
     icon: ShieldCheck,
     home: '/admin',
@@ -77,6 +91,12 @@ export const DEMO_ROLES: readonly DemoRole[] = [
 export function demoRole(role: Role): DemoRole {
   const found = DEMO_ROLES.find((r) => r.role === role);
   if (!found) throw new Error(`No demo role ${role}`);
+  return found;
+}
+
+export function demoRoleByTone(tone: RoleTone): DemoRole {
+  const found = DEMO_ROLES.find((r) => r.slug === tone);
+  if (!found) throw new Error(`No demo role ${tone}`);
   return found;
 }
 

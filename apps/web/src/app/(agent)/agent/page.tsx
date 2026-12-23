@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { ManageLookup } from '@/components/booking/manage-lookup';
+import { PageGuide } from '@/components/page-guide';
 import { PassengerShell } from '@/components/passenger-shell';
 
 export const metadata: Metadata = { title: 'Reservations agent' };
@@ -13,6 +14,7 @@ export default function AgentPage() {
       width="max-w-3xl"
     >
       <ManageLookup />
+      <PageGuide name="agent" className="mt-6" />
     </PassengerShell>
   );
 }

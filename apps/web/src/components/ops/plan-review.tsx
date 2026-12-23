@@ -32,6 +32,7 @@ import { ltz } from '@/lib/ops-format';
 import { useOpsSocket } from '@/lib/ops-socket';
 import { authFetch, currentSession, useSession } from '@/lib/session';
 import { LegalityBadge } from '../crew/legality-badge';
+import { PageGuide } from '../page-guide';
 import { RoleGate } from '../role-gate';
 import { PlanStatusBadge } from './plan-status';
 import { Counts } from './recovery-list';
@@ -147,6 +148,8 @@ export function PlanReview() {
         <ArrowLeft aria-hidden className="size-4" /> All plans
       </Link>
 
+      <PageGuide name="plan" />
+
       <header className="space-y-2 rounded-xl border border-ops-border bg-ops-surface p-4">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="display text-2xl">Recovery plan</h1>
@@ -258,11 +261,11 @@ export function PlanReview() {
         ))}
       </Section>
 
-      <footer className="fixed inset-x-0 bottom-0 border-t border-ops-border bg-ops-raised px-4 py-3">
+      <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-ops-border bg-ops-raised px-4 py-3">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-ops-muted">
             {p.status === 'PROPOSED'
-              ? `${lines.length - exclude.size} of ${lines.length} lines will be applied in one step.`
+              ? `${lines.length - exclude.size} of ${lines.length} changes will be made in one step.`
               : p.approvedBy
                 ? `Applied by ${p.approvedBy.name}${p.appliedAt ? `, ${ltz(p.appliedAt, timeZoneOf('LOS'))}` : ''}.`
                 : 'This plan is closed.'}
@@ -356,7 +359,7 @@ function Include({
       checked={included}
       disabled={!editable || line.status === 'UNRESOLVED'}
       onChange={onToggle}
-      className="size-4 accent-brand-sky"
+      className="size-5 accent-brand-sky"
     />
   );
 }
@@ -446,6 +449,12 @@ function CrewRow({
   );
 }
 
+/** Airline codes on a booking, for people who don't speak them. */
+const REASON_TEXT: Record<string, string> = {
+  UMNR: 'Child travelling alone',
+  WCHR: 'Needs a wheelchair',
+};
+
 function PaxRow({
   line,
   editable,
@@ -474,7 +483,7 @@ function PaxRow({
             key={r}
             className="rounded-full border border-ops-border px-2 py-0.5 text-xs text-ops-muted"
           >
-            {r}
+            {REASON_TEXT[r] ?? r}
           </span>
         ))}
         {line.split && (

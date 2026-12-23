@@ -17,7 +17,9 @@ import { useCrewData } from '@/lib/crew-api';
 import { hubDate, RANK_LABEL, type Rank } from '@/lib/crew-format';
 import { formatDay } from '@/lib/format';
 import { useSession } from '@/lib/session';
+import { PageGuide } from '../page-guide';
 import { RoleGate } from '../role-gate';
+import { Sheet } from '../sheet';
 import { DutyPanel } from './duty-panel';
 import { LegalityBadge } from './legality-badge';
 import { OpenPairings } from './open-pairings';
@@ -81,13 +83,13 @@ export function CrewScheduler() {
       : undefined;
 
   return (
-    <main className="flex-1 space-y-5 p-6">
+    <main className="flex-1 space-y-5 p-4 sm:p-6">
+      <PageGuide name="crew" />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="display text-2xl">Crew roster</h1>
           <p className="mt-1 text-sm text-ops-muted">
-            Every duty is checked live against FAA Part 117 (simplified) for pilots and the cabin
-            crew placeholder set. Select a duty to see the exact rule and numbers.
+            Pilots are checked against FAA Part 117, simplified. Cabin crew use placeholder rules.
           </p>
         </div>
         {from && (
@@ -131,11 +133,11 @@ export function CrewScheduler() {
         aria-label="Roster summary"
         className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-ops-border bg-ops-border md:grid-cols-4"
       >
-        <Kpi label="Crew legal this week" value={summary?.legal} badge="LEGAL" />
-        <Kpi label="With a warning" value={summary?.warning} badge="WARNING" />
-        <Kpi label="With an illegal duty" value={summary?.illegal} badge="ILLEGAL" />
+        <Kpi label="Crew within the rules" value={summary?.legal} badge="LEGAL" />
+        <Kpi label="Close to a limit" value={summary?.warning} badge="WARNING" />
+        <Kpi label="Over a limit" value={summary?.illegal} badge="ILLEGAL" />
         <Kpi
-          label="Open positions"
+          label="Seats to fill"
           value={summary?.openPositions}
           icon={<UsersRound aria-hidden className="size-4 text-ops-accent" />}
         />
@@ -164,7 +166,7 @@ export function CrewScheduler() {
             <select
               value={rank}
               onChange={(e) => setRank(e.target.value as Rank | 'ALL')}
-              className="rounded-lg bg-ops-surface px-2 py-1 text-ops-text ring-1 ring-ops-border"
+              className="rounded-lg bg-ops-surface px-2 py-2 text-ops-text ring-1 ring-ops-border"
             >
               <option value="ALL">All ranks</option>
               {(Object.keys(RANK_LABEL) as Rank[]).map((r) => (
@@ -178,7 +180,7 @@ export function CrewScheduler() {
       </div>
 
       {tab === 'roster' && (
-        <div className="grid gap-5 xl:grid-cols-[1fr_380px]">
+        <div className={`grid gap-5 ${selectedCrew ? 'xl:grid-cols-[minmax(0,1fr)_380px]' : ''}`}>
           <div className="min-w-0">
             {grid.kind === 'loading' && <GridSkeleton />}
             {grid.kind === 'error' && <ErrorBox message={grid.message} onRetry={reloadGrid} />}
@@ -192,31 +194,29 @@ export function CrewScheduler() {
               />
             )}
           </div>
-          <aside aria-label="Duty details">
-            {selected && selectedCrew ? (
-              <DutyPanel
-                crew={selectedCrew}
-                duty={
-                  selectedCrew.duties.find((d) => d.assignmentId === selected.duty.assignmentId) ??
-                  selected.duty
-                }
-                canEdit={canEdit}
-                onClose={() => setSelected(null)}
-                onChanged={() => {
-                  reloadAll();
-                }}
-                onRemoved={() => {
-                  setSelected(null);
-                  reloadAll();
-                }}
-              />
-            ) : (
-              <div className="rounded-xl border border-dashed border-ops-border p-6 text-sm text-ops-muted">
-                Select a duty on the roster to see why it is legal or not, try a what-if delay,
-                request a swap or take it off the roster.
-              </div>
-            )}
-          </aside>
+          {selected && selectedCrew && (
+            <aside aria-label="Duty details">
+              <Sheet onClose={() => setSelected(null)} className="xl:sticky xl:top-4">
+                <DutyPanel
+                  crew={selectedCrew}
+                  duty={
+                    selectedCrew.duties.find(
+                      (d) => d.assignmentId === selected.duty.assignmentId,
+                    ) ?? selected.duty
+                  }
+                  canEdit={canEdit}
+                  onClose={() => setSelected(null)}
+                  onChanged={() => {
+                    reloadAll();
+                  }}
+                  onRemoved={() => {
+                    setSelected(null);
+                    reloadAll();
+                  }}
+                />
+              </Sheet>
+            </aside>
+          )}
         </div>
       )}
 
@@ -268,7 +268,7 @@ function TabButton({
       role="tab"
       aria-selected={active}
       onClick={onClick}
-      className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-4 py-2 text-sm ${
+      className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm whitespace-nowrap sm:px-4 ${
         active
           ? 'border-brand-sky font-semibold text-ops-text'
           : 'border-transparent text-ops-muted hover:text-ops-text'

@@ -30,10 +30,15 @@ export function Spotlight({ target }: { target: string }) {
       }
       if (!shown) {
         shown = true;
-        const middle = r.top + r.height / 2;
+        // Something taller than the screen, such as a list on a phone, is shown from its top.
+        const tall = r.height > window.innerHeight * 0.75;
+        const middle = tall ? r.top : r.top + r.height / 2;
         if (middle < 0 || middle > window.innerHeight * 0.75) {
           const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          el.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+          el.scrollIntoView({
+            block: tall ? 'start' : 'center',
+            behavior: calm ? 'auto' : 'smooth',
+          });
         }
       }
       setBox((b) =>
