@@ -50,3 +50,53 @@
   --color-status-diverted: #ee8df2;
   --color-status-scheduled: #9a95b8;
 }
+
+/*
+ * Role colours. `data-tone="ops"` on an element sets them for everything inside, through
+ * `bg-role`, `text-role-ink` and so on. They say whose desk this is, never a status.
+ */
+@theme {
+  --color-role: #4f35f0;
+  --color-role-ink: #ffffff;
+}
+
+[data-tone='passenger'] {
+  --color-role: #4f35f0;
+  --color-role-ink: #ffffff;
+}
+[data-tone='ops'] {
+  --color-role: #007a86;
+  --color-role-ink: #ffffff;
+}
+[data-tone='crew'] {
+  --color-role: #c2187a;
+  --color-role-ink: #ffffff;
+}
+[data-tone='agent'] {
+  --color-role: #ffb01f;
+  --color-role-ink: #1c1360;
+}
+[data-tone='admin'] {
+  --color-role: #3d3a5c;
+  --color-role-ink: #ffffff;
+}
+
+/* The bright set for dark areas, always with ink-coloured text on top. */
+:is(.on-dark[data-tone], .on-dark [data-tone]) {
+  --color-role-ink: #1c1360;
+}
+:is(.on-dark[data-tone='passenger'], .on-dark [data-tone='passenger']) {
+  --color-role: #a99eff;
+}
+:is(.on-dark[data-tone='ops'], .on-dark [data-tone='ops']) {
+  --color-role: #2fd0cf;
+}
+:is(.on-dark[data-tone='crew'], .on-dark [data-tone='crew']) {
+  --color-role: #ff7ec0;
+}
+:is(.on-dark[data-tone='agent'], .on-dark [data-tone='agent']) {
+  --color-role: #ffbe4a;
+}
+:is(.on-dark[data-tone='admin'], .on-dark [data-tone='admin']) {
+  --color-role: #c9c5e0;
+}

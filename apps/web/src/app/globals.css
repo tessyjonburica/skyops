@@ -76,3 +76,13 @@
 .maplibregl-ctrl-group .maplibregl-ctrl-icon {
   filter: invert(1);
 }
+
+/* A bar fixed to the bottom of a phone screen must not cover the end of the page. */
+@media (width < 64rem) {
+  body:has([data-bottom-bar]) {
+    padding-bottom: 6rem;
+  }
+  body:has([data-bottom-bar]) [data-tour-card] {
+    bottom: 7.5rem;
+  }
+}

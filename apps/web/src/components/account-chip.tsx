@@ -67,7 +67,7 @@ function RoleMenu() {
             : 'Choose a role'
         }
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 whitespace-nowrap text-white/85 ring-1 ring-white/25 hover:bg-white/10"
+        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 whitespace-nowrap text-white/85 ring-1 ring-white/25 hover:bg-white/10"
       >
         {busy ? (
           <Loader2 aria-hidden className="size-4 animate-spin" />
@@ -91,7 +91,7 @@ function RoleMenu() {
             See the demo as someone else. Each role stays where you left it.
           </p>
           <ul aria-label="Demo roles">
-            {DEMO_ROLES.map(({ role, label, short, icon: RoleIcon }) => {
+            {DEMO_ROLES.map(({ role, slug, label, short, icon: RoleIcon }) => {
               const active = role === session?.user.role;
               return (
                 <li key={role}>
@@ -107,7 +107,13 @@ function RoleMenu() {
                     }
                     className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-white/10 disabled:opacity-60 aria-[current=true]:bg-white/5"
                   >
-                    <RoleIcon aria-hidden className="size-5 shrink-0 text-ops-accent" />
+                    <span
+                      aria-hidden
+                      data-tone={slug}
+                      className="grid size-9 shrink-0 place-items-center rounded-lg bg-role text-role-ink"
+                    >
+                      <RoleIcon className="size-5" />
+                    </span>
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium">
                         {label}

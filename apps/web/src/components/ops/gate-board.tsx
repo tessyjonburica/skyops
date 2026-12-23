@@ -6,11 +6,14 @@ import { OctagonAlert, Wand2 } from 'lucide-react';
 import { localDate, type LegStatus } from '@skyops/domain';
 import type { GateAutoAssignResult, GatePlan, GateSlot } from '@/lib/api/types';
 import { useBusinessNow } from '@/lib/business-clock';
+import { cityOf, timeZoneOf } from '@/lib/airports';
 import { crewSend as staffSend, useCrewData as useStaffData } from '@/lib/crew-api';
 import { formatDay } from '@/lib/format';
 import { HUB_TZ, lt } from '@/lib/ops-format';
+import { useNowInView } from '@/lib/use-now-in-view';
 import { useOpsSocket } from '@/lib/ops-socket';
 import { useSession } from '@/lib/session';
+import { PageGuide } from '../page-guide';
 import { RoleGate } from '../role-gate';
 import { AxisHeader, dayAxis, RowBackdrop } from './timeline';
 
@@ -47,6 +50,9 @@ export function GateBoard() {
     },
     [params, pathname, router],
   );
+
+  const nowLeft = now && date ? dayAxis(date, timeZoneOf(airport)).x(now) : null;
+  const scroller = useNowInView(nowLeft);
 
   if (!allowed)
     return (
@@ -87,6 +93,7 @@ export function GateBoard() {
 
   return (
     <main className="flex-1 space-y-4 p-4">
+      <PageGuide name="gates" />
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="display mr-2 text-2xl">Gates</h1>
         <label className="text-xs text-ops-muted">
@@ -94,10 +101,12 @@ export function GateBoard() {
           <select
             value={airport}
             onChange={(e) => set('airport', e.target.value)}
-            className="tabular ml-2 rounded-lg border border-ops-border bg-ops-bg px-2 py-1 text-sm text-ops-text"
+            className="tabular ml-2 rounded-lg border border-ops-border bg-ops-bg px-2 py-2 text-sm text-ops-text"
           >
             {AIRPORTS.map((a) => (
-              <option key={a}>{a}</option>
+              <option key={a} value={a}>
+                {cityOf(a)} ({a})
+              </option>
             ))}
           </select>
         </label>
@@ -107,7 +116,7 @@ export function GateBoard() {
             type="date"
             value={date}
             onChange={(e) => e.target.value && set('date', e.target.value)}
-            className="tabular ml-2 rounded-lg border border-ops-border bg-ops-bg px-2 py-1 text-sm text-ops-text [color-scheme:dark]"
+            className="tabular ml-2 rounded-lg border border-ops-border bg-ops-bg px-2 py-2 text-sm text-ops-text [color-scheme:dark]"
           />
         </label>
         <span className="text-sm text-ops-muted">{formatDay(date)}</span>
@@ -115,7 +124,7 @@ export function GateBoard() {
           type="button"
           disabled={busy}
           onClick={() => void autoAssign()}
-          className="btn btn-primary ml-auto px-3 py-1.5"
+          className="btn btn-primary ml-auto px-4 py-2 max-sm:w-full"
         >
           <Wand2 aria-hidden className="size-4" /> {busy ? 'Assigning…' : 'Auto-assign gates'}
         </button>
@@ -143,10 +152,11 @@ export function GateBoard() {
       )}
 
       <section
+        ref={scroller}
         aria-label={`Gates at ${airport}`}
         className="overflow-x-auto rounded-xl border border-ops-border bg-ops-surface p-2"
       >
-        <div className="min-w-[56rem]">
+        <div className="min-w-[84rem] lg:min-w-[56rem]">
           <AxisHeader ticks={axis.ticks} labelWidth={LABEL_W} />
           {p.gates.length === 0 && (
             <p className="p-4 text-sm text-ops-muted">{airport} has no gates in the data.</p>
@@ -157,7 +167,7 @@ export function GateBoard() {
               className="grid border-t border-ops-border"
               style={{ gridTemplateColumns: `${LABEL_W} 1fr` }}
             >
-              <div className="tabular px-2 py-2 text-sm">
+              <div className="tabular sticky left-0 z-20 bg-ops-surface px-2 py-2 text-sm">
                 {g.code}
                 <span className="block text-[10px] text-ops-muted">
                   {g.size === 'WIDE_BODY' ? 'Wide-body' : 'Narrow-body'}
@@ -165,7 +175,7 @@ export function GateBoard() {
                 </span>
               </div>
               <div className="relative h-12">
-                <RowBackdrop ticks={axis.ticks} nowLeft={now ? axis.x(now) : null} />
+                <RowBackdrop ticks={axis.ticks} nowLeft={nowLeft} />
                 {g.slots.map((s) => (
                   <SlotBar
                     key={s.legId}

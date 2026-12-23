@@ -30,7 +30,7 @@ export function DutyPanel({
   const isFlight = duty.type === 'FLIGHT' || duty.type === 'DEADHEAD';
 
   return (
-    <section className="sticky top-4 space-y-4 rounded-xl border border-ops-border bg-ops-surface p-5">
+    <section className="space-y-4 bg-ops-surface p-5">
       <header className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs text-ops-muted">
@@ -44,9 +44,9 @@ export function DutyPanel({
           type="button"
           aria-label="Close"
           onClick={onClose}
-          className="text-ops-muted hover:text-ops-text"
+          className="-m-2 rounded-lg p-2 text-ops-muted hover:text-ops-text"
         >
-          <X aria-hidden className="size-4" />
+          <X aria-hidden className="size-5" />
         </button>
       </header>
 

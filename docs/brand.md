@@ -33,6 +33,10 @@ airline that passengers fly is "SkyOps Air"; the product is "SkyOps".
   so they stay in ink.
 - Every dark area carries `on-dark`. It swaps the status colours for a bright set; the default set is
   dark enough to read as text on white.
+- Each role has a colour: passenger violet, ops teal, crew magenta, agent marigold, admin slate. Set
+  `data-tone="ops"` on an element and use `bg-role` with `text-role-ink` inside it. A role colour says
+  whose desk this is (landing cards, role menu, the stripe on a staff header, `PageGuide`), never a
+  status.
 - Status is always icon plus word. In long tables only the exceptions get a filled pill (`plain` on
   `StatusBadge` and `LegalityBadge`), so a cancelled flight is the first thing you see.
 
@@ -49,7 +53,20 @@ airline that passengers fly is "SkyOps Air"; the product is "SkyOps".
 - `panel`: a white sheet on the passenger side.
 - `PassengerShell` and `StaffHeader` are the only page headers. Pass `step` to the shell in the booking flow.
 
+- `PageGuide`: what a page is for, in plain words, with its airline terms. Every staff page starts with
+  one; the text is in `lib/guides.ts`.
+- `Sheet`: details of a selected thing. Beside the list on a wide screen, over it on a smaller one.
+
+## Small screens
+
+Every page must work at 375 px without scrolling sideways. Wide tables become lists (`FlightBoard`,
+`RosterGridView`); timelines scroll inside their own box and open at the current hour. A main button
+that would sit far from what it acts on goes in a bar at the bottom (`data-bottom-bar`).
+
 ## Words
 
 Say what happens, in plain sentences: "Hold seat for 10 minutes", not "Proceed". Name the person's next
 step in errors. Passengers see local time; staff see local and UTC.
+
+Write for someone who has never worked at an airline. Prefer "Planned" to "STD" and "Seats filled" to
+"Load factor". Where the airline term matters, explain it in that page's guide.

@@ -10,6 +10,7 @@ import { crewSend, useCrewData } from '@/lib/crew-api';
 import { ltz } from '@/lib/ops-format';
 import { useOpsSocket } from '@/lib/ops-socket';
 import { useSession } from '@/lib/session';
+import { PageGuide } from '../page-guide';
 import { RoleGate } from '../role-gate';
 import { PlanStatusBadge } from './plan-status';
 
@@ -54,13 +55,10 @@ export function RecoveryList() {
 
   return (
     <main className="mx-auto w-full max-w-6xl space-y-4 p-4">
+      <PageGuide name="recovery" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="display text-2xl">Disruption recovery</h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-ops-muted">
-            When a flight is cancelled, diverted or badly delayed, SkyOps checks crew legality,
-            passengers and gates in parallel and proposes one plan to approve.
-          </p>
         </div>
         <button
           type="button"
@@ -99,8 +97,8 @@ export function RecoveryList() {
                 className="flex flex-wrap items-center gap-4 rounded-xl border border-ops-border bg-ops-surface px-4 py-3 hover:bg-white/5"
               >
                 <PlanStatusBadge status={p.status} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">
+                <div className="min-w-0 flex-1 basis-64">
+                  <p className="text-sm font-medium">
                     {p.disruptions
                       .map(
                         (d) =>
@@ -113,7 +111,7 @@ export function RecoveryList() {
                   </p>
                 </div>
                 <Counts counts={p.counts} />
-                <ChevronRight aria-hidden className="size-4 text-ops-muted" />
+                <ChevronRight aria-hidden className="ml-auto size-4 text-ops-muted" />
               </Link>
             </li>
           ))}

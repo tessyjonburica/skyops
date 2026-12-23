@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect } from 'react';
-import { Compass, Loader2 } from 'lucide-react';
+import { ArrowRight, Check, Compass, Loader2 } from 'lucide-react';
 import { SwitchNotice } from '@/components/switch-notice';
 import { useTourStep } from '@/components/tour/tour-panel';
 import { wakeApi } from '@/lib/api';
@@ -57,13 +57,18 @@ export function StartTourButton() {
   );
 }
 
+/** One card per role, each in its own colour: who you become, what you can try, and the way in. */
 export function RoleCards() {
   const { busy, run } = useEntry();
   const enterAs = useEnterAs();
   return (
     <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
-      {DEMO_ROLES.map(({ role, label, body, home, icon: Icon }) => (
-        <li key={role} className="max-lg:last:col-span-full lg:col-span-2 lg:nth-[-n+2]:col-span-3">
+      {DEMO_ROLES.map(({ role, slug, label, body, tries, home, icon: Icon }) => (
+        <li
+          key={role}
+          data-tone={slug}
+          className="max-lg:last:col-span-full lg:col-span-2 lg:nth-[-n+2]:col-span-3"
+        >
           <button
             type="button"
             disabled={busy !== null}
@@ -73,17 +78,43 @@ export function RoleCards() {
                 endTour();
               })
             }
-            className="group flex h-full w-full flex-col items-start rounded-2xl border border-brand-navy/10 bg-white p-6 text-left transition-colors hover:border-brand-sky disabled:opacity-60"
+            className="group flex h-full w-full flex-col overflow-hidden rounded-2xl bg-white text-left ring-1 ring-brand-navy/10 transition-shadow hover:shadow-xl hover:ring-2 hover:ring-role disabled:opacity-60"
           >
-            {busy === role ? (
-              <Loader2 aria-hidden className="size-6 animate-spin text-brand-sky" />
-            ) : (
-              <Icon aria-hidden className="size-6 text-brand-sky" />
-            )}
-            <span className="mt-4 block text-lg font-semibold group-hover:text-brand-sky">
-              {label}
+            <span className="flex w-full items-center justify-between gap-3 bg-role px-6 py-5 text-role-ink">
+              <span className="display text-xl">{label}</span>
+              <Icon aria-hidden className="size-7 shrink-0" />
             </span>
-            <span className="mt-2 block text-sm leading-relaxed text-light-text/80">{body}</span>
+            <span className="flex w-full flex-1 flex-col px-6 py-5">
+              <span className="block leading-relaxed">{body}</span>
+              <span className="mt-4 mb-6 block space-y-2 text-sm">
+                {tries.map((t) => (
+                  <span key={t} className="flex items-start gap-2">
+                    <span
+                      aria-hidden
+                      className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-role text-role-ink"
+                    >
+                      <Check className="size-3" />
+                    </span>
+                    {t}
+                  </span>
+                ))}
+              </span>
+              <span className="mt-auto inline-flex items-center gap-2 font-semibold">
+                {busy === role ? (
+                  <>
+                    <Loader2 aria-hidden className="size-4 animate-spin" /> Opening…
+                  </>
+                ) : (
+                  <>
+                    Start here
+                    <ArrowRight
+                      aria-hidden
+                      className="size-4 transition-transform group-hover:translate-x-1"
+                    />
+                  </>
+                )}
+              </span>
+            </span>
           </button>
         </li>
       ))}

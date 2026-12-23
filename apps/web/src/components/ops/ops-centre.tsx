@@ -4,16 +4,22 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
+  Armchair,
+  Ban,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
   CircleAlert,
+  Clock3,
   ClipboardList,
+  Hourglass,
   Info,
   Loader2,
   OctagonAlert,
   Radio,
+  Timer,
   TriangleAlert,
+  Users,
   type LucideIcon,
 } from 'lucide-react';
 import { addDays, localDate, type LegStatus } from '@skyops/domain';
@@ -24,9 +30,12 @@ import { formatDay } from '@/lib/format';
 import { HUB_TZ, pct } from '@/lib/ops-format';
 import { useOpsSocket } from '@/lib/ops-socket';
 import { useSession } from '@/lib/session';
+import { PageGuide } from '../page-guide';
 import { RoleGate } from '../role-gate';
+import { FeedToggle } from './feed-toggle';
 import { FlightBoard } from './flight-board';
 import { LegDrawer } from './leg-drawer';
+import { Sheet } from '../sheet';
 import { OpsMapLazy } from './ops-map-lazy';
 
 const REFRESH_MS = 30_000;
@@ -135,12 +144,13 @@ export function OpsCentre() {
   return (
     <main className="flex min-h-0 flex-1 flex-col gap-3 p-4">
       <h1 className="sr-only">Control centre</h1>
+      <PageGuide name="ops" />
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-1" role="group" aria-label="Day of operations">
           <button
             type="button"
             aria-label="Previous day"
-            className="rounded p-1 ring-1 ring-ops-border hover:bg-white/10"
+            className="rounded-lg p-2 ring-1 ring-ops-border hover:bg-white/10"
             onClick={() => setParams({ date: addDays(date, -1), leg: null })}
           >
             <ChevronLeft aria-hidden className="size-4" />
@@ -153,7 +163,7 @@ export function OpsCentre() {
           <button
             type="button"
             aria-label="Next day"
-            className="rounded p-1 ring-1 ring-ops-border hover:bg-white/10"
+            className="rounded-lg p-2 ring-1 ring-ops-border hover:bg-white/10"
             onClick={() => setParams({ date: addDays(date, 1), leg: null })}
           >
             <ChevronRight aria-hidden className="size-4" />
@@ -168,6 +178,7 @@ export function OpsCentre() {
             </button>
           )}
         </div>
+        <FeedToggle />
         <FeedLine state={state} feed={feed} />
       </div>
 
@@ -192,11 +203,11 @@ export function OpsCentre() {
       {kpis.kind === 'ready' && <KpiStrip k={kpis.data} />}
 
       <div
-        className={`grid h-[72vh] min-h-[32rem] gap-3 ${selected ? 'xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)_22rem]' : 'xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]'}`}
+        className={`grid gap-3 *:min-w-0 xl:h-[72vh] xl:min-h-[32rem] ${selected ? 'xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)_22rem]' : 'xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]'}`}
       >
         <section
           aria-label="Live map"
-          className="relative h-full min-h-80 overflow-hidden rounded-xl border border-ops-border bg-ops-surface"
+          className="relative h-80 overflow-hidden md:h-[28rem] xl:h-full rounded-xl border border-ops-border bg-ops-surface"
         >
           <OpsMapLazy
             positions={positions?.positions ?? []}
@@ -208,7 +219,7 @@ export function OpsCentre() {
         <section
           data-tour="flight-board"
           aria-label="Flight board"
-          className="h-full min-h-80 overflow-hidden rounded-xl border border-ops-border bg-ops-surface"
+          className="overflow-hidden rounded-xl border border-ops-border bg-ops-surface xl:h-full"
         >
           <FlightBoard
             legs={legs}
@@ -221,7 +232,7 @@ export function OpsCentre() {
           />
         </section>
         {selected && (
-          <div className="h-full min-h-80 overflow-hidden rounded-xl border border-ops-border">
+          <Sheet onClose={() => setParams({ leg: null })} className="xl:h-full">
             <LegDrawer
               key={selected.id}
               leg={selected}
@@ -231,7 +242,7 @@ export function OpsCentre() {
                 reloadAll();
               }}
             />
-          </div>
+          </Sheet>
         )}
       </div>
       {toast && (
@@ -274,8 +285,8 @@ function FeedLine({ state, feed }: { state: string; feed: OpsMapFeed | undefined
     >
       <Radio aria-hidden className="size-3.5" />
       {feed.source === 'opensky'
-        ? `Live OpenSky · ${feed.aircraft} aircraft around Lagos`
-        : `Replay${feed.replaySynthetic ? ' (synthetic sample)' : ''}`}
+        ? `${feed.aircraft} real aircraft around Lagos, live from OpenSky`
+        : `Other aircraft are ${feed.replaySynthetic ? 'made-up samples' : 'a recording'}`}
       {fellBack && ` · ${feed.lastError ?? 'OpenSky unavailable'}`}
     </span>
   );
@@ -285,44 +296,67 @@ type OpsMapFeed = NonNullable<ReturnType<typeof useOpsSocket>['positions']>['fee
 
 function MapLegend() {
   return (
-    <ul className="pointer-events-none absolute bottom-2 left-2 z-10 space-y-0.5 rounded-lg bg-ops-bg/80 px-2 py-1.5 text-[11px] text-ops-muted">
+    <ul className="pointer-events-none absolute bottom-2 left-2 z-10 space-y-0.5 rounded-lg bg-ops-bg/80 px-2 py-1.5 text-xs text-ops-muted max-sm:space-y-0">
       <li>
         <span aria-hidden className="mr-1 inline-block size-2 rounded-full bg-brand-sunrise" />
-        SkyOps flight (SIM = simulated from schedule)
+        SkyOps flight
       </li>
       <li>
         <span aria-hidden className="mr-1 inline-block size-2 rounded-full bg-status-airborne" />
-        Live OpenSky traffic
+        Other aircraft, live
       </li>
       <li>
         <span aria-hidden className="mr-1 inline-block size-2 rounded-full bg-ops-muted" />
-        Replay traffic
+        Other aircraft, recorded
       </li>
     </ul>
   );
 }
 
 function KpiStrip({ k }: { k: OpsKpis }) {
-  const items: Array<{ label: string; value: string; tone?: string; hint?: string }> = [
+  const items: Array<{
+    icon: LucideIcon;
+    label: string;
+    value: string;
+    tone?: string;
+    hint: string;
+  }> = [
     {
-      label: 'On-time performance',
+      icon: Clock3,
+      label: 'On time',
       value: pct(k.onTimePct),
-      hint: `${k.departed} of ${k.flights} departed (D15)`,
+      hint: `Left within 15 min of plan. ${k.departed} of ${k.flights} have left.`,
     },
     {
+      icon: Hourglass,
       label: 'Delayed today',
+      hint: 'Flights leaving late',
       value: String(k.delayed),
       tone: k.delayed ? 'text-status-delayed' : undefined,
     },
     {
+      icon: Ban,
       label: 'Cancelled today',
+      hint: 'Flights that will not go',
       value: String(k.cancelled),
       tone: k.cancelled ? 'text-status-cancelled' : undefined,
     },
-    { label: 'Average delay', value: k.delayed ? `${k.avgDelayMin} min` : '—' },
-    { label: 'Load factor', value: pct(k.loadFactorPct) },
     {
+      icon: Timer,
+      label: 'Average delay',
+      value: k.delayed ? `${k.avgDelayMin} min` : '—',
+      hint: 'Across the delayed flights',
+    },
+    {
+      icon: Armchair,
+      label: 'Seats filled',
+      value: pct(k.loadFactorPct),
+      hint: 'The load factor',
+    },
+    {
+      icon: Users,
       label: 'Passengers affected',
+      hint: 'On a late or cancelled flight',
       value: String(k.passengersAffected),
       tone: k.passengersAffected ? 'text-status-delayed' : undefined,
     },
@@ -330,12 +364,17 @@ function KpiStrip({ k }: { k: OpsKpis }) {
   return (
     <section
       aria-label="Key figures"
+      data-tone="ops"
       className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-ops-border bg-ops-border md:grid-cols-3 xl:grid-cols-6"
     >
       {items.map((i) => (
-        <div key={i.label} className="bg-ops-surface px-4 py-3" title={i.hint}>
-          <p className="text-sm text-ops-muted">{i.label}</p>
+        <div key={i.label} className="bg-ops-surface px-4 py-3">
+          <p className="flex items-center gap-2 text-sm">
+            <i.icon aria-hidden className="size-4 shrink-0 text-role" />
+            {i.label}
+          </p>
           <p className={`figure mt-0.5 text-3xl ${i.tone ?? ''}`}>{i.value}</p>
+          <p className="mt-1 text-xs text-ops-muted">{i.hint}</p>
         </div>
       ))}
     </section>
@@ -372,7 +411,10 @@ function AlertRail({
     );
   }
   return (
-    <section aria-label={`Alerts (${alerts.length})`} className="flex gap-2 overflow-x-auto pb-1">
+    <section
+      aria-label={`Alerts (${alerts.length})`}
+      className="relative flex gap-2 overflow-x-auto pb-1"
+    >
       {alerts.map((a) => {
         const s = SEVERITY[a.severity] ?? SEVERITY.info!;
         const Icon = s.icon;

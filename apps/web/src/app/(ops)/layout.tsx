@@ -1,5 +1,4 @@
 import { Suspense } from 'react';
-import { FeedToggle } from '@/components/ops/feed-toggle';
 import { OpsNav } from '@/components/ops/ops-nav';
 import { StaffHeader } from '@/components/staff-header';
 
@@ -9,7 +8,7 @@ export default function OpsLayout({ children }: LayoutProps<'/'>) {
     <div className="on-dark flex min-h-full flex-1 flex-col bg-ops-bg text-ops-text">
       <StaffHeader
         area="Control"
-        tools={<FeedToggle />}
+        tone="ops"
         nav={
           <Suspense>
             <OpsNav />

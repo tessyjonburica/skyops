@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 const LINKS = [
   { href: '/search', label: 'Book', on: /^\/(search|seats|checkout)/ },
   { href: '/manage', label: 'Manage booking', on: /^\/(manage|booking)/ },
+  { href: '/#how-it-works', label: 'How it works', on: /^$/, wide: true },
 ];
 
 export function PassengerNav() {
@@ -21,7 +22,7 @@ export function PassengerNavLinks({ pathname = '' }: { pathname?: string }) {
           key={l.href}
           href={l.href}
           aria-current={l.on.test(pathname) ? 'page' : undefined}
-          className="border-b-2 border-transparent py-1.5 whitespace-nowrap text-white/80 hover:text-white aria-[current=page]:border-brand-sunrise aria-[current=page]:text-white"
+          className={`border-b-2 border-transparent py-1.5 whitespace-nowrap text-white/80 hover:text-white aria-[current=page]:border-brand-sunrise aria-[current=page]:text-white ${'wide' in l ? 'max-sm:hidden' : ''}`}
         >
           {l.label}
         </Link>

@@ -245,12 +245,17 @@ function SeatSelectionFor({ input }: { input: SeatSelectionInput }) {
                 </button>
               </Notice>
             ) : map ? (
-              <SeatGrid
-                map={map}
-                picked={pickedSet}
-                onToggle={toggle}
-                disabled={busy || !!problem}
-              />
+              <>
+                <p className="mb-4 px-2 text-center text-sm text-light-text/80">
+                  White seats are free. Seats with a cross are taken.
+                </p>
+                <SeatGrid
+                  map={map}
+                  picked={pickedSet}
+                  onToggle={toggle}
+                  disabled={busy || !!problem}
+                />
+              </>
             ) : (
               <p className="py-16 text-center text-sm text-light-text/75">
                 {state.kind === 'loading' && state.slow
@@ -316,13 +321,24 @@ function SeatSelectionFor({ input }: { input: SeatSelectionInput }) {
               </Notice>
             )}
 
-            <div className="mt-5 space-y-2">
+            {/* On a phone the next step stays in reach at the bottom of the screen. */}
+            <div
+              data-bottom-bar
+              className="mt-5 space-y-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:mt-0 max-lg:border-t max-lg:border-brand-navy/15 max-lg:bg-white max-lg:px-4 max-lg:pt-2 max-lg:pb-4"
+            >
+              <p className="text-center text-sm lg:hidden">
+                {heldHere
+                  ? `${picked.join(', ')} is kept for you. Next, your details.`
+                  : picked.length > 0
+                    ? `You chose ${picked.join(', ')}`
+                    : `Tap ${needed === 1 ? 'a free seat' : `${needed} free seats`} to begin`}
+              </p>
               <button
                 type="button"
                 data-tour="hold-seat"
                 onClick={() => void holdSeats()}
                 disabled={busy || picked.length !== needed || heldHere || !!problem}
-                className={`btn w-full py-3 text-base ${heldHere ? 'btn-quiet' : 'btn-primary'}`}
+                className={`btn w-full py-3 text-base ${heldHere ? 'btn-quiet' : 'btn-primary'} ${allHeld ? 'max-lg:hidden' : ''}`}
               >
                 {busy
                   ? 'Holding…'
@@ -331,10 +347,7 @@ function SeatSelectionFor({ input }: { input: SeatSelectionInput }) {
                     : `Hold ${needed === 1 ? 'seat' : `${needed} seats`} for 10 minutes`}
               </button>
               {allHeld ? (
-                <Link
-                  href={checkoutHref(input)}
-                  className={`btn w-full py-3 text-base ${allHeld ? 'btn-primary' : 'btn-quiet'}`}
-                >
+                <Link href={checkoutHref(input)} className="btn btn-primary w-full py-3 text-base">
                   Continue to passenger details
                 </Link>
               ) : (
@@ -342,7 +355,7 @@ function SeatSelectionFor({ input }: { input: SeatSelectionInput }) {
                   type="button"
                   disabled
                   title={`Hold seats on ${legs.length === 1 ? 'the flight' : 'every flight'} first`}
-                  className={`btn w-full py-3 text-base ${allHeld ? 'btn-primary' : 'btn-quiet'}`}
+                  className="btn btn-quiet w-full py-3 text-base max-lg:hidden"
                 >
                   Continue to passenger details
                 </button>

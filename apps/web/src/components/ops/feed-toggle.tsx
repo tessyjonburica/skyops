@@ -34,20 +34,21 @@ export function FeedToggle() {
   };
   return (
     <div
-      className="flex items-center gap-1 text-xs"
+      className="flex items-center gap-1 text-xs whitespace-nowrap"
       role="group"
       aria-label="Map feed"
       title={error ?? undefined}
     >
+      <span className="mr-1 text-ops-muted">Map traffic</span>
       {(['live', 'replay'] as const).map((m) => (
         <button
           key={m}
           type="button"
           aria-pressed={status.mode === m}
           onClick={() => void choose(m)}
-          className="rounded-full px-2.5 py-1 ring-1 ring-white/20 aria-pressed:bg-brand-sky aria-pressed:text-white"
+          className="rounded-full px-3 py-1.5 ring-1 ring-white/20 aria-pressed:bg-brand-sky aria-pressed:text-white"
         >
-          {m === 'live' ? 'Live' : 'Replay'}
+          {m === 'live' ? 'Live' : 'Recorded'}
         </button>
       ))}
     </div>

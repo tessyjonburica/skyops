@@ -5,6 +5,7 @@ import type { LegStatus } from '@skyops/domain';
 import { LegalityBadge } from '@/components/crew/legality-badge';
 import { StatusBadge } from '@/components/status-badge';
 import type { OpsLeg } from '@/lib/api/types';
+import { cityOf } from '@/lib/airports';
 import { lt } from '@/lib/ops-format';
 
 export const STATUS_FILTERS: LegStatus[] = [
@@ -59,7 +60,7 @@ export function FlightBoard({
     onStatuses(statuses.includes(s) ? statuses.filter((x) => x !== s) : [...statuses, s]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex min-h-0 flex-col xl:h-full">
       <div className="flex flex-wrap items-center gap-2 border-b border-ops-border p-3">
         <label className="relative min-w-52 flex-1">
           <span className="sr-only">Find a flight, airport or tail</span>
@@ -70,8 +71,8 @@ export function FlightBoard({
           <input
             value={query}
             onChange={(e) => onQuery(e.target.value)}
-            placeholder="SKO100, ABV, 5N-SKC"
-            className="tabular w-full rounded-lg border border-ops-border bg-ops-bg py-1.5 pl-8 pr-2 text-sm"
+            placeholder="Search a flight, airport or aircraft"
+            className="w-full rounded-lg border border-ops-border bg-ops-bg py-2 pl-8 pr-2 text-base sm:text-sm"
           />
         </label>
         <div className="flex flex-wrap gap-1" role="group" aria-label="Filter by status">
@@ -81,7 +82,7 @@ export function FlightBoard({
               type="button"
               aria-pressed={statuses.includes(s)}
               onClick={() => toggle(s)}
-              className="rounded-lg px-2.5 py-1 text-xs text-ops-muted ring-1 ring-ops-border aria-pressed:bg-brand-sky aria-pressed:text-white"
+              className="rounded-lg px-2.5 py-2 text-xs text-ops-muted ring-1 sm:py-1.5 ring-ops-border aria-pressed:bg-brand-sky aria-pressed:text-white"
             >
               {s.charAt(0) + s.slice(1).toLowerCase()} <span className="tabular">{count(s)}</span>
             </button>
@@ -89,17 +90,24 @@ export function FlightBoard({
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
-        <table className="w-full text-left text-sm">
+        <ul className="divide-y divide-ops-border md:hidden">
+          {shown.map((l) => (
+            <li key={l.id}>
+              <FlightRow leg={l} selected={l.id === selectedId} onSelect={() => onSelect(l.id)} />
+            </li>
+          ))}
+        </ul>
+        <table className="hidden w-full md:table text-left text-sm">
           <thead className="sticky top-0 z-10 bg-ops-surface text-xs text-ops-muted">
             <tr>
               <th className="px-3 py-2 font-medium">Flight</th>
               <th className="px-2 py-2 font-medium">Route</th>
-              <th className="px-2 py-2 font-medium whitespace-nowrap">STD LT</th>
-              <th className="px-2 py-2 font-medium">Est/Act</th>
+              <th className="px-2 py-2 font-medium whitespace-nowrap">Planned</th>
+              <th className="px-2 py-2 font-medium">Now</th>
               <th className="px-2 py-2 font-medium">Status</th>
               <th className="px-2 py-2 font-medium">Gate</th>
-              <th className="px-2 py-2 font-medium">Tail</th>
-              <th className="px-2 py-2 font-medium">Load</th>
+              <th className="px-2 py-2 font-medium">Aircraft</th>
+              <th className="px-2 py-2 font-medium">Seats sold</th>
               <th className="px-2 py-2 font-medium">Crew</th>
             </tr>
           </thead>
@@ -173,5 +181,49 @@ export function FlightBoard({
         )}
       </div>
     </div>
+  );
+}
+
+/** One flight on a phone: where it goes and how it is doing, without a table to scroll. */
+function FlightRow({
+  leg: l,
+  selected,
+  onSelect,
+}: {
+  leg: OpsLeg;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const est = l.atd ?? l.etd;
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-current={selected || undefined}
+      className="grid w-full grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 px-4 py-3 text-left text-sm hover:bg-white/5 aria-[current=true]:bg-brand-sky/15"
+    >
+      <span className="font-medium">
+        {cityOf(l.origin)} to {cityOf(l.destination)}
+      </span>
+      <span className="tabular text-right">
+        {lt(l.std, l.originTimeZone)}
+        {est && l.delayMin > 0 && (
+          <span className="text-status-delayed"> now {lt(est, l.originTimeZone)}</span>
+        )}
+      </span>
+      <span className="text-xs text-ops-muted">
+        <span className="tabular">{l.flightNo}</span> · {l.gate ? `Gate ${l.gate}` : 'No gate'} ·{' '}
+        {l.booked} of {l.seatsTotal} seats sold
+      </span>
+      <span className="flex justify-end gap-2">
+        {l.crewLegality && l.crewLegality !== 'LEGAL' && (
+          <LegalityBadge verdict={l.crewLegality} compact />
+        )}
+        <StatusBadge
+          status={l.status as LegStatus}
+          plain={!NEEDS_ATTENTION.includes(l.status as LegStatus)}
+        />
+      </span>
+    </button>
   );
 }

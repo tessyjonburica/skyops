@@ -26,15 +26,19 @@ export function AxisHeader({
 }) {
   return (
     <div
-      className="grid text-[10px] text-ops-muted"
+      className="grid text-[11px] text-ops-muted"
       style={{ gridTemplateColumns: `${labelWidth} 1fr` }}
     >
-      <span className="px-2">LT / Z</span>
+      <span className="sticky left-0 z-20 bg-ops-surface px-2">
+        Local time
+        <br />
+        UTC
+      </span>
       <div className="relative h-7">
         {ticks.map((t) => (
           <span
             key={t.left}
-            className="tabular absolute -translate-x-1/2 text-center leading-tight"
+            className={`tabular absolute leading-tight ${t.left === 0 ? '' : '-translate-x-1/2 text-center'}`}
             style={{ left: `${t.left}%` }}
           >
             {t.label}

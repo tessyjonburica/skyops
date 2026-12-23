@@ -95,15 +95,19 @@ export function SeatGrid({
   onToggle: (seatNo: string) => void;
   disabled: boolean;
 }) {
-  const template = `2rem ${map.columns.map((c) => (c ? '2.25rem' : '1rem')).join(' ')} 2rem`;
+  // Seats shrink a little so that a single-aisle cabin fits a phone; wide-bodies still scroll.
+  const template = `var(--label) ${map.columns.map((c) => (c ? 'minmax(1.75rem, 2.25rem)' : 'var(--aisle)')).join(' ')} var(--label)`;
   return (
     <div className="overflow-x-auto">
       <div
         role="group"
         aria-label={`Seat map, ${map.flightNo} ${map.origin} to ${map.destination}`}
-        className="mx-auto grid w-max gap-1 rounded-t-[8rem] rounded-b-[2.5rem] border border-brand-navy/15 bg-light-bg px-1.5 pt-20 pb-8 sm:gap-1.5 sm:px-5"
+        className="relative mx-auto grid w-full max-w-max min-w-min gap-1 rounded-t-[8rem] rounded-b-[2.5rem] border border-brand-navy/15 bg-light-bg px-1.5 pt-20 pb-8 [--aisle:0.6rem] [--label:1.5rem] sm:gap-1.5 sm:px-5 sm:[--aisle:1rem] sm:[--label:2rem]"
         style={{ gridTemplateColumns: template }}
       >
+        <p className="absolute inset-x-0 top-9 text-center text-xs font-medium text-light-text/70">
+          Front of the aircraft
+        </p>
         <div className="contents">
           <span />
           {map.columns.map((c, i) => (
@@ -178,7 +182,7 @@ function SeatButton({
       title={`${seat.seatNo} · ${label}${extraLegroom ? ' · extra legroom' : ''}`}
       disabled={disabled || !choosable}
       onClick={() => onToggle(seat.seatNo)}
-      className={`tabular flex size-9 items-center justify-center rounded-md border text-[11px] font-medium transition-colors disabled:cursor-not-allowed ${className} ${
+      className={`tabular flex aspect-square w-full items-center justify-center rounded-md border text-[11px] font-medium transition-colors disabled:cursor-not-allowed ${className} ${
         extraLegroom && look === 'open' ? 'border-2 border-t-[5px]' : ''
       }`}
     >

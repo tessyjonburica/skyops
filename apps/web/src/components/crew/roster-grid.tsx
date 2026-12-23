@@ -1,9 +1,10 @@
 'use client';
 
+import { useState } from 'react';
 import { Moon, ShieldAlert } from 'lucide-react';
 import { addDays } from '@skyops/domain';
 import type { CrewRoster, RosterDuty, RosterGrid } from '@/lib/api/types';
-import { hhmm, hubDate, RANK_SHORT } from '@/lib/crew-format';
+import { hhmm, hubDate, RANK_LABEL, RANK_SHORT } from '@/lib/crew-format';
 import { formatDay } from '@/lib/format';
 import { LegalityBadge, verdictTone } from './legality-badge';
 
@@ -49,39 +50,111 @@ export function RosterGridView({
     );
   }
   return (
-    <div className="overflow-x-auto rounded-xl border border-ops-border">
-      <table className="w-full min-w-[960px] border-collapse text-sm">
-        <thead className="bg-ops-surface text-left text-xs text-ops-muted">
-          <tr>
-            <th scope="col" className="sticky left-0 z-10 bg-ops-surface px-3 py-2 font-medium">
-              Crew
-            </th>
-            {dates.map((d) => (
-              <th key={d} scope="col" className="tabular px-2 py-2 font-medium">
-                {formatDay(d)}
+    <>
+      <DayList grid={grid} dates={dates} selectedId={selectedId} onSelect={onSelect} />
+      <div className="overflow-x-auto rounded-xl border border-ops-border max-md:hidden">
+        <table className="w-full min-w-[960px] border-collapse text-sm">
+          <thead className="bg-ops-surface text-left text-xs text-ops-muted">
+            <tr>
+              <th scope="col" className="sticky left-0 z-10 bg-ops-surface px-3 py-2 font-medium">
+                Crew
               </th>
+              {dates.map((d) => (
+                <th key={d} scope="col" className="tabular px-2 py-2 font-medium">
+                  {formatDay(d)}
+                </th>
+              ))}
+              <th
+                scope="col"
+                className="px-3 py-2 text-right font-medium"
+                title="Flight time in the 28 days to the end of this week (limit 100h)"
+              >
+                28-day hours
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {grid.crew.map((row) => (
+              <CrewRow
+                key={row.crew.id}
+                row={row}
+                dates={dates}
+                selectedId={selectedId}
+                onSelect={onSelect}
+              />
             ))}
-            <th
-              scope="col"
-              className="px-3 py-2 text-right font-medium"
-              title="Flight time in the 28 days to the end of this week (limit 100h)"
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+/** The roster on a phone: one day at a time, everyone's duty under their name. */
+function DayList({
+  grid,
+  dates,
+  selectedId,
+  onSelect,
+}: {
+  grid: RosterGrid;
+  dates: string[];
+  selectedId: string | null;
+  onSelect: (crewId: string, duty: RosterDuty) => void;
+}) {
+  const [picked, setPicked] = useState(0);
+  const date = dates[picked] ?? dates[0] ?? '';
+  return (
+    <div className="md:hidden">
+      <div role="group" aria-label="Day" className="grid grid-cols-7 gap-1">
+        {dates.map((d, i) => {
+          const [weekday, day] = formatDay(d).split(' ');
+          return (
+            <button
+              key={d}
+              type="button"
+              aria-pressed={i === picked}
+              aria-label={formatDay(d)}
+              onClick={() => setPicked(i)}
+              className="rounded-lg py-2 text-xs text-ops-muted ring-1 ring-ops-border ring-inset aria-pressed:bg-role aria-pressed:text-role-ink"
+              data-tone="crew"
             >
-              28d FT
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {grid.crew.map((row) => (
-            <CrewRow
+              {weekday}
+              <span className="figure block text-base">{day}</span>
+            </button>
+          );
+        })}
+      </div>
+      <ul className="mt-3 divide-y divide-ops-border rounded-xl border border-ops-border bg-ops-surface">
+        {grid.crew.map((row) => {
+          const duties = row.duties.filter((d) => datesOf(d).includes(date));
+          return (
+            <li
               key={row.crew.id}
-              row={row}
-              dates={dates}
-              selectedId={selectedId}
-              onSelect={onSelect}
-            />
-          ))}
-        </tbody>
-      </table>
+              className="grid grid-cols-[minmax(0,1fr)_9.5rem] items-center gap-3 px-4 py-3"
+            >
+              <div>
+                <p className="text-sm font-medium">{row.crew.name}</p>
+                <p className="text-xs text-ops-muted">
+                  {RANK_LABEL[row.crew.rank as keyof typeof RANK_LABEL]}, {row.crew.base}
+                </p>
+              </div>
+              <div className="flex flex-col gap-1">
+                {duties.length === 0 && <p className="text-xs text-ops-muted">Nothing planned</p>}
+                {duties.map((d) => (
+                  <DutyChip
+                    key={d.assignmentId}
+                    duty={d}
+                    continues={datesOf(d)[0] !== date}
+                    selected={d.assignmentId === selectedId}
+                    onClick={() => onSelect(row.crew.id, d)}
+                  />
+                ))}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
@@ -171,7 +244,7 @@ function DutyChip({
       onClick={onClick}
       title={tooltip(duty)}
       aria-label={`${duty.label}, ${duty.verdict.toLowerCase()}${duty.findings[0] ? `: ${duty.findings[0].message}` : ''}`}
-      className={`w-full max-w-[9.5rem] rounded-md border px-2 py-1 text-left text-xs ${
+      className={`w-full max-w-[9.5rem] rounded-md border px-2 py-1.5 text-left text-xs ${
         duty.verdict === 'LEGAL' ? 'border-ops-border bg-ops-raised' : verdictTone(duty.verdict)
       } ${selected ? 'ring-2 ring-ops-accent' : ''}`}
     >
