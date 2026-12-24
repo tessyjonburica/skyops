@@ -17,8 +17,8 @@ place. To send someone straight into one role, share `/demo/passenger`, `/demo/o
 The API uses short-lived JWT access tokens (15 min) and refresh
 tokens (7 days); errors are RFC 9457 problem details (`application/problem+json`).
 
-Demo accounts can't change their passwords. The shared demo returns to the seed every night at
-03:00 Lagos time (`DEMO_RESET=nightly`, needs `JOBS=on`), and the admin page has a **Reset demo**
+Demo accounts can't change their passwords. The shared demo returns to the seed every morning at
+about 08:15 Lagos time (`DEMO_RESET=nightly`, needs `JOBS=on`), and the admin page has a **Reset demo**
 button (`POST /api/v1/admin/demo/reset`). A reset removes bookings and registered accounts, puts
 flights back to plan and seeds again; it never touches the schema.
 

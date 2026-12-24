@@ -57,8 +57,8 @@ export function DemoReset() {
     <section className="rounded-2xl border border-ops-border bg-ops-surface p-6">
       <h2 className="text-lg font-semibold">Demo data</h2>
       <p className="mt-1 text-sm text-ops-muted">
-        Everyone shares this demo. It returns to the seed every night at 03:00 Lagos time; reset it
-        now if someone has left it in a strange state.
+        Everyone shares this demo. It returns to the seed every morning at about 08:15 Lagos time;
+        reset it now if someone has left it in a strange state.
       </p>
 
       {(state.kind === 'idle' || state.kind === 'done' || state.kind === 'error') && (

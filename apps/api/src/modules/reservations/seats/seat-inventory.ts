@@ -21,10 +21,10 @@ export async function openSeatInventory(
   cabins: AircraftCabin[],
 ): Promise<{ legs: number; seats: number }> {
   if (legs.length === 0) return { legs: 0, seats: 0 };
-  const existing = await prisma.seatInventory.findMany({
+  // Grouped in the database: Prisma's `distinct` would load every row to do it here.
+  const existing = await prisma.seatInventory.groupBy({
+    by: ['legId'],
     where: { legId: { in: legs.map((l) => l.id) } },
-    select: { legId: true },
-    distinct: ['legId'],
   });
   const done = new Set(existing.map((s) => s.legId));
   const byCode = new Map(cabins.map((c) => [c.code, c]));
