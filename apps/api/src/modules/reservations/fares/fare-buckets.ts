@@ -23,10 +23,10 @@ export async function openFareBuckets(
   legs: LegSummary[],
 ): Promise<{ created: number }> {
   if (legs.length === 0) return { created: 0 };
-  const existing = await prisma.fareBucket.findMany({
+  // Grouped in the database: Prisma's `distinct` would load every row to do it here.
+  const existing = await prisma.fareBucket.groupBy({
+    by: ['legId'],
     where: { legId: { in: legs.map((l) => l.id) } },
-    select: { legId: true },
-    distinct: ['legId'],
   });
   const done = new Set(existing.map((b) => b.legId));
   const data = legs
