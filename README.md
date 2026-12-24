@@ -167,7 +167,7 @@ pnpm --filter api build && pnpm --filter api openapi:export && pnpm --filter web
 
 ## More
 
-- [Operating the demo](docs/operating.md): the clock, the nightly reset, the ops feed, the bad day.
+- [Operating the demo](docs/operating.md): the clock, the daily reset, the ops feed, the bad day.
 - [Deploying](docs/deploy.md) on Vercel, Render and Neon.
 - [Demo video and script](docs/demo/README.md).
 

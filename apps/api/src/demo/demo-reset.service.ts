@@ -20,13 +20,26 @@ import { resetDemo, type ResetSummary } from './demo-seed.js';
 
 const CHECK_EVERY_MS = 15 * 60 * 1000;
 const HUB_TZ = 'Africa/Lagos';
-/** Resets run once a night, after this hub-local hour. */
-const NIGHTLY_AFTER = '03:00';
+/**
+ * Resets run once a day, after this hub-local time. The free host sleeps at night; Vercel wakes it
+ * between 07:00 and 07:59 (apps/web/vercel.json), so it is up by now and few people are around.
+ */
+const RESET_AFTER = '08:15';
 
 /**
- * Returns the shared demo to the seed: on demand (admin) and once a night.
+ * The last day that needs no reset when the API starts at `now`. Before the reset time that is
+ * yesterday, so today's still runs. After it, today counts as done: a deploy or a wake-up in the
+ * afternoon must not wipe visitors' bookings.
+ */
+export function settledDay(now: Date): string {
+  const today = localDate(now, HUB_TZ);
+  return localTime(now, HUB_TZ) < RESET_AFTER ? addDays(today, -1) : today;
+}
+
+/**
+ * Returns the shared demo to the seed: on demand (admin) and once a day.
  *
- * The nightly schedule uses real time on purpose: it is housekeeping, not airline business
+ * The daily schedule uses real time on purpose: it is housekeeping, not airline business
  * time, and a 60x sim clock must not wipe visitors' bookings every 24 minutes. The seed itself
  * follows the injected clock, so legs start at the demo's "today".
  */
@@ -37,7 +50,7 @@ export class DemoResetService
   private readonly logger = new Logger(DemoResetService.name);
   private timer: NodeJS.Timeout | undefined;
   private running: Promise<ResetSummary> | null = null;
-  private lastNight = '';
+  private lastDay = '';
 
   constructor(
     @Inject(ENV) private readonly env: Env,
@@ -48,9 +61,8 @@ export class DemoResetService
 
   onApplicationBootstrap(): void {
     if (this.env.JOBS === 'off' || this.env.DEMO_RESET === 'off') return;
-    // Starting up is not a reset: the first one is tonight.
-    this.lastNight = localDate(systemClock.now(), HUB_TZ);
-    this.timer = setInterval(() => void this.nightly(), CHECK_EVERY_MS);
+    this.lastDay = settledDay(systemClock.now());
+    this.timer = setInterval(() => void this.daily(), CHECK_EVERY_MS);
     this.timer.unref();
   }
 
@@ -78,21 +90,21 @@ export class DemoResetService
     return summary;
   }
 
-  private async nightly(): Promise<void> {
+  private async daily(): Promise<void> {
     const real = systemClock.now();
-    const night = localDate(real, HUB_TZ);
-    if (night === this.lastNight || localTime(real, HUB_TZ) < NIGHTLY_AFTER) {
+    const day = localDate(real, HUB_TZ);
+    if (day === this.lastDay || localTime(real, HUB_TZ) < RESET_AFTER) {
       return;
     }
-    this.lastNight = night;
+    this.lastDay = day;
     try {
       const r = await this.reset();
       this.logger.log(
-        `Nightly demo reset: ${r.bookingsRemoved} bookings and ${r.usersRemoved} accounts removed, legs ${r.firstDate} to ${r.lastDate}`,
+        `Daily demo reset: ${r.bookingsRemoved} bookings and ${r.usersRemoved} accounts removed, legs ${r.firstDate} to ${r.lastDate}`,
       );
     } catch (error) {
       this.logger.error(
-        `Nightly demo reset failed: ${error instanceof Error ? error.message : String(error)}`,
+        `Daily demo reset failed: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }
