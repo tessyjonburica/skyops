@@ -1,5 +1,22 @@
 const MINUTE = 60_000;
 
+/** Building an Intl formatter costs far more than using one, and rosters ask thousands of times. */
+function perTimeZone(locale: string, options: Intl.DateTimeFormatOptions) {
+  const formatters = new Map<string, Intl.DateTimeFormat>();
+  return (timeZone: string): Intl.DateTimeFormat => {
+    let f = formatters.get(timeZone);
+    if (!f) {
+      f = new Intl.DateTimeFormat(locale, { ...options, timeZone });
+      formatters.set(timeZone, f);
+    }
+    return f;
+  };
+}
+
+const hourMinute = perTimeZone('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const isoDate = perTimeZone('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' });
+const dayMonth = perTimeZone('en-GB', { day: 'numeric', month: 'short' });
+
 export const minutesBetween = (a: Date, b: Date): number => (b.getTime() - a.getTime()) / MINUTE;
 
 export const addHours = (d: Date, hours: number): Date =>
@@ -7,12 +24,7 @@ export const addHours = (d: Date, hours: number): Date =>
 
 /** Minutes after local midnight of `instant` in `timeZone`, for example 06:30 → 390. */
 export function localMinuteOfDay(instant: Date, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone,
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(instant);
+  const parts = hourMinute(timeZone).formatToParts(instant);
   const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? 0);
   const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? 0);
   return hour * 60 + minute;
@@ -43,12 +55,7 @@ export function overlapMinutes(start: Date, end: Date, windowStart: Date, window
 
 /** Local calendar date ("2027-01-15") of `instant` in `timeZone`. */
 export function localDateOf(instant: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(instant);
+  return isoDate(timeZone).format(instant);
 }
 
 /** Whole days from date `a` to date `b` (both "YYYY-MM-DD"). */
@@ -58,7 +65,7 @@ export function daysBetweenDates(a: string, b: string): number {
 
 /** "15 Jan 06:00–15:45" in local time, for overlap messages. */
 export function formatWindow(start: Date, end: Date, timeZone: string): string {
-  const day = new Intl.DateTimeFormat('en-GB', { timeZone, day: 'numeric', month: 'short' });
+  const day = dayMonth(timeZone);
   const clock = (d: Date) => formatClock(localMinuteOfDay(d, timeZone));
   if (minutesBetween(start, end) === 24 * 60 && localMinuteOfDay(start, timeZone) === 0) {
     return `${day.format(start)}, all day`;

@@ -10,7 +10,10 @@ export async function apiGet<T>(path: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
-/** The free API sleeps when idle. Call this as soon as a visitor looks likely to need it. */
+/**
+ * The free API and its database sleep when idle. Call this as soon as a visitor looks likely to
+ * need them: `/ready` wakes both.
+ */
 export function wakeApi() {
-  fetch(`${API_URL}/health`, { cache: 'no-store' }).catch(() => undefined);
+  fetch(`${API_URL}/ready`, { cache: 'no-store' }).catch(() => undefined);
 }

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { findPackageJSON } from 'node:module';
+import { dirname, resolve } from 'node:path';
 import { z } from 'zod';
 import type { RawPosition } from './opensky-client.js';
 
@@ -36,10 +37,10 @@ export const ReplayFile = z.object({
 });
 export type ReplayFile = z.infer<typeof ReplayFile>;
 
-/** Default file, relative to the API package (works from src/ and dist/). */
+/** Default file, relative to the API package (works from src/, dist/ and the bundle). */
 export const DEFAULT_REPLAY_FILE = resolve(
-  import.meta.dirname,
-  '../../../../replay/lagos-sample.json',
+  dirname(findPackageJSON(import.meta.url) ?? ''),
+  'replay/lagos-sample.json',
 );
 
 export class Replay {

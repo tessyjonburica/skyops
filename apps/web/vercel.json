@@ -2,5 +2,9 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "cd ../.. && pnpm turbo run build --filter=web"
+  "buildCommand": "cd ../.. && pnpm turbo run build --filter=web",
+  "crons": [
+    { "path": "/wake", "schedule": "0 6 * * *" },
+    { "path": "/wake", "schedule": "0 13 * * *" }
+  ]
 }

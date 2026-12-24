@@ -9,7 +9,7 @@ controller approves in one click.
 [Architecture decisions](docs/adr) · [Brand guide](docs/brand.md)
 
 On the demo, press **Take the 5-step tour**: it signs you in as each role in turn and points at what to
-press. The free API sleeps when idle, so the first visit can take about a minute.
+press. The free API sleeps at night (23:00 to 07:00 in Lagos), so a first visit then can take about a minute.
 
 ![A recovery plan: crew who would break their rest limits, each with a legal replacement](docs/images/recovery-plan.webp)
 
@@ -102,13 +102,13 @@ sequenceDiagram
 
 ### The parts worth reading
 
-| Problem                                           | How it is solved                                                                           | Where                                                                                                                                      |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Two people want the last seat                     | Row locks and a database check. A test fires 50 bookings at once and expects one sale      | [`seat-inventory.ts`](apps/api/src/modules/reservations/seats/seat-inventory.ts), [test](apps/api/test/db/bookings.db-spec.ts)             |
-| Is this crew legal, and why not?                  | A pure engine with rules as data, which returns the rule and the numbers                   | [`packages/legality`](packages/legality/src), [ADR 4](docs/adr/0004-rule-sets-as-data.md)                                                  |
-| Three modules must change together, or not at all | One transaction, with a stored before-state for rollback and a fingerprint for stale plans | [`recovery.service.ts`](apps/api/src/modules/disruption/recovery.service.ts), [ADR 9](docs/adr/0009-disruption-recovery-engine.md)         |
-| A demo of a day that is always moving             | Every rule reads one injected clock that can run live, at 60x, or jump                     | [ADR 5](docs/adr/0005-simulation-clock.md), [ADR 8](docs/adr/0008-ops-clock-and-knock-on-delays.md)                                        |
-| Free hosting that sleeps                          | An outbox so no event is lost, and OpenSky polled only while someone watches               | [ADR 3](docs/adr/0003-outbox-pattern.md), [ADR 6](docs/adr/0006-free-tier-hosting.md), [ADR 7](docs/adr/0007-opensky-poll-when-watched.md) |
+| Problem                                           | How it is solved                                                                                                      | Where                                                                                                                                                                               |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Two people want the last seat                     | Row locks and a database check. A test fires 50 bookings at once and expects one sale                                 | [`seat-inventory.ts`](apps/api/src/modules/reservations/seats/seat-inventory.ts), [test](apps/api/test/db/bookings.db-spec.ts)                                                      |
+| Is this crew legal, and why not?                  | A pure engine with rules as data, which returns the rule and the numbers                                              | [`packages/legality`](packages/legality/src), [ADR 4](docs/adr/0004-rule-sets-as-data.md)                                                                                           |
+| Three modules must change together, or not at all | One transaction, with a stored before-state for rollback and a fingerprint for stale plans                            | [`recovery.service.ts`](apps/api/src/modules/disruption/recovery.service.ts), [ADR 9](docs/adr/0009-disruption-recovery-engine.md)                                                  |
+| A demo of a day that is always moving             | Every rule reads one injected clock that can run live, at 60x, or jump                                                | [ADR 5](docs/adr/0005-simulation-clock.md), [ADR 8](docs/adr/0008-ops-clock-and-knock-on-delays.md)                                                                                 |
+| Free hosting that sleeps                          | Kept awake by day within the free hours, an outbox so no event is lost, and OpenSky polled only while someone watches | [ADR 3](docs/adr/0003-outbox-pattern.md), [ADR 6](docs/adr/0006-free-tier-hosting.md), [ADR 7](docs/adr/0007-opensky-poll-when-watched.md), [ADR 10](docs/adr/0010-awake-by-day.md) |
 
 ### Stack
 

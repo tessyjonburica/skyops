@@ -5,12 +5,13 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import type {
-  ChangePasswordRequest,
-  AuthSession,
-  AuthUser,
-  LoginRequest,
-  RegisterRequest,
+import {
+  DEMO_PASSWORD,
+  type ChangePasswordRequest,
+  type AuthSession,
+  type AuthUser,
+  type LoginRequest,
+  type RegisterRequest,
 } from '@skyops/domain';
 import { PrismaService } from '../../../database/prisma.service.js';
 import { hashPassword, verifyPassword } from './passwords.js';
@@ -64,8 +65,12 @@ export class AuthService {
       await verifyPassword(request.password, await decoyHash);
       throw badLogin();
     }
-    if (!(await verifyPassword(request.password, user.passwordHash)))
-      throw badLogin();
+    // The demo password is public and can't be changed, so a slow hash protects nothing there. On
+    // the free host's tenth of a CPU it would add over two seconds to every role switch.
+    const matches = user.isDemo
+      ? request.password === DEMO_PASSWORD
+      : await verifyPassword(request.password, user.passwordHash);
+    if (!matches) throw badLogin();
     return this.session(user);
   }
 
