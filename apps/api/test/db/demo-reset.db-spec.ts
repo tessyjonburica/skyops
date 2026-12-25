@@ -131,6 +131,16 @@ describe('demo reset (database)', () => {
           status: 'DELAYED',
         },
       });
+      // A tail left over from an older fleet plan: a 737-500 on a 737-800 route.
+      const [accra] = await legs.find({
+        pairs: [{ origin: 'LOS', destination: 'ACC' }],
+        fromDate: '2027-02-11',
+        toDate: '2027-02-11',
+      });
+      await prisma.flightLeg.update({
+        where: { id: accra!.id },
+        data: { tail: '5N-SKC' },
+      });
       const dirty = await snapshot();
       expect(dirty).toMatchObject({
         bookings: 1,
@@ -148,6 +158,19 @@ describe('demo reset (database)', () => {
         legsCreated: 0,
       });
       expect(await snapshot()).toEqual(seeded);
+      const [replanned] = await legs.get([accra!.id]);
+      expect(replanned!.aircraftType).toBe('B738');
+      expect(
+        await prisma.flightLeg.count({
+          where: {
+            tail: null,
+            serviceDate: {
+              gte: new Date('2027-02-10T00:00:00Z'),
+              lte: new Date('2027-02-11T00:00:00Z'),
+            },
+          },
+        }),
+      ).toBe(0);
     },
     RESET_TEST_TIMEOUT_MS,
   );

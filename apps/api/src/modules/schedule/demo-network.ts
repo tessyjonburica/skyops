@@ -290,7 +290,8 @@ export async function seedNetwork(prisma: PrismaClient): Promise<void> {
 }
 
 /**
- * Puts every flight leg back to its planned state: scheduled, no estimates or actuals, no gate.
+ * Puts every flight leg back to its planned state: scheduled, no estimates or actuals, no gate
+ * and no aircraft (the seed assigns those again).
  * Legs themselves stay (bookings and ops history point at them).
  */
 export async function resetFlightLegs(prisma: PrismaClient): Promise<number> {
@@ -302,6 +303,9 @@ export async function resetFlightLegs(prisma: PrismaClient): Promise<number> {
       atd: null,
       ata: null,
       gateId: null,
+      // Rotations are planned again from today's fleet: a tail kept from an older fleet plan can
+      // leave later flights with no aircraft.
+      tail: null,
       version: 0,
     },
   });
