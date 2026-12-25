@@ -481,6 +481,12 @@ export async function changeFlight(
           version: { increment: 1 },
         },
       });
+    } else {
+      // Same fares, but a recovery plan built before this change must notice it.
+      await tx.booking.update({
+        where: { id: booking.id },
+        data: { version: { increment: 1 } },
+      });
     }
     await recordAudit(tx, {
       actorId,
