@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { FareRulesList } from '@/components/fare-rules-list';
 import type { Itinerary } from '@/lib/api/types';
 import { cityOf } from '@/lib/airports';
-import { seatSelectionHref } from '@/lib/seat-params';
 import { formatDuration, formatMoney } from '@/lib/format';
 
 const LOW_SEATS = 9;
@@ -25,16 +24,19 @@ function FareRules({ itinerary }: { itinerary: Itinerary }) {
   return itinerary.fare ? <FareRulesList rules={itinerary.fare} /> : null;
 }
 
+/** What the card offers: a link, or why this flight can't be picked now. */
+export type CardAction =
+  { kind: 'link'; label: string; href: string; quiet?: boolean } | { kind: 'note'; text: string };
+
 /** One itinerary as a big, scannable card: times first, then route, then price. */
 export function FlightCard({
   itinerary,
   pax,
-  back,
+  action,
 }: {
   itinerary: Itinerary;
   pax: number;
-  /** The search this card came from, for "Back to results". */
-  back: string;
+  action: CardAction;
 }) {
   const first = itinerary.segments[0];
   const last = itinerary.segments[itinerary.segments.length - 1];
@@ -108,17 +110,21 @@ export function FlightCard({
                 </p>
               )}
             </div>
-            <Link
-              data-tour="select-flight"
-              href={seatSelectionHref({
-                legs: itinerary.segments.map((seg) => seg.legId),
-                party: { adults: pax, children: 0, infants: 0 },
-                back,
-              })}
-              className="btn btn-primary"
-            >
-              Select
-            </Link>
+            {action.kind === 'link' ? (
+              <Link
+                data-tour={action.quiet ? undefined : 'select-flight'}
+                href={action.href}
+                className={
+                  action.quiet
+                    ? 'rounded-xl px-4 py-2 text-sm font-medium ring-1 ring-brand-navy/20 hover:bg-light-bg'
+                    : 'btn btn-primary'
+                }
+              >
+                {action.label}
+              </Link>
+            ) : (
+              <p className="text-sm text-light-text/75 sm:text-right">{action.text}</p>
+            )}
           </>
         ) : (
           <p className="inline-flex items-center gap-1.5 rounded-full border border-status-cancelled/40 bg-status-cancelled/10 px-3 py-1 text-sm font-medium text-status-cancelled">

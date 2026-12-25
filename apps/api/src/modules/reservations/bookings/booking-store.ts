@@ -45,12 +45,13 @@ const bySeatOrder = (a: string, b: string) => {
  *    `sold = sold + n WHERE sold + n <= capacity` (plus the CHECK constraint) means two
  *    bookings can never both take the last seat;
  * 3. booking, passengers, segments (with what each paid), seats SOLD, audit and outbox rows.
+ * `connects[i]` says whether flight i connects to flight i + 1; the way back does not.
  * Anything that fails rolls the whole thing back.
  */
 export async function createBooking(
   prisma: PrismaClient,
   request: CreateBookingRequest,
-  ctx: { now: Date; userId: string | null },
+  ctx: { now: Date; userId: string | null; connects: boolean[] },
 ): Promise<{ locator: string }> {
   const seatedPassengers = request.passengers
     .map((p, i) => ({ ...p, index: i }))
@@ -145,7 +146,7 @@ export async function createBooking(
           const seats = seatsByLeg.get(legId) ?? [];
           if (!bucket) continue;
           for (const [i, p] of request.passengers.entries()) {
-            const onward = segmentIds[l + 1]?.[i];
+            const onward = ctx.connects[l] ? segmentIds[l + 1]?.[i] : undefined;
             const segment = await tx.segment.create({
               data: {
                 bookingId: booking.id,

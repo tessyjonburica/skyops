@@ -15,7 +15,7 @@ import { CLOCK } from '../../../clock/clock.token.js';
 import { PrismaService } from '../../../database/prisma.service.js';
 import { FlightLegsService, type LegSummary } from '../../schedule/index.js';
 import { bucketAvailability } from '../fares/fare-buckets.js';
-import { SEARCH_RULES } from '../search/itineraries.js';
+import { isConnection, SEARCH_RULES } from '../search/itineraries.js';
 import {
   BookingRejected,
   createBooking,
@@ -71,12 +71,16 @@ export class BookingsService {
     userId: string | null,
   ): Promise<BookingView> {
     const now = this.clock.now();
-    await this.bookableLegs(request.legIds, now);
+    const legs = await this.bookableLegs(request.legIds, now);
     await expireDueBookings(this.prisma, now);
     try {
       const { locator } = await createBooking(this.prisma, request, {
         now,
         userId,
+        connects: legs.map((leg, i) => {
+          const next = legs[i + 1];
+          return next !== undefined && isConnection(leg, next);
+        }),
       });
       return this.view(locator);
     } catch (error) {
@@ -147,7 +151,7 @@ export class BookingsService {
     now: Date,
   ): Promise<LegSummary[]> {
     const found = new Map((await this.legs.get(legIds)).map((l) => [l.id, l]));
-    return legIds.map((id) => {
+    const legs = legIds.map((id) => {
       const leg = found.get(id);
       if (!leg) {
         throw new NotFoundException({
@@ -170,5 +174,17 @@ export class BookingsService {
       }
       return leg;
     });
+    for (const [i, leg] of legs.entries()) {
+      const before = legs[i - 1];
+      if (before && leg.std < before.sta) {
+        throw new ConflictException({
+          status: 409,
+          title: 'Flights overlap',
+          detail: `${leg.flightNo} leaves before ${before.flightNo} arrives. Pick a later flight.`,
+          legId: leg.id,
+        });
+      }
+    }
+    return legs;
   }
 }

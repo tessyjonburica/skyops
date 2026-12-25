@@ -39,6 +39,18 @@ interface PricedLeg {
 const minutes = (from: Date, to: Date) =>
   Math.round((to.getTime() - from.getTime()) / 60_000);
 
+/**
+ * True when a passenger flying `from` and then `to` changes planes, rather than starting the way
+ * back or a new trip: same airport, not straight back again, within the longest wait we offer.
+ */
+export function isConnection(from: LegSummary, to: LegSummary): boolean {
+  return (
+    to.origin === from.destination &&
+    to.destination !== from.origin &&
+    minutes(from.sta, to.std) <= SEARCH_RULES.maxConnectionMinutes
+  );
+}
+
 /** Cheapest bucket on a leg that still has seats for the whole party (cheapest sells first). */
 export function cheapestBucket(
   buckets: BucketAvailability[],
