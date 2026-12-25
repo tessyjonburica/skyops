@@ -53,6 +53,24 @@ describe('SkyOps API (e2e, no database needed)', () => {
     );
   });
 
+  it.each([{ timeZone: 'Mars/Base' }, { ruleSet: 'constructor' }])(
+    'rejects an unknown time zone or rule set with 400: %o',
+    async (extra) => {
+      await request(app.getHttpServer())
+        .post('/api/v1/legality/check-duty')
+        .send({
+          proposed: {
+            reportAt: '2027-01-15T06:30:00+01:00',
+            releaseAt: '2027-01-15T12:00:00+01:00',
+            flightMinutes: 120,
+            segments: 2,
+          },
+          ...extra,
+        })
+        .expect(400);
+    },
+  );
+
   it('rejects a malformed legality request', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/legality/check-duty')
