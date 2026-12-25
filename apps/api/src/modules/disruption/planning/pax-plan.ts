@@ -17,8 +17,8 @@ import {
  *
  * Order: tight connection, special assistance, loyalty tier (Gold, then Silver), fare class
  * (premium first), booking time (earliest first). Candidates: flights on the same route, then via
- * the hub, ranked by arrival. Never oversell; keep a booking's party together where possible;
- * refund or voucher when nothing arrives within 24 hours of the original arrival.
+ * the hub, ranked by arrival, leaving at most three hours before the original. Never oversell;
+ * keep a booking's party together where possible; refund or voucher when nothing arrives within 24 hours of the original arrival.
  */
 
 export const HUB = 'LOS';
@@ -27,7 +27,10 @@ export const MIN_CONNECTION_MIN = 45;
 const MAX_CONNECTION_MIN = 10 * 60;
 /** A rebooking flight must leave at least this long from now (check-in closes an hour before). */
 export const REBOOK_LEAD_MIN = 60;
+/** A new flight may leave this much before the original, no more: people plan around the time. */
+const MAX_EARLIER_MIN = 3 * 60;
 const MIN = 60_000;
+const THRESHOLD_MS = REBOOKING_THRESHOLD_HOURS * 3_600_000;
 
 /** Flight data the planner needs (schedule's LegSummary has all of it). */
 export interface PlanLeg {
@@ -83,6 +86,9 @@ export interface PaxPlanInput {
 
 const departure = (l: PlanLeg) => l.etd ?? l.std;
 const arrival = (l: PlanLeg) => l.eta ?? l.sta;
+/** The last arrival that still counts as a rebooking for any of these flights. */
+export const latestArrival = (legs: Array<{ sta: Date }>): Date =>
+  new Date(Math.max(...legs.map((l) => l.sta.getTime())) + THRESHOLD_MS);
 const FARE_RANK: Record<string, number> = { Y: 0, M: 1, K: 2, Q: 3 };
 const TIER_RANK = { GOLD: 0, SILVER: 1, NONE: 2 } as const;
 
@@ -216,7 +222,6 @@ export function needsOf(input: PaxPlanInput): Need[] {
   const kinds = new Map(input.disrupted.map((d) => [d.legId, d]));
   const lead = new Date(now.getTime() + REBOOK_LEAD_MIN * MIN);
   const later = (a: Date, b: Date) => (a > b ? a : b);
-  const threshold = REBOOKING_THRESHOLD_HOURS * 3_600_000;
   const groups = new Map<string, Need>();
 
   for (const s of input.segments) {
@@ -251,7 +256,7 @@ export function needsOf(input: PaxPlanInput): Need[] {
         destination: onwardLeg.destination,
         earliest: later(ready, lead),
         arriveBy: null,
-        latest: new Date(onwardLeg.sta.getTime() + threshold),
+        latest: new Date(onwardLeg.sta.getTime() + THRESHOLD_MS),
         tightConnection: true,
       };
     } else {
@@ -263,7 +268,7 @@ export function needsOf(input: PaxPlanInput): Need[] {
               new Date(arrival(leg).getTime() + REBOOK_LEAD_MIN * MIN),
               lead,
             )
-          : lead;
+          : later(new Date(leg.std.getTime() - MAX_EARLIER_MIN * MIN), lead);
       const common = {
         ...base,
         origin,
@@ -278,7 +283,7 @@ export function needsOf(input: PaxPlanInput): Need[] {
         arriveBy: onwardLeg
           ? new Date(departure(onwardLeg).getTime() - MIN_CONNECTION_MIN * MIN)
           : null,
-        latest: new Date(leg.sta.getTime() + threshold),
+        latest: new Date(leg.sta.getTime() + THRESHOLD_MS),
       };
       if (onwardLeg && s.onward) {
         fallback = {
@@ -293,7 +298,7 @@ export function needsOf(input: PaxPlanInput): Need[] {
           fromLegIds: [leg.id, onwardLeg.id],
           destination: onwardLeg.destination,
           arriveBy: null,
-          latest: new Date(onwardLeg.sta.getTime() + threshold),
+          latest: new Date(onwardLeg.sta.getTime() + THRESHOLD_MS),
         };
       }
     }

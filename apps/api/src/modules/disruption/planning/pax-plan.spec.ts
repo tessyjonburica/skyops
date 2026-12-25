@@ -128,6 +128,19 @@ describe('rebooking priority', () => {
     expect(line?.options.map((o) => o.legIds[0])).toEqual(['A2', 'A3', 'A4']);
   });
 
+  it('never moves anyone more than three hours earlier than they booked', () => {
+    const tooEarly = leg('E1', 'LOS', 'ABV', '15T06:30', '15T07:45');
+    const justBefore = leg('E2', 'LOS', 'ABV', '15T08:00', '15T09:15');
+    const [line] = planPassengers(
+      input([pax('X1')], { E1: 9, E2: 9, A2: 9 }, [
+        tooEarly,
+        justBefore,
+        later,
+      ]),
+    );
+    expect(line?.options.map((o) => o.legIds[0])).toEqual(['E2', 'A2']);
+  });
+
   it('never oversells: higher priority passengers take the last seats', () => {
     const lines = planPassengers(
       input(
