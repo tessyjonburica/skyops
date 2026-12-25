@@ -27,6 +27,7 @@ import {
 } from '../../platform/index.js';
 import { transitionBooking, TX_OPTIONS } from '../bookings/booking-store.js';
 import { bucketAvailability } from '../fares/fare-buckets.js';
+import { countFreeSeats } from '../seats/seat-inventory.js';
 import {
   moveSegments,
   rebookConflict,
@@ -160,12 +161,17 @@ export class RecoveryBookingsService {
     }));
   }
 
-  /** Seats still for sale per flight (every fare bucket), so a plan never oversells. */
+  /**
+   * How many passengers each flight can still take, so a plan can always be applied: seats left
+   * over every fare, but no more than the seats nobody owns or is holding right now.
+   */
   async seatsLeft(legIds: string[]): Promise<Map<string, number>> {
     const out = new Map<string, number>(legIds.map((id) => [id, 0]));
     for (const b of await bucketAvailability(this.prisma, legIds)) {
       out.set(b.legId, (out.get(b.legId) ?? 0) + b.available);
     }
+    const free = await countFreeSeats(this.prisma, legIds, this.clock.now());
+    for (const [id, n] of out) out.set(id, Math.min(n, free.get(id) ?? 0));
     return out;
   }
 
@@ -343,7 +349,7 @@ export class RecoveryBookingsService {
       );
     }
     await tx.rebookingOffer.deleteMany({ where: { id: b.offerId } });
-    if (b.move) await undoMove(tx, b.move);
+    if (b.move) await undoMove(tx, b.move, now);
     for (const d of b.disrupted) {
       await tx.segment.update({
         where: { id: d.id },

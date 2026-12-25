@@ -230,6 +230,28 @@ export async function sellCheapest(
 }
 
 /**
+ * Sells `n` seats on a leg for passengers we are rebooking, one bucket per seat. The party shares
+ * the cheapest fare with room for everyone; when no single fare has that many left, each seat
+ * comes from the cheapest fare that still has one. Null when the flight can't take them all: the
+ * caller must then roll back.
+ */
+export async function sellAcrossFares(
+  tx: Tx,
+  legId: string,
+  n: number,
+): Promise<SoldBucket[] | null> {
+  const together = await sellCheapest(tx, legId, n);
+  if (together) return Array.from({ length: n }, () => together);
+  const out: SoldBucket[] = [];
+  for (let i = 0; i < n; i++) {
+    const bucket = await sellCheapest(tx, legId, 1);
+    if (!bucket) return null;
+    out.push(bucket);
+  }
+  return out;
+}
+
+/**
  * Moves a booking to a new status through the booking state machine (illegal moves throw),
  * with an audit row and an outbox event in the same transaction.
  */

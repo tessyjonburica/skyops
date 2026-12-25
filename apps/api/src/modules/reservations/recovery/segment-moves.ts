@@ -6,7 +6,8 @@ import type {
   SegmentStatus,
   TicketStatus,
 } from '../../../generated/prisma/enums.js';
-import { sellCheapest } from '../bookings/booking-store.js';
+import { sellAcrossFares } from '../bookings/booking-store.js';
+import { lockFreeSeats } from '../seats/seat-inventory.js';
 
 /*
  * The inventory side of involuntary rebooking, always inside the caller's transaction:
@@ -41,7 +42,7 @@ export interface SegmentMove {
 
 /**
  * Moves the passengers of `segmentIds` (one or more consecutive flights each) onto `toLegIds`:
- * sells the cheapest fare with room on each new flight (`sold + n <= capacity`, so a full
+ * sells the cheapest fares with room on each new flight (`sold + n <= capacity`, so a full
  * flight refuses), seats the party together from the front, issues new tickets, and gives the
  * old seats and fares back. Involuntary, so the fare paid carries over and nothing is charged.
  * Connections around the moved part are re-linked.
@@ -78,21 +79,21 @@ export async function moveSegments(
   );
 
   // Sell and seat on every new flight first: a full flight aborts before anything changes.
-  const sold: Array<{ legId: string; bucketId: string; seats: string[] }> = [];
+  const sold: Array<{
+    legId: string;
+    /** One per seated passenger, in the same order as `seats`. */
+    bucketIds: string[];
+    seats: string[];
+  }> = [];
   for (const legId of p.toLegIds) {
-    const bucket = await sellCheapest(tx, legId, seatedIds.length);
-    if (!bucket) {
+    const buckets = await sellAcrossFares(tx, legId, seatedIds.length);
+    if (!buckets) {
       throw rebookConflict(
         'No seats left',
         'A flight in the plan filled up meanwhile. Regenerate the plan.',
       );
     }
-    const seats = await tx.$queryRaw<Array<{ seatNo: string }>>`
-      SELECT "seatNo" FROM res_seat_inventory
-      WHERE "legId" = ${legId}::uuid AND status = 'OPEN'
-      ORDER BY (regexp_replace("seatNo", '\\D', '', 'g'))::int, "seatNo"
-      LIMIT ${seatedIds.length}
-      FOR UPDATE SKIP LOCKED`;
+    const seats = await lockFreeSeats(tx, legId, seatedIds.length, p.now);
     if (seats.length < seatedIds.length) {
       throw rebookConflict(
         'No seats left',
@@ -101,8 +102,8 @@ export async function moveSegments(
     }
     sold.push({
       legId,
-      bucketId: bucket.id,
-      seats: seats.map((s) => s.seatNo),
+      bucketIds: buckets.map((b) => b.id),
+      seats,
     });
   }
 
@@ -176,7 +177,8 @@ export async function moveSegments(
           bookingId: p.bookingId,
           passengerId,
           legId: s.legId,
-          fareBucketId: s.bucketId,
+          // A lap infant has no seat of their own: they go with the first passenger's fare.
+          fareBucketId: s.bucketIds[Math.max(seatIndex, 0)]!,
           fareMinor: share,
           status: 'CONFIRMED',
           connectsToId: onward,
@@ -222,7 +224,11 @@ export async function moveSegments(
  * ones come back, with their seat when it is still free. Refuses (and so aborts the rollback)
  * when a flight the passengers return to has no room left.
  */
-export async function undoMove(tx: Tx, m: SegmentMove): Promise<void> {
+export async function undoMove(
+  tx: Tx,
+  m: SegmentMove,
+  now: Date,
+): Promise<void> {
   const fresh = await tx.segment.findMany({
     where: { id: { in: m.newSegmentIds } },
     include: {
@@ -282,16 +288,14 @@ export async function undoMove(tx: Tx, m: SegmentMove): Promise<void> {
       let seatNo = o.seatNo;
       if (seatNo) {
         const back = await tx.$executeRaw`
-          UPDATE res_seat_inventory SET status = 'SOLD', "segmentId" = ${o.id}::uuid
-          WHERE "legId" = ${o.legId}::uuid AND "seatNo" = ${seatNo} AND status = 'OPEN'`;
+          UPDATE res_seat_inventory
+          SET status = 'SOLD', "segmentId" = ${o.id}::uuid, "holdId" = NULL, "heldUntil" = NULL
+          WHERE "legId" = ${o.legId}::uuid AND "seatNo" = ${seatNo}
+            AND (status = 'OPEN' OR (status = 'HELD' AND "heldUntil" <= ${now}))`;
         if (back === 0) seatNo = null;
       }
       if (!seatNo) {
-        const [open] = await tx.$queryRaw<Array<{ seatNo: string }>>`
-          SELECT "seatNo" FROM res_seat_inventory
-          WHERE "legId" = ${o.legId}::uuid AND status = 'OPEN'
-          ORDER BY (regexp_replace("seatNo", '\\D', '', 'g'))::int, "seatNo"
-          LIMIT 1 FOR UPDATE SKIP LOCKED`;
+        const [open] = await lockFreeSeats(tx, o.legId, 1, now);
         if (!open) {
           throw rebookConflict(
             'No room to roll back',
@@ -299,8 +303,13 @@ export async function undoMove(tx: Tx, m: SegmentMove): Promise<void> {
           );
         }
         await tx.seatInventory.update({
-          where: { legId_seatNo: { legId: o.legId, seatNo: open.seatNo } },
-          data: { status: 'SOLD', segmentId: o.id },
+          where: { legId_seatNo: { legId: o.legId, seatNo: open } },
+          data: {
+            status: 'SOLD',
+            segmentId: o.id,
+            holdId: null,
+            heldUntil: null,
+          },
         });
       }
     }
