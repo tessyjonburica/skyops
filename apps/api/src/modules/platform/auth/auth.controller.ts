@@ -1,4 +1,12 @@
-import { Body, Controller, Get, HttpCode, Inject, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBody,
   ApiConflictResponse,
@@ -8,8 +16,10 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import {
   ChangePasswordRequest,
   LoginRequest,
@@ -29,6 +39,7 @@ import {
   RegisterRequestDto,
 } from './auth.dto.js';
 import { AuthService } from './auth.service.js';
+import { SIGN_IN_LIMIT, SignInThrottle } from './sign-in-throttle.guard.js';
 import type { AccessClaims } from './tokens.js';
 
 @ApiTags('auth')
@@ -37,6 +48,9 @@ export class AuthController {
   constructor(@Inject(AuthService) private readonly auth: AuthService) {}
 
   @Post('register')
+  @UseGuards(SignInThrottle)
+  @Throttle({ default: { limit: SIGN_IN_LIMIT, ttl: 60_000 } })
+  @ApiTooManyRequestsResponse({ description: 'Too many attempts' })
   @ApiOperation({ summary: 'Create a passenger account' })
   @ApiBody({ type: RegisterRequestDto })
   @ApiCreatedResponse({ type: AuthSessionDto })
@@ -48,6 +62,9 @@ export class AuthController {
   }
 
   @Post('login')
+  @UseGuards(SignInThrottle)
+  @Throttle({ default: { limit: SIGN_IN_LIMIT, ttl: 60_000 } })
+  @ApiTooManyRequestsResponse({ description: 'Too many attempts' })
   @HttpCode(200)
   @ApiOperation({ summary: 'Sign in with email and password' })
   @ApiBody({ type: LoginRequestDto })
@@ -69,6 +86,9 @@ export class AuthController {
   }
 
   @Post('password')
+  @UseGuards(SignInThrottle)
+  @Throttle({ default: { limit: SIGN_IN_LIMIT, ttl: 60_000 } })
+  @ApiTooManyRequestsResponse({ description: 'Too many attempts' })
   @HttpCode(204)
   @Auth()
   @ApiOperation({

@@ -208,6 +208,17 @@ describe('SkyOps API (e2e, no database needed)', () => {
         .expect(403);
     });
 
+    it('limits sign-in attempts per address, except for the demo accounts', async () => {
+      const attempt = (email: string) =>
+        request(app.getHttpServer())
+          .post('/api/v1/auth/login')
+          .send({ email, password: '' });
+      for (let i = 0; i < 10; i++) await attempt('a@example.com').expect(400);
+      const res = await attempt('a@example.com').expect(429);
+      expect(JSON.stringify(res.body)).toContain('Too many sign-in attempts');
+      await attempt('ops@demo.skyops.test').expect(400);
+    });
+
     it('validates sign-in before touching the database', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/v1/auth/login')
