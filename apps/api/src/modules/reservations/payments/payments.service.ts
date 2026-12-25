@@ -40,7 +40,19 @@ export class PaymentsService {
     actorId: string | null,
   ): Promise<PayResponse> {
     // Same rules as lookup: the last name must match, and an expired booking expires first.
-    await this.bookings.lookup(locator, request.lastName);
+    const booking = await this.bookings.lookup(locator, request.lastName);
+    // Never take money for a flight we have cancelled. The unpaid booking then expires by itself.
+    const cancelled = booking.segments.find(
+      (s) => s.status !== 'CANCELLED' && s.legStatus === 'CANCELLED',
+    );
+    if (booking.status === 'HELD' && cancelled) {
+      throw new ConflictException({
+        status: 409,
+        title: 'Flight cancelled',
+        detail: `${cancelled.flightNo} on ${cancelled.serviceDate} has been cancelled. Nothing was charged; please book another flight.`,
+        legId: cancelled.legId,
+      });
+    }
     const outcome = await payBooking(this.prisma, {
       locator,
       key,

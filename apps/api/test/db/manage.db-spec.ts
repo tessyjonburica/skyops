@@ -42,17 +42,22 @@ describe('manage booking (database)', () => {
     holder: 'Ada Obi',
   });
 
-  /** A ticketed booking for one adult and a lap infant on SKO9951. */
-  async function book(): Promise<string> {
+  /** A ticketed booking for one adult and a lap infant, on SKO9951 unless said otherwise. */
+  async function book(legIds = [fromLeg]): Promise<string> {
     clock.set(bookedAt);
-    const hold = await seats.hold(fromLeg, {
-      party: { adults: 1, children: 0, infants: 1 },
-      seats: [`${nextRow++}B`],
-    });
+    const holdId = randomUUID();
+    const seat = `${nextRow++}B`;
+    for (const legId of legIds) {
+      await seats.hold(legId, {
+        party: { adults: 1, children: 0, infants: 1 },
+        seats: [seat],
+        holdId,
+      });
+    }
     const { locator } = await bookings.create(
       {
-        legIds: [fromLeg],
-        holdId: hold.holdId,
+        legIds,
+        holdId,
         contact: { email: 'ada@example.com' },
         passengers: [
           { type: 'ADT', firstName: 'Ada', lastName: 'Obi' },
@@ -320,6 +325,77 @@ describe('manage booking (database)', () => {
       null,
     );
     expect(res.booking.status).toBe('TICKETED');
+  });
+
+  describe('when the flight itself is cancelled', () => {
+    const setStatus = (status: 'CANCELLED' | 'SCHEDULED') =>
+      prisma.flightLeg.update({ where: { id: fromLeg }, data: { status } });
+    afterEach(() => setStatus('SCHEDULED'));
+
+    it('refunds in full before any recovery plan, even after the planned departure', async () => {
+      const locator = await book();
+      const { totalMinor } = await bookings.view(locator);
+      await setStatus('CANCELLED');
+      expect(await manage.cancelQuote(locator, 'Obi')).toMatchObject({
+        reason: 'INVOLUNTARY',
+        refundMinor: totalMinor,
+        forfeitMinor: 0,
+      });
+      clock.set(new Date('2027-01-15T10:00:00Z'));
+      const res = await manage.cancel(locator, { lastName: 'Obi' }, null);
+      expect(res.refund.refundMinor).toBe(totalMinor);
+      expect(res.booking.status).toBe('REFUNDED');
+    });
+
+    it('changes to another flight for free', async () => {
+      const locator = await book();
+      await setStatus('CANCELLED');
+      const [option] = (
+        await manage.changeOptions(locator, { lastName: 'Obi', legId: fromLeg })
+      ).filter((o) => o.legId === toLeg);
+      expect(option?.quote).toMatchObject({
+        reason: 'INVOLUNTARY',
+        dueMinor: 0,
+      });
+      const res = await manage.change(
+        locator,
+        {
+          lastName: 'Obi',
+          fromLegId: fromLeg,
+          toLegId: toLeg,
+          expectedDueMinor: 0,
+        },
+        null,
+      );
+      expect(res.booking.status).toBe('TICKETED');
+    });
+  });
+
+  it('cancels only the flights that have not left yet', async () => {
+    const locator = await book([fromLeg, toLeg]);
+    const soldFrom = await soldOn(fromLeg);
+    const soldTo = await soldOn(toLeg);
+    clock.set(new Date('2027-01-15T10:00:00Z'));
+    const quote = await manage.cancelQuote(locator, 'Obi');
+    expect(quote.lines).toHaveLength(2);
+    const res = await manage.cancel(locator, { lastName: 'Obi' }, null);
+    const statusOn = (legId: string) =>
+      res.booking.segments
+        .filter((s) => s.legId === legId)
+        .map((s) => s.status);
+    expect(statusOn(fromLeg)).not.toContain('CANCELLED');
+    expect(statusOn(toLeg)).toEqual(['CANCELLED', 'CANCELLED']);
+    expect(await soldOn(fromLeg)).toBe(soldFrom);
+    expect(await soldOn(toLeg)).toBe(soldTo - 1);
+  });
+
+  it('refuses to cancel once every flight has left', async () => {
+    const locator = await book();
+    clock.set(new Date('2027-01-15T10:00:00Z'));
+    expect(await problem(manage.cancelQuote(locator, 'Obi'))).toMatchObject({
+      status: 409,
+      title: 'Too close to departure',
+    });
   });
 
   it('checked-in passengers cannot change online', async () => {

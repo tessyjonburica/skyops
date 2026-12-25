@@ -32,9 +32,27 @@ const MANAGEABLE: BookingStatus[] = [
   'DISRUPTED',
 ];
 
-/** The airline disrupted the trip: changes and refunds are on us. */
-export const reasonFor = (status: BookingStatus): ChangeReason =>
-  status === 'DISRUPTED' ? 'INVOLUNTARY' : 'VOLUNTARY';
+/**
+ * The airline disrupted the trip: changes and refunds are on us. A cancelled flight counts at
+ * once, before a controller has applied the recovery plan that marks the booking DISRUPTED.
+ */
+const reasonFor = (
+  status: BookingStatus,
+  flights: LegSummary[],
+): ChangeReason =>
+  status === 'DISRUPTED' || flights.some((l) => l.status === 'CANCELLED')
+    ? 'INVOLUNTARY'
+    : 'VOLUNTARY';
+
+/** When the flight leaves as far as we know now (a delay moves it). */
+const departureOf = (leg: LegSummary): Date => leg.atd ?? leg.etd ?? leg.std;
+
+const hasLeft = (leg: LegSummary, now: Date): boolean =>
+  leg.status !== 'CANCELLED' && (leg.atd !== null || departureOf(leg) <= now);
+
+/** Online changes have closed: check-in is over for a flight that is still going. */
+const isTooLate = (leg: LegSummary, now: Date): boolean =>
+  leg.status !== 'CANCELLED' && !changeableOnline(now, departureOf(leg));
 
 export type ManageFailure =
   | { kind: 'notFound' }
@@ -87,7 +105,7 @@ type ActiveSegment = Awaited<ReturnType<typeof activeSegments>>[number];
 
 const paid = (
   s: ActiveSegment,
-  departure: Date,
+  leg: LegSummary,
   unpaid: boolean,
 ): PaidSegment => ({
   segmentId: s.id,
@@ -95,7 +113,8 @@ const paid = (
   fareMinor: unpaid ? 0 : s.fareMinor,
   refundable: s.fareBucket.refundable,
   changeFeeMinor: s.fareBucket.changeFeeMinor,
-  departure,
+  departure: departureOf(leg),
+  cancelled: leg.status === 'CANCELLED',
 });
 
 function legOf(legs: LegSummary[], id: string): LegSummary {
@@ -104,7 +123,7 @@ function legOf(legs: LegSummary[], id: string): LegSummary {
   return leg;
 }
 
-/** What cancelling the whole booking would refund now. Read-only. */
+/** What cancelling the rest of the booking would refund now. Read-only. */
 export async function quoteCancellation(
   prisma: PrismaClient,
   params: { locator: string; legs: LegSummary[]; now: Date },
@@ -121,24 +140,35 @@ async function cancellationQuote(
   legs: LegSummary[],
   now: Date,
 ): Promise<RefundQuote> {
-  const segments = await activeSegments(tx, booking.id);
-  for (const s of segments) {
-    const leg = legOf(legs, s.legId);
-    if (!changeableOnline(now, leg.std)) {
-      throw new ManageRejected({ kind: 'tooLate', flightNo: leg.flightNo });
-    }
+  const all = (await activeSegments(tx, booking.id)).map((segment) => ({
+    segment,
+    leg: legOf(legs, segment.legId),
+  }));
+  // A flight that has left stays as it was: only what is still ahead can be cancelled.
+  const ahead = all.filter(({ leg }) => !hasLeft(leg, now));
+  const late =
+    ahead.find(({ leg }) => isTooLate(leg, now)) ??
+    (ahead.length === 0 ? all[0] : undefined);
+  if (late) {
+    throw new ManageRejected({ kind: 'tooLate', flightNo: late.leg.flightNo });
   }
   return refundQuote(
-    segments.map((s) =>
-      paid(s, legOf(legs, s.legId).std, booking.status === 'HELD'),
+    ahead.map(({ segment, leg }) =>
+      paid(segment, leg, booking.status === 'HELD'),
     ),
-    { now, reason: reasonFor(booking.status) },
+    {
+      now,
+      reason: reasonFor(
+        booking.status,
+        ahead.map(({ leg }) => leg),
+      ),
+    },
   );
 }
 
 /**
- * Cancels the whole booking in one transaction: seats and fares go back on sale, tickets are
- * refunded or voided, the booking becomes CANCELLED, and REFUNDED when money goes back.
+ * Cancels every flight of the booking that hasn't left yet, in one transaction: seats and fares go
+ * back on sale, tickets are refunded or voided, the booking becomes CANCELLED, and REFUNDED when money goes back.
  */
 export async function cancelBooking(
   prisma: PrismaClient,
@@ -178,7 +208,11 @@ export async function cancelBooking(
         data: { status: line.refundMinor > 0 ? 'REFUNDED' : 'VOID' },
       });
     }
-    await releaseInventory(tx, booking.id);
+    await releaseInventory(
+      tx,
+      booking.id,
+      quote.lines.map((l) => l.segmentId),
+    );
     await transitionBooking(tx, booking, 'CANCELLED', {
       now,
       actorId,
@@ -226,7 +260,7 @@ async function changeableSegments(
   if (all.some((s) => s.connectsToId !== null || s.connectsFrom !== null)) {
     throw new ManageRejected({ kind: 'connection' });
   }
-  if (!changeableOnline(now, fromLeg.std)) {
+  if (isTooLate(fromLeg, now)) {
     throw new ManageRejected({ kind: 'tooLate', flightNo: fromLeg.flightNo });
   }
   return all;
@@ -241,7 +275,7 @@ export function priceChange(
 ): ChangeQuote {
   return changeQuote(
     segments.map((s) => ({
-      from: paid(s, fromLeg.std, false),
+      from: paid(s, fromLeg, false),
       newFareMinor:
         s.passenger.type === 'INF'
           ? infantFare(adultFareMinor)
@@ -268,7 +302,7 @@ export async function segmentsToChange(
         params.fromLeg,
         params.now,
       ),
-      reason: reasonFor(booking.status),
+      reason: reasonFor(booking.status, [params.fromLeg]),
     };
   }, TX_OPTIONS);
 }
@@ -300,7 +334,7 @@ export async function changeFlight(
     if (booking.status === 'HELD') {
       throw new ManageRejected({ kind: 'notManageable', status: 'HELD' });
     }
-    const reason = reasonFor(booking.status);
+    const reason = reasonFor(booking.status, [fromLeg]);
     const segments = await changeableSegments(tx, booking.id, fromLeg, now);
     const seated = segments.filter((s) => s.passenger.type !== 'INF');
 
