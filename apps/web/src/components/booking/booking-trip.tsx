@@ -11,6 +11,7 @@ import type { BookingSegment, BookingView } from '@/lib/api/types';
 import { noteBooking, problemMessage, recallBooking, rememberBooking } from '@/lib/booking-access';
 import { formatDay, formatMoney } from '@/lib/format';
 import { Problem } from '../checkout/checkout';
+import { StatusBadge } from '../status-badge';
 import { BookingStatusBadge } from './booking-status';
 import { BookingHistory } from './booking-history';
 import { CheckInPanel } from './checkin-panel';
@@ -97,11 +98,21 @@ export function BookingTrip({
     return <div className="h-96 animate-pulse panel" />;
   }
   const booking = state.booking;
+  const cancelled = booking.segments.find(
+    (s) => s.status !== 'CANCELLED' && s.legStatus === 'CANCELLED',
+  );
   const version = `${booking.status}:${booking.segments.length}:${booking.totalMinor}`;
   return (
     <div className="space-y-6">
       <TripCard booking={booking}>
-        {booking.status === 'HELD' && <PayPanel booking={booking} onPaid={reload} />}
+        {booking.status === 'HELD' &&
+          (cancelled ? (
+            <Problem title={`${cancelled.flightNo} has been cancelled`}>
+              There is nothing to pay. Please book another flight.
+            </Problem>
+          ) : (
+            <PayPanel booking={booking} onPaid={reload} />
+          ))}
         {(booking.status === 'TICKETED' || booking.status === 'CHECKED_IN') && (
           <CheckInPanel booking={booking} />
         )}
@@ -207,6 +218,11 @@ function TripCard({ booking, children }: { booking: BookingView; children?: Reac
             {first.destination} · class {first.fareClass}
             <span className="font-sans"> · local times</span>
           </p>
+          {first.legStatus === 'CANCELLED' && (
+            <div className="mt-2">
+              <StatusBadge status="CANCELLED" />
+            </div>
+          )}
           {rules.get(first.legId) && (
             <div className="mt-2">
               <FareRulesList rules={rules.get(first.legId)!} currency={booking.currency} />

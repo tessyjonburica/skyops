@@ -30,6 +30,9 @@ export function ManagePanel({ booking, onDone }: { booking: BookingView; onDone:
   const changeable = byLeg(booking.segments).filter(({ segments }) =>
     segments.every((s) => s.status === 'CONFIRMED' || s.status === 'DISRUPTED'),
   );
+  const disrupted =
+    booking.status === 'DISRUPTED' ||
+    booking.segments.some((s) => s.status !== 'CANCELLED' && s.legStatus === 'CANCELLED');
   const money = (minor: number) => formatMoney(minor, booking.currency);
 
   const call = async <T,>(path: string, init?: RequestInit): Promise<T | null> => {
@@ -95,7 +98,7 @@ export function ManagePanel({ booking, onDone }: { booking: BookingView; onDone:
   return (
     <div className="mt-6 border-t border-brand-navy/10 pt-5">
       <h3 className="font-semibold">Manage booking</h3>
-      {booking.status === 'DISRUPTED' && (
+      {disrupted && booking.status !== 'HELD' && (
         <p className="mt-1 text-sm text-status-delayed">
           Your trip was disrupted, so changes and refunds are free.
         </p>

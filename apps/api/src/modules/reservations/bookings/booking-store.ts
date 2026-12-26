@@ -267,11 +267,13 @@ export async function transitionBooking(
 
 /**
  * Gives a booking's seats and fare inventory back: seats reopen, buckets drop by the seated
- * passengers, segments are cancelled. Used by expiry and cancellation, inside their transaction.
+ * passengers, segments are cancelled. `only` limits it to some segments (flights already flown stay
+ * as they are). Used by expiry and cancellation, inside their transaction.
  */
 export async function releaseInventory(
   tx: Tx,
   bookingId: string,
+  only: string[] | null = null,
 ): Promise<void> {
   await tx.$executeRaw`
     UPDATE res_fare_buckets AS b SET sold = b.sold - x.n
@@ -279,6 +281,7 @@ export async function releaseInventory(
       SELECT s."fareBucketId" AS id, count(*)::int AS n
       FROM res_segments s JOIN res_passengers p ON p.id = s."passengerId"
       WHERE s."bookingId" = ${bookingId}::uuid AND p.type <> 'INF' AND s.status <> 'CANCELLED'
+        AND (${only}::uuid[] IS NULL OR s.id = ANY(${only}::uuid[]))
       GROUP BY s."fareBucketId"
     ) AS x
     WHERE b.id = x.id`;
@@ -287,9 +290,14 @@ export async function releaseInventory(
     WHERE "segmentId" IN (
       SELECT id FROM res_segments
       WHERE "bookingId" = ${bookingId}::uuid AND status <> 'CANCELLED'
+        AND (${only}::uuid[] IS NULL OR id = ANY(${only}::uuid[]))
     )`;
   await tx.segment.updateMany({
-    where: { bookingId, status: { not: 'CANCELLED' } },
+    where: {
+      bookingId,
+      status: { not: 'CANCELLED' },
+      ...(only && { id: { in: only } }),
+    },
     data: { status: 'CANCELLED' },
   });
 }

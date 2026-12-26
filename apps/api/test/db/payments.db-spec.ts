@@ -108,6 +108,28 @@ describe('payments (database)', () => {
     ]);
   });
 
+  it('never charges for a flight that has been cancelled', async () => {
+    const locator = await book();
+    await prisma.flightLeg.update({
+      where: { id: legId },
+      data: { status: 'CANCELLED' },
+    });
+    try {
+      await expect(
+        payments.pay(locator, randomUUID(), card(), null),
+      ).rejects.toMatchObject({
+        status: 409,
+        response: { title: 'Flight cancelled' },
+      });
+      expect(await paymentsFor(locator)).toHaveLength(0);
+    } finally {
+      await prisma.flightLeg.update({
+        where: { id: legId },
+        data: { status: 'SCHEDULED' },
+      });
+    }
+  });
+
   it('replays the same key instead of charging twice', async () => {
     const locator = await book();
     const key = randomUUID();

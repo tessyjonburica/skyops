@@ -22,6 +22,8 @@ export interface PaidSegment {
   refundable: boolean;
   changeFeeMinor: number;
   departure: Date;
+  /** The airline cancelled this flight: refunded in full, even after its planned departure. */
+  cancelled?: boolean;
 }
 
 export const RefundBasis = z.enum(['REFUNDABLE', 'NON_REFUNDABLE', 'INVOLUNTARY', 'DEPARTED']);
@@ -76,6 +78,7 @@ export function changeableOnline(now: Date, departure: Date): boolean {
  *
  * - Involuntary (the airline disrupted the trip): every unflown segment back in full.
  * - Voluntary: refundable fares back in full; non-refundable fares are forfeited.
+ * - A flight the airline cancelled: always back in full.
  * - A segment that has already departed is never refunded.
  */
 export function refundQuote(
@@ -83,8 +86,9 @@ export function refundQuote(
   ctx: { now: Date; reason: ChangeReason },
 ): RefundQuote {
   const lines = segments.map((s): RefundLine => {
-    const basis: RefundBasis =
-      s.departure <= ctx.now
+    const basis: RefundBasis = s.cancelled
+      ? 'INVOLUNTARY'
+      : s.departure <= ctx.now
         ? 'DEPARTED'
         : ctx.reason === 'INVOLUNTARY'
           ? 'INVOLUNTARY'

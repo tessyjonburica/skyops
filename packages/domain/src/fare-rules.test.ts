@@ -29,6 +29,13 @@ describe('refundQuote', () => {
     ['Q involuntary', seg(1, 'Q'), 'INVOLUNTARY', 6_400_000, 'INVOLUNTARY'],
     ['Y departed', seg(1, 'Y', { departure: past }), 'VOLUNTARY', 0, 'DEPARTED'],
     ['Q departed, involuntary', seg(1, 'Q', { departure: past }), 'INVOLUNTARY', 0, 'DEPARTED'],
+    [
+      'Q cancelled by the airline, after its planned departure',
+      seg(1, 'Q', { departure: past, cancelled: true }),
+      'INVOLUNTARY',
+      6_400_000,
+      'INVOLUNTARY',
+    ],
   ] as const)('%s', (_name, s, reason, refund, basis) => {
     const q = refundQuote([s], { now, reason });
     expect(q.refundMinor).toBe(refund);

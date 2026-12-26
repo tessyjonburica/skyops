@@ -244,7 +244,7 @@ function toProblem(f: ManageFailure): HttpException {
     case 'tooLate':
       return conflict(
         'Too close to departure',
-        `${f.flightNo} leaves within the hour. Please see an agent at the airport.`,
+        `${f.flightNo} leaves within the hour or has already left. Please see an agent at the airport.`,
       );
     case 'alreadyCheckedIn':
       return conflict(
