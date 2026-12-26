@@ -18,3 +18,9 @@ ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
   - '@scarf/scarf'
+
+# Prisma's own tooling pins older versions of these with known advisories. Drop each line once a
+# Prisma release needs at least this version itself (check with `pnpm audit --prod`).
+overrides:
+  effect: ^3.22.1
+  mysql2: ^3.25.0

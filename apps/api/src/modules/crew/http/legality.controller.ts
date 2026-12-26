@@ -33,9 +33,23 @@ const DutySchema = z.object({
   segments: z.number().int().min(0),
 });
 
+const isTimeZone = (name: string): boolean => {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: name });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 const DutyCheckRequest = z.object({
   ruleSet: z.string().default('faa-117-simplified'),
-  timeZone: z.string().default('Africa/Lagos'),
+  timeZone: z
+    .string()
+    .refine(isTimeZone, {
+      error: 'Use an IANA time zone, such as Africa/Lagos',
+    })
+    .default('Africa/Lagos'),
   acclimated: z.boolean().default(true),
   proposed: DutySchema,
   history: z.array(DutySchema).default([]),
@@ -91,7 +105,9 @@ export class LegalityController {
   })
   checkDuty(@Body() body: unknown) {
     const req = parseOr400(DutyCheckRequest, body, 'Invalid duty check');
-    const rules = RULE_SETS[req.ruleSet];
+    const rules = Object.hasOwn(RULE_SETS, req.ruleSet)
+      ? RULE_SETS[req.ruleSet]
+      : undefined;
     if (!rules)
       throw new BadRequestException({
         status: 400,
