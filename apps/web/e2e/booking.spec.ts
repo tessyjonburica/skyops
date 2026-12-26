@@ -26,6 +26,51 @@ test('a guest books, survives a declined card, checks in and gets a boarding pas
   await expect(pass).toContainText(trip.seat);
 });
 
+test('both directions of a return trip are booked together', async ({ page }) => {
+  await page.goto(`/search?from=LOS&to=ABV&date=${TOMORROW}&returnDate=${TOMORROW}&pax=1`);
+  const back = page.getByRole('region', { name: /^Return/ });
+  await expect(back.getByText('Select your outbound flight first').first()).toBeVisible();
+  await page
+    .getByRole('region', { name: /^Outbound/ })
+    .getByRole('link', { name: 'Select' })
+    .first()
+    .click();
+  await expect(page.getByRole('link', { name: 'Change', exact: true })).toBeVisible();
+  await back.getByRole('link', { name: 'Select' }).last().click();
+
+  const hold = page.getByRole('button', { name: 'Hold seat for 10 minutes' });
+  const flights = page.getByRole('navigation', { name: 'Flights in this trip' });
+  for (const flight of ['Flight 1', 'Flight 2']) {
+    await expect(flights.getByRole('button', { name: flight })).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+    await page
+      .getByRole('button', { name: /^\d+[A-Z], Available/ })
+      .first()
+      .click();
+    await hold.click();
+    await expect(flights.getByRole('button', { name: `${flight} · held` })).toBeVisible();
+  }
+  await page.getByRole('link', { name: 'Continue to passenger details' }).click();
+  await page.getByLabel('First name').fill('Chidi');
+  await page.getByLabel('Last name').fill('Eze');
+  await page.getByLabel('Email').fill('e2e@example.com');
+  await page.getByRole('button', { name: 'Book and continue to payment' }).click();
+  await expect(page).toHaveURL(/\/booking\/[A-Z0-9]{6}$/);
+  await expect(page.getByRole('heading', { name: 'Lagos → Abuja' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Abuja → Lagos' })).toBeVisible();
+
+  await pay(page);
+  await expect(page.getByText('Ticketed').first()).toBeVisible();
+  // Not a connection, so each flight can be changed on its own.
+  await page
+    .getByRole('button', { name: /^Change SKO/ })
+    .first()
+    .click();
+  await expect(page.getByText('Pick a new flight (local times)')).toBeVisible();
+});
+
 test('a seat someone else holds cannot be picked', async ({ page, browser }) => {
   await page.goto(`/search?from=LOS&to=PHC&date=${TOMORROW}&pax=1`);
   await page.getByRole('link', { name: 'Select' }).first().click();

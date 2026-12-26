@@ -31,9 +31,11 @@ describe('manage booking (database)', () => {
   const payments = new PaymentsService(prisma, clock, bookings);
   const checkin = new CheckInService(prisma, clock, bookings, legs);
   const manage = new ManageBookingService(prisma, clock, bookings, legs);
-  const FLIGHTS = ['SKO9951', 'SKO9952'];
+  const FLIGHTS = ['SKO9951', 'SKO9952', 'SKO9953'];
   let fromLeg = '';
   let toLeg = '';
+  /** The way back from SKO9951, that afternoon. */
+  let backLeg = '';
   let nextRow = 1;
 
   const card = (number: string = TEST_CARDS.approve): PayRequest['card'] => ({
@@ -109,9 +111,31 @@ describe('manage booking (database)', () => {
       '5N-TSE',
       new Date('2027-01-16T09:00:00Z'),
     );
-    const both = await legs.get([fromLeg, toLeg]);
-    await new SeatInventoryService(prisma, legs).open(both);
-    await openFareBuckets(prisma, both);
+    const back = await prisma.route.upsert({
+      where: {
+        originIata_destinationIata: {
+          originIata: 'KAN',
+          destinationIata: 'ENU',
+        },
+      },
+      update: {},
+      create: { originIata: 'KAN', destinationIata: 'ENU', blockMinutes: 60 },
+    });
+    backLeg = (
+      await prisma.flightLeg.create({
+        data: {
+          flightNo: FLIGHTS[2]!,
+          serviceDate: new Date('2027-01-15T00:00:00Z'),
+          routeId: back.id,
+          tail: '5N-TSE',
+          std: new Date('2027-01-15T14:00:00Z'),
+          sta: new Date('2027-01-15T15:00:00Z'),
+        },
+      })
+    ).id;
+    const all = await legs.get([fromLeg, toLeg, backLeg]);
+    await new SeatInventoryService(prisma, legs).open(all);
+    await openFareBuckets(prisma, all);
   });
 
   afterAll(async () => {
@@ -203,6 +227,43 @@ describe('manage booking (database)', () => {
         data: { refundable: false },
       });
     }
+  });
+
+  it('changes one direction of a return trip booked together', async () => {
+    clock.set(bookedAt);
+    const holdId = randomUUID();
+    for (const legId of [fromLeg, backLeg]) {
+      await seats.hold(legId, {
+        party: { adults: 1, children: 0, infants: 0 },
+        seats: ['14D'],
+        holdId,
+      });
+    }
+    const request = {
+      holdId,
+      contact: { email: 'ada@example.com' },
+      passengers: [{ type: 'ADT' as const, firstName: 'Ada', lastName: 'Obi' }],
+    };
+    expect(
+      await problem(
+        bookings.create({ ...request, legIds: [backLeg, fromLeg] }, null),
+      ),
+    ).toMatchObject({ status: 409, title: 'Flights overlap' });
+    const { locator } = await bookings.create(
+      { ...request, legIds: [fromLeg, backLeg] },
+      null,
+    );
+    await payments.pay(
+      locator,
+      randomUUID(),
+      { lastName: 'Obi', card: card() },
+      null,
+    );
+    const options = await manage.changeOptions(locator, {
+      lastName: 'Obi',
+      legId: fromLeg,
+    });
+    expect(options.map((o) => o.legId)).toContain(toLeg);
   });
 
   it('refuses to cancel within the hour before departure', async () => {

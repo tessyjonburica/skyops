@@ -5,11 +5,12 @@ import { useSearchParams } from 'next/navigation';
 import { PlaneTakeoff, RotateCw, SearchX } from 'lucide-react';
 import { cityOf } from '@/lib/airports';
 import { API_URL } from '@/lib/api';
-import type { FlightSearchResult, Journey } from '@/lib/api/types';
+import type { FlightSearchResult, Itinerary, Journey } from '@/lib/api/types';
 import { formatDay } from '@/lib/format';
 import { readSearch, searchHref, type SearchInput } from '@/lib/search-params';
+import { seatSelectionHref } from '@/lib/seat-params';
 import { DateStrip } from './date-strip';
-import { FlightCard, FlightCardSkeleton } from './flight-card';
+import { FlightCard, FlightCardSkeleton, type CardAction } from './flight-card';
 
 type State =
   | { kind: 'loading'; slow: boolean }
@@ -20,7 +21,9 @@ type State =
 type Tagged = { key: string } & State;
 
 function apiUrl(input: SearchInput): string {
-  return `${API_URL}/api/v1${searchHref(input).replace('/search', '/flights/search')}`;
+  // Picking a flight doesn't change the search.
+  const search = searchHref({ ...input, outbound: undefined });
+  return `${API_URL}/api/v1${search.replace('/search', '/flights/search')}`;
 }
 
 function useFlightSearch(input: SearchInput | null) {
@@ -67,18 +70,33 @@ function useFlightSearch(input: SearchInput | null) {
   return { state, retry: useCallback(() => setAttempt((n) => n + 1), []) };
 }
 
+const legIds = (it: Itinerary) => it.segments.map((s) => s.legId);
+
+/** Time to turn round between landing and the flight back (the API's minimum connection). */
+const MIN_TURN_MS = 45 * 60_000;
+
+/** True when the way back leaves too soon after the outbound flight lands. */
+function tooSoon(outbound: Itinerary, back: Itinerary): boolean {
+  const lands = outbound.segments.at(-1)?.arrivalUtc;
+  const leaves = back.segments[0]?.departureUtc;
+  return !lands || !leaves || Date.parse(leaves) - Date.parse(lands) < MIN_TURN_MS;
+}
+
 function JourneySection({
   title,
   journey,
   pax,
   hrefFor,
-  back,
+  picked,
+  actionFor,
 }: {
   title: string;
   journey: Journey;
   pax: number;
   hrefFor: (date: string) => string;
-  back: string;
+  /** The flight already picked for this direction: only it is shown. */
+  picked?: Itinerary;
+  actionFor: (itinerary: Itinerary) => CardAction;
 }) {
   const nextBest = journey.dateStrip.find(
     (d) => d.date !== journey.date && d.cheapestMinor !== null,
@@ -94,12 +112,14 @@ function JourneySection({
           {pax === 1 ? 'adult' : 'adults'}
         </p>
       </div>
-      <DateStrip
-        days={journey.dateStrip}
-        selected={journey.date}
-        hrefFor={hrefFor}
-        label={`${title} dates`}
-      />
+      {!picked && (
+        <DateStrip
+          days={journey.dateStrip}
+          selected={journey.date}
+          hrefFor={hrefFor}
+          label={`${title} dates`}
+        />
+      )}
       {journey.itineraries.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-brand-navy/20 bg-white p-8 text-center">
           <SearchX aria-hidden className="mx-auto size-8 text-light-text/40" />
@@ -112,9 +132,9 @@ function JourneySection({
         </div>
       ) : (
         <ul className="space-y-3">
-          {journey.itineraries.map((it) => (
+          {(picked ? [picked] : journey.itineraries).map((it) => (
             <li key={it.id}>
-              <FlightCard itinerary={it} pax={pax} back={back} />
+              <FlightCard itinerary={it} pax={pax} action={actionFor(it)} />
             </li>
           ))}
         </ul>
@@ -173,17 +193,47 @@ export function SearchResults() {
   }
 
   const { result } = state;
+  const seats = (legs: string[]) =>
+    seatSelectionHref({
+      legs,
+      party: { adults: result.pax, children: 0, infants: 0 },
+      back: searchHref(input),
+    });
+  // A return trip is one booking: pick the way out, then the way back, then seats on both.
+  const picked = result.inbound
+    ? result.outbound.itineraries.find(
+        (it) => !it.soldOut && legIds(it).join() === input.outbound?.join(),
+      )
+    : undefined;
+  const pickOutbound = (it: Itinerary): CardAction => {
+    if (!result.inbound) return { kind: 'link', label: 'Select', href: seats(legIds(it)) };
+    return picked
+      ? {
+          kind: 'link',
+          label: 'Change',
+          href: searchHref({ ...input, outbound: undefined }),
+          quiet: true,
+        }
+      : { kind: 'link', label: 'Select', href: searchHref({ ...input, outbound: legIds(it) }) };
+  };
+  const pickReturn = (it: Itinerary): CardAction => {
+    if (!picked) return { kind: 'note', text: 'Select your outbound flight first' };
+    if (tooSoon(picked, it)) return { kind: 'note', text: 'Leaves too soon after you land' };
+    return { kind: 'link', label: 'Select', href: seats([...legIds(picked), ...legIds(it)]) };
+  };
   return (
     <div className="space-y-10">
       <JourneySection
         title="Outbound"
         journey={result.outbound}
         pax={result.pax}
-        back={searchHref(input)}
+        picked={picked}
+        actionFor={pickOutbound}
         hrefFor={(date) =>
           searchHref({
             ...input,
             date,
+            outbound: undefined,
             returnDate: input.returnDate && input.returnDate < date ? date : input.returnDate,
           })
         }
@@ -193,7 +243,7 @@ export function SearchResults() {
           title="Return"
           journey={result.inbound}
           pax={result.pax}
-          back={searchHref(input)}
+          actionFor={pickReturn}
           hrefFor={(date) =>
             searchHref({ ...input, returnDate: date < input.date ? input.date : date })
           }

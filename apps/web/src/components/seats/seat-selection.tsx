@@ -210,7 +210,7 @@ function SeatSelectionFor({ input }: { input: SeatSelectionInput }) {
   return (
     <div className="space-y-6">
       {legs.length > 1 && (
-        <nav aria-label="Flights in this trip" className="flex gap-2">
+        <nav aria-label="Flights in this trip" className="flex flex-wrap gap-2">
           {legs.map((id, i) => (
             <button
               key={id}
