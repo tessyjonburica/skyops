@@ -2790,6 +2790,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description Too many attempts */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   AuthController_login: {
@@ -2815,6 +2822,13 @@ export interface operations {
       };
       /** @description Wrong email or password */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Too many attempts */
+      429: {
         headers: {
           [name: string]: unknown;
         };
@@ -2874,6 +2888,13 @@ export interface operations {
       };
       /** @description Demo accounts cannot change passwords */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Too many attempts */
+      429: {
         headers: {
           [name: string]: unknown;
         };

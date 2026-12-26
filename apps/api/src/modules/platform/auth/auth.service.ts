@@ -14,7 +14,7 @@ import {
   type RegisterRequest,
 } from '@skyops/domain';
 import { PrismaService } from '../../../database/prisma.service.js';
-import { hashPassword, verifyPassword } from './passwords.js';
+import { DECOY_HASH, hashPassword, verifyPassword } from './passwords.js';
 import { ACCESS_TTL_SECONDS, TokenService } from './tokens.js';
 
 const badLogin = () =>
@@ -23,9 +23,6 @@ const badLogin = () =>
     title: 'Wrong email or password',
     detail: 'Check both and try again.',
   });
-
-/** A hash of a random password, so unknown emails cost the same time as wrong passwords. */
-let decoyHash: Promise<string> | undefined;
 
 @Injectable()
 export class AuthService {
@@ -61,8 +58,7 @@ export class AuthService {
       where: { email: request.email },
     });
     if (!user) {
-      decoyHash ??= hashPassword(crypto.randomUUID());
-      await verifyPassword(request.password, await decoyHash);
+      await verifyPassword(request.password, DECOY_HASH);
       throw badLogin();
     }
     // The demo password is public and can't be changed, so a slow hash protects nothing there. On

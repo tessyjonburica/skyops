@@ -21,7 +21,8 @@ import { ScheduleModule } from './modules/schedule/index.js';
     ConfigModule,
     ClockModule,
     DatabaseModule,
-    // Per-IP limits for booking lookups (PNR enumeration); applied with ThrottlerGuard.
+    // Per-IP limits for booking lookups (PNR enumeration), applied with ThrottlerGuard.
+    // Sign-in has its own, tighter limit (SignInThrottle).
     ThrottlerModule.forRoot({
       throttlers: [{ ttl: 60_000, limit: 30 }],
       errorMessage: 'Too many booking lookups. Wait a minute and try again.',

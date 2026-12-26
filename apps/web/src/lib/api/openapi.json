@@ -115,6 +115,9 @@
           },
           "409": {
             "description": "Email already registered"
+          },
+          "429": {
+            "description": "Too many attempts"
           }
         },
         "summary": "Create a passenger account",
@@ -148,6 +151,9 @@
           },
           "401": {
             "description": "Wrong email or password"
+          },
+          "429": {
+            "description": "Too many attempts"
           }
         },
         "summary": "Sign in with email and password",
@@ -208,6 +214,9 @@
           },
           "403": {
             "description": "Demo accounts cannot change passwords"
+          },
+          "429": {
+            "description": "Too many attempts"
           }
         },
         "security": [
