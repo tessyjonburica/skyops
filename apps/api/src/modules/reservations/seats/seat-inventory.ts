@@ -1,5 +1,6 @@
 import type { SeatStatus } from '@skyops/domain';
 import type { PrismaClient } from '../../../generated/prisma/client.js';
+import type { Tx } from '../../platform/index.js';
 import type { AircraftCabin, LegSummary } from '../../schedule/index.js';
 import { initialSeats } from './seat-layout.js';
 
@@ -131,6 +132,44 @@ export async function holdSeats(
   });
   // If every seat looks free now, the race was lost to a request still in flight.
   return { ok: false, unavailable: unavailable.length ? unavailable : seats };
+}
+
+/**
+ * Locks up to `n` free seats on a leg, from the front, for the caller's transaction to sell. A
+ * seat whose hold has expired is free, as it is everywhere else. Fewer come back when the flight
+ * is that full.
+ */
+export async function lockFreeSeats(
+  tx: Tx,
+  legId: string,
+  n: number,
+  now: Date,
+): Promise<string[]> {
+  const rows = await tx.$queryRaw<Array<{ seatNo: string }>>`
+    SELECT "seatNo" FROM res_seat_inventory
+    WHERE "legId" = ${legId}::uuid
+      AND (status = 'OPEN' OR (status = 'HELD' AND "heldUntil" <= ${now}))
+    ORDER BY (regexp_replace("seatNo", '\\D', '', 'g'))::int, "seatNo"
+    LIMIT ${n}
+    FOR UPDATE SKIP LOCKED`;
+  return rows.map((r) => r.seatNo);
+}
+
+/** Free seats per leg (open, or with an expired hold). Legs with none are left out. */
+export async function countFreeSeats(
+  prisma: PrismaClient,
+  legIds: string[],
+  now: Date,
+): Promise<Map<string, number>> {
+  const rows = await prisma.seatInventory.groupBy({
+    by: ['legId'],
+    where: {
+      legId: { in: legIds },
+      OR: [{ status: 'OPEN' }, { status: 'HELD', heldUntil: { lte: now } }],
+    },
+    _count: { _all: true },
+  });
+  return new Map(rows.map((r) => [r.legId, r._count._all]));
 }
 
 /** Gives back every seat a hold has on a leg. Returns how many were released. */

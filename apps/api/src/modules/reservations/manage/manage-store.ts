@@ -22,6 +22,7 @@ import {
   transitionBooking,
   TX_OPTIONS,
 } from '../bookings/booking-store.js';
+import { lockFreeSeats } from '../seats/seat-inventory.js';
 
 /** Statuses a passenger can still cancel or change online. */
 const MANAGEABLE: BookingStatus[] = [
@@ -340,12 +341,7 @@ export async function changeFlight(
 
     const bucket = await sellCheapest(tx, toLeg.id, seated.length);
     if (!bucket) throw new ManageRejected({ kind: 'soldOut' });
-    const seats = await tx.$queryRaw<Array<{ seatNo: string }>>`
-      SELECT "seatNo" FROM res_seat_inventory
-      WHERE "legId" = ${toLeg.id}::uuid AND status = 'OPEN'
-      ORDER BY (regexp_replace("seatNo", '\\D', '', 'g'))::int, "seatNo"
-      LIMIT ${seated.length}
-      FOR UPDATE SKIP LOCKED`;
+    const seats = await lockFreeSeats(tx, toLeg.id, seated.length, now);
     if (seats.length < seated.length) {
       throw new ManageRejected({ kind: 'soldOut' });
     }
@@ -447,7 +443,7 @@ export async function changeFlight(
         },
       });
       if (s.passenger.type !== 'INF') {
-        const seatNo = seats[seatIndex++]!.seatNo;
+        const seatNo = seats[seatIndex++]!;
         await tx.seatInventory.update({
           where: { legId_seatNo: { legId: toLeg.id, seatNo } },
           data: {
