@@ -41,6 +41,7 @@ import {
 import { FlightLegsService, type LegSummary } from '../schedule/index.js';
 import { fingerprint } from './planning/fingerprint.js';
 import {
+  latestArrival,
   planPassengers,
   type DisruptedLeg,
   type PlanLeg,
@@ -292,16 +293,19 @@ export class RecoveryService {
       ...affected.flatMap((a) => (a.onward ? [a.onward.legId] : [])),
     ]);
     const known = await this.legs.get([...ids]);
-    const today = known.map((l) => l.serviceDate).sort()[0] ?? this.ops.today();
+    if (known.length === 0) return [];
+    // Look around the disrupted flights themselves, however many days ahead they are.
+    const until = latestArrival(known);
+    const dates = known.map((l) => l.serviceDate).sort();
     const candidates = (
       await this.legs.find({
-        fromDate: addDays(today, -1),
-        toDate: addDays(today, 2),
+        fromDate: addDays(dates[0]!, -1),
+        toDate: addDays(dates[dates.length - 1]!, 2),
       })
     ).filter(
       (l) =>
-        l.std.getTime() > now.getTime() &&
-        l.std.getTime() < now.getTime() + 48 * HOUR &&
+        l.std > now &&
+        l.std < until &&
         ['SCHEDULED', 'DELAYED'].includes(l.status),
     );
     const legMap = new Map<string, PlanLeg>(
