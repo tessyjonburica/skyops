@@ -139,56 +139,67 @@ describe('assignTails', () => {
     expect(r.assigned.get('next')).toBe('5N-SKC');
   });
 
-  it('covers every leg of the demo schedule for 30 days with the demo fleet', () => {
-    const country = new Map(airports.map((a) => [a.iata, a]));
-    const lines: ScheduleLine[] = schedule.map(
-      ([flightNo, from, to, dep, days]) => {
-        const block = routes.find(
-          ([a, b]) => (a === from && b === to) || (a === to && b === from),
-        )?.[2];
-        if (!block) throw new Error(`No route ${from}-${to}`);
+  // The daily reset plans the next 30 days from scratch, so every start day has to work.
+  it.each([
+    '2027-01-11',
+    '2027-01-12',
+    '2027-01-13',
+    '2027-01-14',
+    '2027-01-15',
+    '2027-01-16',
+    '2027-01-17',
+  ])(
+    'covers 30 days of the demo schedule from %s with the demo fleet',
+    (start) => {
+      const country = new Map(airports.map((a) => [a.iata, a]));
+      const lines: ScheduleLine[] = schedule.map(
+        ([flightNo, from, to, dep, days]) => {
+          const block = routes.find(
+            ([a, b]) => (a === from && b === to) || (a === to && b === from),
+          )?.[2];
+          if (!block) throw new Error(`No route ${from}-${to}`);
+          return {
+            flightNo,
+            daysOfWeek: days,
+            departureLocal: dep,
+            validFrom: '2026-10-25',
+            validTo: '2027-10-30',
+            route: {
+              id: `${from}-${to}`,
+              blockMinutes: block,
+              originTimeZone: country.get(from)?.timeZone ?? 'UTC',
+            },
+          };
+        },
+      );
+      const legs: RotationLeg[] = planLegs(lines, start, 30).map((l) => {
+        const [origin = '', destination = ''] = l.routeId.split('-');
         return {
-          flightNo,
-          daysOfWeek: days,
-          departureLocal: dep,
-          validFrom: '2026-10-25',
-          validTo: '2027-10-30',
-          route: {
-            id: `${from}-${to}`,
-            blockMinutes: block,
-            originTimeZone: country.get(from)?.timeZone ?? 'UTC',
-          },
+          id: `${l.flightNo}-${l.serviceDate}`,
+          origin,
+          destination,
+          aircraftType: plannedAircraftType({
+            originCountry: country.get(origin)?.country ?? '',
+            destinationCountry: country.get(destination)?.country ?? '',
+            blockMinutes: l.sta.getTime() / 60_000 - l.std.getTime() / 60_000,
+          }),
+          departure: l.std,
+          arrival: l.sta,
+          tail: null,
         };
-      },
-    );
-    const legs: RotationLeg[] = planLegs(lines, '2027-01-11', 30).map((l) => {
-      const [origin = '', destination = ''] = l.routeId.split('-');
-      return {
-        id: `${l.flightNo}-${l.serviceDate}`,
-        origin,
-        destination,
-        aircraftType: plannedAircraftType({
-          originCountry: country.get(origin)?.country ?? '',
-          destinationCountry: country.get(destination)?.country ?? '',
-          blockMinutes: l.sta.getTime() / 60_000 - l.std.getTime() / 60_000,
-        }),
-        departure: l.std,
-        arrival: l.sta,
-        tail: null,
-      };
-    });
-    const r = assignTails(
-      fleet,
-      legs,
-      new Map(aircraftTypes.map((t) => [t.code, t.minTurnaroundMin])),
-    );
-    expect(r.unassigned).toEqual([]);
-    expect(r.assigned.size).toBe(legs.length);
-    // Only the first days need an empty positioning flight; after that the rotations close.
-    expect(
-      r.ferried.every(
-        (id) => id.endsWith('2027-01-11') || id.endsWith('2027-01-12'),
-      ),
-    ).toBe(true);
-  });
+      });
+      const r = assignTails(
+        fleet,
+        legs,
+        new Map(aircraftTypes.map((t) => [t.code, t.minTurnaroundMin])),
+      );
+      expect(r.unassigned).toEqual([]);
+      expect(r.assigned.size).toBe(legs.length);
+      // Only the first week needs an empty positioning flight; after that the rotations close.
+      const firstWeekEnd = new Date(Date.parse(start) + 7 * 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+      expect(r.ferried.every((id) => id.slice(-10) < firstWeekEnd)).toBe(true);
+    },
+  );
 });
